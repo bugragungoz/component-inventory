@@ -1,6 +1,6 @@
 /**
  * File readers for the import: CSV (UTF-8 or the Turkish Windows code page), Excel (every sheet
- * with recognizable headers) and PDF (the text layer of a "print to PDF" order or cart page).
+ * with recognizable headers), a plain JSON list of parts, and PDF (the text layer of a "print to PDF" order or cart page).
  * The PDF logic is split: `pdfLines` reads positions with pdf.js, `rowsFromPdfLines` is pure.
  */
 import { detectShop } from '@cinv/core';
@@ -52,6 +52,41 @@ export function parseCsv(text: string, delimiter = detectDelimiter(text)): strin
     rows.push(row);
   }
   return rows.filter((r) => r.some((c) => c.trim()));
+}
+
+/** The keys under which a JSON file may hold its list of parts. */
+const JSON_LIST_KEYS = ['components', 'items', 'parts', 'rows', 'inventory', 'data'];
+
+/**
+ * A plain JSON list of parts: this app's own JSON export and Drive copy, the old app's export, or any
+ * array of objects (also one held under `components`, `items`, `parts`...). Each object becomes a row
+ * keyed by its field names, read like a spreadsheet; nested values (attributes) are left out.
+ * Returns null when the text is not such a list.
+ */
+export function rowsFromJson(text: string): RawRow[] | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return null;
+  }
+  const list = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object'
+      ? JSON_LIST_KEYS.map((k) => (data as Record<string, unknown>)[k]).find(Array.isArray) ?? null
+      : null;
+  if (!list) return null;
+  const rows: RawRow[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const row: RawRow = {};
+    for (const [k, v] of Object.entries(item as Record<string, unknown>)) {
+      if (v === null || v === undefined) row[k] = '';
+      else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') row[k] = String(v);
+    }
+    if (Object.keys(row).length) rows.push(row);
+  }
+  return rows;
 }
 
 export function rowsFromCsv(bytes: Uint8Array): RawRow[] {

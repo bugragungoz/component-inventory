@@ -10,7 +10,10 @@ import { t } from '../../i18n';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { draftFromCinv, draftFromTable, enrich, type Draft } from './draft';
-import { MAX_FILE_BYTES, PDF_READ_MS, PdfTimeout, pdfLines, rowsFromCsv, rowsFromPdfLines, rowsFromXlsx, shopFromLinks, withinTime } from './parsers';
+import {
+  decodeText, MAX_FILE_BYTES, PDF_READ_MS, PdfTimeout, pdfLines, rowsFromCsv, rowsFromJson, rowsFromPdfLines, rowsFromXlsx,
+  shopFromLinks, withinTime,
+} from './parsers';
 
 /** The draft waiting on the review screen (one at a time). */
 export const pendingDraft = signal<Draft | null>(null);
@@ -39,10 +42,22 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
   if (bytes.length > MAX_FILE_BYTES) throw new ImportReadError('import.errors.tooLarge', { mb: 30 });
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
   if (name.toLowerCase().endsWith('.cinv.json') || ext === 'json') {
-    const text = new TextDecoder().decode(bytes);
+    const text = decodeText(bytes);
     const r = parseCinvPayload(text);
-    if (!r.ok) throw new ImportReadError(`import.errors.cinv.${r.error}`);
-    return withLibrary(draftFromCinv(r.payload, 'cinv', r.dropped));
+    if (r.ok) return withLibrary(draftFromCinv(r.payload, 'cinv', r.dropped));
+    // Not from the extension: a plain list of parts (this app's own JSON export, the Drive copy, the
+    // old app's export) is read like a spreadsheet, with the column mapping on the review screen.
+    if (r.error === 'not-cinv') {
+      const rows = rowsFromJson(text);
+      if (rows && !rows.length) throw new ImportReadError('import.errors.empty');
+      if (rows) {
+        const map = guessColumnMap(rows);
+        if (Object.values(map).some((f) => f === 'part_code' || f === 'description')) {
+          return withLibrary(draftFromTable(rows, map, 'json', name));
+        }
+      }
+    }
+    throw new ImportReadError(`import.errors.cinv.${r.error}`);
   }
   if (ext === 'csv' || ext === 'txt' || ext === 'tsv') {
     const raw = rowsFromCsv(bytes);

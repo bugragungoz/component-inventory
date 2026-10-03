@@ -12,7 +12,7 @@ import { extractMpnFromText } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { normalizeCategory } from '../../domain/taxonomy';
 
-export type SourceKind = 'csv' | 'xlsx' | 'pdf' | 'cinv' | 'link';
+export type SourceKind = 'csv' | 'xlsx' | 'json' | 'pdf' | 'cinv' | 'link';
 
 /** Why a number is what it is, or what needs a look. Shown translated (import.reason.<code>). */
 export type Reason =

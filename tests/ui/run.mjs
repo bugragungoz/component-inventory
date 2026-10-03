@@ -526,7 +526,26 @@ await scenario('Google Drive copy: choose a folder, turn it on, write now', { lo
   check('the JSON copy holds the inventory', JSON.stringify(list).includes('NE555'));
 });
 
-await scenario('a saved column order keeps the part code first and the count in view', { locale: 'en-US', viewport: { width: 1440, height: 900 } }, async (h) => {
+await scenario('import: a plain JSON list of parts (an export, not from the extension)', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  const file = path.join(h.state.outDir, 'component inventory.json');
+  fs.writeFileSync(file, JSON.stringify([
+    { part_code: '1N4007', category: 'Diodes', subcategory: 'Rectifier - Standard', quantity: 136, package: 'DO-41', location: 'Kutu 1', voltage_max: 1000, datasheet_url: null, created_at: '2026-09-26 16:37:44' },
+    { part_code: 'BC547', category: 'Transistors', subcategory: 'BJT NPN', quantity: 48, package: 'TO-92', location: '', attributes: { hfe: '110' } },
+  ], null, 2));
+  await h.open();
+  await page.getByRole('button', { name: 'Import', exact: true }).first().click();
+  await page.setInputFiles('input[type=file]', file);
+  await page.waitForSelector('.review', { timeout: 10_000 });
+  const counts = await page.locator('.review-table tbody tr .why').allInnerTexts();
+  check('a plain JSON list opens the review with every line', counts.map((s) => s.trim()).join(',') === '136,48', counts.join(','));
+  await page.getByRole('button', { name: /Import 2 lines/ }).click();
+  await page.getByRole('heading', { name: 'Imported' }).waitFor({ timeout: 15_000 });
+  const parts = Object.fromEntries((await h.call('list_components', {})).map((c) => [c.part_code, `${c.quantity} ${c.category} ${c.location}`.trim()]));
+  check('the parts arrive with count, category and storage place', parts['1N4007'] === '136 Diodes Kutu 1' && parts.BC547 === '48 Transistors', JSON.stringify(parts));
+});
+
+await scenario('a saved column order keeps the part code first and the count in view',{ locale: 'en-US', viewport: { width: 1440, height: 900 } }, async (h) => {
   const { page } = h;
   const long = 'LM2596 Ayarlanabilir Voltaj Regülatör Kartı (1.25-30V) ile uzun bir açıklama, gerçek envanterdeki gibi';
   await h.call('save_component', { component: part('LM2596-MODULE', { description: long, category: 'Modules' }) });
