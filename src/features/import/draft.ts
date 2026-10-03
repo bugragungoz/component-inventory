@@ -276,10 +276,13 @@ function guessCategory(r: DraftRow): DraftRow {
   return { ...r, category: normalizeCategory(h.category), subcategory: r.subcategory || h.subcategory, issues: [...r.issues, { code: 'filled-library', source: 'rules' }] };
 }
 
-/** What goes to the Rust side: included lines with a code and a count. */
+/**
+ * What goes to the Rust side: included lines with a code and a count. A count of 0 is kept: in a
+ * stock list it is a part that is out (and "Set counts" sets it to 0); shop extractors never send 0.
+ */
 export function toImportRows(rows: DraftRow[]): ImportRow[] {
   return rows
-    .filter((r) => r.include && r.part_code.trim() && r.units !== null && r.units > 0)
+    .filter((r) => r.include && r.part_code.trim() && r.units !== null && r.units >= 0)
     .map((r) => ({
       part_code: r.part_code.trim(),
       quantity: r.units! * r.pack,

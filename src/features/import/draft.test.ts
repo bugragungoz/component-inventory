@@ -53,6 +53,12 @@ describe('import draft', () => {
     expect(toImportRows(d.rows).map((r) => r.part_code)).toEqual(['A1', 'A3']);
   });
 
+  it('keeps a count of 0 (a stock list line that is out), never an unreadable one', () => {
+    const raw = [{ Code: 'Z10', Qty: '0' }, { Code: 'Z12', Qty: '5' }, { Code: 'Z15', Qty: '' }];
+    const d = draftFromTable(raw, guessColumnMap(raw), 'csv', 'x.csv');
+    expect(toImportRows(d.rows).map((r) => [r.part_code, r.quantity])).toEqual([['Z10', 0], ['Z12', 5]]);
+  });
+
   it('reads shop numbers: 1.000 is a thousand', () => {
     const raw = [{ 'Parça Kodu': 'R1', Adet: '1.000' }];
     expect(draftFromTable(raw, guessColumnMap(raw), 'csv', 'x').rows[0]!.units).toBe(1000);
