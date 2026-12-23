@@ -3,9 +3,11 @@
 use rusqlite::{params, Connection, OptionalExtension, Row, Transaction};
 use serde_json::Value;
 
-use crate::db::{int, json_object, now, opt_f64, sql_opt_f64, text};
+use crate::custom_columns;
+use crate::db::{int, is_blank, json_object, now, opt_f64, sql_opt_f64, text};
 use crate::error::{invalid, CoreError, Result};
-use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, MAX_QUANTITY, UNCATEGORIZED};
+use crate::export::cell_text;
+use crate::model::{BomLink, Component, ComponentInput, CustomColumn, DeletedSnapshot, JsonObject, MAX_QUANTITY, UNCATEGORIZED};
 use crate::movements::record_movement;
 
 pub const COLUMNS: &str = "id, part_code, category, subcategory, quantity, package, manufacturer, mpn, \
@@ -375,8 +377,86 @@ pub fn rename_category(conn: &mut Connection, from: &str, to: &str, parent: Opti
     Ok(n)
 }
 
-/// Merges duplicates into `keep_id`: quantities add up, empty fields are filled from the others,
-/// BOM lines move to the kept part (required quantities add up when both were on one BOM).
+/// One value inside a line of notes.
+fn one_line(s: &str) -> String {
+    s.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" / ")
+}
+
+/// What `kept` cannot take over from a part that goes into it, as a line for its notes: code and
+/// count, then place, price and so on where the two differ. No words, the app has six languages.
+fn left_over(kept: &ComponentInput, o: &Component, own_columns: &[CustomColumn]) -> Option<String> {
+    let differs = |mine: &str, theirs: &str| {
+        let (mine, theirs) = (mine.trim(), theirs.trim());
+        !mine.is_empty() && !theirs.is_empty() && mine.to_lowercase() != theirs.to_lowercase()
+    };
+    let mut lost = Vec::new();
+    if differs(&kept.location, &o.location) {
+        lost.push(one_line(&o.location));
+    }
+    if let (Some(mine), Some(theirs)) = (kept.unit_price, o.unit_price) {
+        if mine != theirs {
+            lost.push(theirs.to_string());
+        }
+    }
+    for (mine, theirs) in [(&kept.package, &o.package), (&kept.manufacturer, &o.manufacturer), (&kept.mpn, &o.mpn)] {
+        if differs(mine, theirs) && differs(&o.part_code, theirs) {
+            lost.push(one_line(theirs));
+        }
+    }
+    for column in own_columns {
+        let value = |of: &JsonObject| of.get(&column.col_key).map(cell_text).unwrap_or_default();
+        let theirs = value(&o.custom_fields);
+        if differs(&value(&kept.custom_fields), &theirs) {
+            lost.push(format!("{}: {}", column.col_label, one_line(&theirs)));
+        }
+    }
+    let notes = o.notes.trim();
+    let taken_over = lost.is_empty() && kept.notes.trim().is_empty();
+    if !taken_over && !kept.notes.contains(notes) {
+        lost.push(one_line(notes));
+    }
+    (!lost.is_empty()).then(|| format!("{} x{} \u{b7} {}", o.part_code, o.quantity, lost.join(" \u{b7} ")))
+}
+
+/// The notes of two parts-list lines that become one: the designators of both, each once.
+fn join_notes(a: &str, b: &str) -> String {
+    let known = |s: &str| a.split([',', ';', '\n']).any(|p| p.trim() == s);
+    let mut out = a.trim().to_string();
+    for part in b.split([',', ';', '\n']).map(str::trim).filter(|p| !p.is_empty() && !known(p)) {
+        if !out.is_empty() {
+            out.push_str(", ");
+        }
+        out.push_str(part);
+    }
+    out
+}
+
+/// Puts a line on the parts list of its project, for `component_id`. A part is on a list once: when
+/// it is there already the counts add up and the designators of both stay.
+fn join_line(tx: &Transaction, line: &BomLink, component_id: i64) -> Result<()> {
+    let there: Option<(i64, i64, String)> = tx
+        .query_row(
+            "SELECT id, required_qty, note FROM project_components WHERE project_id = ?1 AND component_id = ?2",
+            params![line.project_id, component_id],
+            |r| Ok((r.get(0)?, int(r, 1), text(r, 2))),
+        )
+        .optional()?;
+    match there {
+        Some((id, required, note)) => tx.execute(
+            "UPDATE project_components SET required_qty = ?1, note = ?2, updated_at = ?3 WHERE id = ?4",
+            params![required.saturating_add(line.required_qty).min(MAX_QUANTITY), join_notes(&note, &line.note), now(), id],
+        )?,
+        None => tx.execute(
+            "INSERT INTO project_components (project_id, component_id, required_qty, note, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![line.project_id, component_id, line.required_qty, line.note, line.created_at, now()],
+        )?,
+    };
+    Ok(())
+}
+
+/// Merges duplicates into `keep_id`: quantities add up, empty fields are filled from the others and
+/// what cannot be kept goes into the notes. Parts-list lines move to the kept part.
 pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Option<&str>) -> Result<Component> {
     let keep = get(tx, keep_id)?;
     let mut merged = ComponentInput::from(&keep);
@@ -387,7 +467,13 @@ pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Op
         }
         others.push(get(tx, id)?);
     }
+    let own_columns = custom_columns::list(tx)?;
     for o in &others {
+        match left_over(&merged, o, &own_columns) {
+            Some(line) if merged.notes.trim().is_empty() => merged.notes = line,
+            Some(line) => merged.notes = format!("{}\n{line}", merged.notes.trim_end()),
+            None => fill(&mut merged.notes, &o.notes, false),
+        }
         merged.quantity = (merged.quantity + o.quantity).min(MAX_QUANTITY);
         fill(&mut merged.category, &o.category, true);
         fill(&mut merged.subcategory, &o.subcategory, false);
@@ -400,46 +486,23 @@ pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Op
         fill(&mut merged.tolerance, &o.tolerance, false);
         fill(&mut merged.description, &o.description, false);
         fill(&mut merged.datasheet_url, &o.datasheet_url, false);
-        fill(&mut merged.notes, &o.notes, false);
         fill(&mut merged.image_path, &o.image_path, false);
         merged.voltage_max = merged.voltage_max.or(o.voltage_max);
         merged.current_max = merged.current_max.or(o.current_max);
         merged.power_rating = merged.power_rating.or(o.power_rating);
         merged.unit_price = merged.unit_price.or(o.unit_price);
-        for (k, v) in &o.attributes {
-            merged.attributes.entry(k.clone()).or_insert_with(|| v.clone());
-        }
-        for (k, v) in &o.custom_fields {
-            merged.custom_fields.entry(k.clone()).or_insert_with(|| v.clone());
-        }
-    }
-    // Move BOM lines before the others are deleted.
-    for o in &others {
-        for link in bom_links_for(tx, &[o.id])? {
-            let existing: Option<i64> = tx
-                .query_row(
-                    "SELECT id FROM project_components WHERE project_id = ?1 AND component_id = ?2",
-                    params![link.project_id, keep_id],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            match existing {
-                Some(eid) => {
-                    tx.execute(
-                        "UPDATE project_components SET required_qty = required_qty + ?1, updated_at = ?2 WHERE id = ?3",
-                        params![link.required_qty, now(), eid],
-                    )?;
-                }
-                None => {
-                    tx.execute(
-                        "UPDATE project_components SET component_id = ?1, updated_at = ?2 WHERE id = ?3",
-                        params![keep_id, now(), link.id],
-                    )?;
+        for (from, to) in [(&o.attributes, &mut merged.attributes), (&o.custom_fields, &mut merged.custom_fields)] {
+            for (k, v) in from {
+                if is_blank(to.get(k)) {
+                    to.insert(k.clone(), v.clone());
                 }
             }
         }
     }
     for o in &others {
+        for line in bom_links_for(tx, &[o.id])? {
+            join_line(tx, &line, keep_id)?;
+        }
         if o.quantity != 0 {
             record_movement(tx, o.id, &o.part_code, -o.quantity, 0, "merge", None)?;
         }
