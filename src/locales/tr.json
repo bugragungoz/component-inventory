@@ -427,20 +427,63 @@
     "emptyBody": "Soldan bir proje oluşturun, ardından gereken parçaları ekleyin.",
     "nameRequired": "Bir proje adı yazın.",
     "schematicTitle": "Şemadan parça listesi",
-    "schematicBody": "Şemadaki {matched} parça envanterinizle eşleşiyor; {unmatched} tanesi eşleşmiyor.",
+    "schematicBody": "Şemada {symbols}, bir kart için {pieces} parça.",
     "schematicApply": {
       "one": "{count} satır ekle",
       "other": "{count} satır ekle"
     },
     "refs": "Referanslar",
     "unmatched": {
-      "one": "Eşleşen parçası olmayan {count} sembol",
-      "other": "Eşleşen parçası olmayan {count} sembol"
+      "one": "{count} adet parça envanterinizde yok",
+      "other": "{count} adet parça envanterinizde yok"
     },
     "schematicAdded": {
       "one": "{count} satır eklendi.",
       "other": "{count} satır eklendi."
-    }
+    },
+    "symbols": {
+      "one": "{count} sembol",
+      "other": "{count} sembol"
+    },
+    "schematicApplyBoth": {
+      "one": "{count} satır ekle, {changed} satırı değiştir",
+      "other": "{count} satır ekle, {changed} satırı değiştir"
+    },
+    "schematicChange": {
+      "one": "{count} satırı değiştir",
+      "other": "{count} satırı değiştir"
+    },
+    "schematicChanged": {
+      "one": "{count} satır değiştirildi.",
+      "other": "{count} satır değiştirildi."
+    },
+    "schematicNothing": "Eklenecek bir şey yok",
+    "existing": "Listede zaten olan satırlar",
+    "existingKeep": "Olduğu gibi kalsın",
+    "existingReplace": "Adetleri şemadan alınsın; notlar kalır",
+    "take": "Dahil et",
+    "onSchematic": "Şemada",
+    "listNow": "Listede şimdi",
+    "listAfter": "Listede bundan sonra",
+    "excluded": {
+      "one": "{count} parça sayılmadı",
+      "other": "{count} parça sayılmadı"
+    },
+    "excludedWhy": "KiCad'de \"Do not populate\" (takılmayacak) ya da \"Exclude from bill of materials\" (malzeme listesi dışı) olarak işaretli:",
+    "missingSheets": {
+      "one": "{count} alt sayfanın parçaları sayılmadı",
+      "other": "{count} alt sayfanın parçaları sayılmadı"
+    },
+    "addSheets": "Alt sayfa dosyalarını seç",
+    "unnumbered": {
+      "one": "Sayılan {count} parçanın henüz numarası yok:",
+      "other": "Sayılan {count} parçanın henüz numarası yok:"
+    },
+    "doubled": {
+      "one": "{count} numara birden fazla kez kullanılmış; her sembol sayıldı:",
+      "other": "{count} numara birden fazla kez kullanılmış; her sembol sayıldı:"
+    },
+    "undoFailed": "Geri alınamadı: {error}"
   },
   "schematic": {
     "emptyTitle": "Şema yok",

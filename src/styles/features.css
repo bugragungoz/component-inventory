@@ -123,6 +123,11 @@
 .popover-list .muted.truncate { flex: 1; }
 .bom-empty { padding: 24px 0; }
 
+/* ---- Parts list from a schematic ---- */
+.schematic-existing { max-width: 420px; }
+.data-table .refs { overflow-wrap: anywhere; font-size: 12px; }
+.schematic-rest { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+
 /* ---- Schematic viewer ---- */
 .schematic { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .schematic-head { display: flex; align-items: center; gap: 8px; }

@@ -427,20 +427,63 @@
     "emptyBody": "Legen Sie links ein Projekt an und fügen Sie dann die benötigten Teile hinzu.",
     "nameRequired": "Geben Sie einen Projektnamen ein.",
     "schematicTitle": "Stückliste aus dem Schaltplan",
-    "schematicBody": "{matched} Teile im Schaltplan passen zu Ihrem Bestand, {unmatched} nicht.",
+    "schematicBody": "{symbols} im Schaltplan, {pieces} für eine Platine.",
     "schematicApply": {
       "one": "{count} Zeile hinzufügen",
       "other": "{count} Zeilen hinzufügen"
     },
     "refs": "Referenzen",
     "unmatched": {
-      "one": "{count} Symbol ohne passendes Teil",
-      "other": "{count} Symbole ohne passendes Teil"
+      "one": "{count} Stück ist nicht in Ihrem Bestand",
+      "other": "{count} Stück sind nicht in Ihrem Bestand"
     },
     "schematicAdded": {
       "one": "{count} Zeile hinzugefügt.",
       "other": "{count} Zeilen hinzugefügt."
-    }
+    },
+    "symbols": {
+      "one": "{count} Symbol",
+      "other": "{count} Symbole"
+    },
+    "schematicApplyBoth": {
+      "one": "{count} Zeile hinzufügen, {changed} ändern",
+      "other": "{count} Zeilen hinzufügen, {changed} ändern"
+    },
+    "schematicChange": {
+      "one": "{count} Zeile ändern",
+      "other": "{count} Zeilen ändern"
+    },
+    "schematicChanged": {
+      "one": "{count} Zeile geändert.",
+      "other": "{count} Zeilen geändert."
+    },
+    "schematicNothing": "Nichts hinzuzufügen",
+    "existing": "Zeilen, die schon auf der Liste stehen",
+    "existingKeep": "So lassen, wie sie sind",
+    "existingReplace": "Anzahl aus dem Schaltplan übernehmen; Notizen bleiben",
+    "take": "Übernehmen",
+    "onSchematic": "Im Schaltplan",
+    "listNow": "Liste jetzt",
+    "listAfter": "Liste danach",
+    "excluded": {
+      "one": "{count} Bauteil ist nicht mitgezählt",
+      "other": "{count} Bauteile sind nicht mitgezählt"
+    },
+    "excludedWhy": "In KiCad als \"Nicht bestücken\" oder \"Aus der Stückliste ausschließen\" markiert:",
+    "missingSheets": {
+      "one": "Die Bauteile von {count} Unterblatt sind nicht mitgezählt",
+      "other": "Die Bauteile von {count} Unterblättern sind nicht mitgezählt"
+    },
+    "addSheets": "Dateien der Unterblätter wählen",
+    "unnumbered": {
+      "one": "{count} gezähltes Bauteil hat noch keine Nummer:",
+      "other": "{count} gezählte Bauteile haben noch keine Nummer:"
+    },
+    "doubled": {
+      "one": "{count} Nummer kommt mehrfach vor; jedes Symbol ist gezählt:",
+      "other": "{count} Nummern kommen mehrfach vor; jedes Symbol ist gezählt:"
+    },
+    "undoFailed": "Das ließ sich nicht rückgängig machen: {error}"
   },
   "schematic": {
     "emptyTitle": "Kein Schaltplan",

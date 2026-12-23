@@ -6,12 +6,10 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { BomRow, Component, Project } from '../../api/types';
 import { Button } from '../../components/Button';
-import { Dialog } from '../../components/Dialog';
 import { TextArea, TextField } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
 import { Badge, EmptyState, Spinner, Tabs } from '../../components/Misc';
-import { bomFromSchematic, type SchematicMatch } from '../../domain/kicad';
 import { parseUserQuantity } from '../../domain/number';
 import { fold, matchesAll } from '../../domain/search';
 import { subcategoryIcon } from '../../domain/taxonomy';
@@ -22,6 +20,7 @@ import { toast } from '../../state/toasts';
 import { detailId, view } from '../../state/ui';
 import { errorMessage } from '../inventory/labels';
 import { Schematic } from './Schematic';
+import { SchematicBomDialog } from './SchematicBomDialog';
 import { loadProjects, projects, projectsLoaded, selectedProject, upsertProject } from './state';
 
 function ProjectList() {
@@ -188,56 +187,6 @@ function BomTable({ rows, onChange }: { rows: BomRow[]; onChange: () => void }) 
         ))}
       </tbody>
     </table>
-  );
-}
-
-function SchematicBomDialog({ project, text, onClose, onDone }: { project: Project; text: string; onClose: () => void; onDone: () => void }) {
-  const { matches, unmatched } = useMemo(() => bomFromSchematic(text, components.value)!, [text]);
-  const [chosen, setChosen] = useState<Set<number>>(new Set(matches.map((m) => m.component_id)));
-  const [busy, setBusy] = useState(false);
-  const apply = async () => {
-    setBusy(true);
-    try {
-      const lines = matches.filter((m: SchematicMatch) => chosen.has(m.component_id))
-        .map((m) => ({ project_id: project.id, component_id: m.component_id, required_qty: m.qty, note: m.refs.join(', '), add_to_existing: false }));
-      const r = await api.addBomLines(lines);
-      toast(t('projects.schematicAdded', { count: r.count }), { tone: 'ok' });
-      onDone();
-      onClose();
-    } catch (e) {
-      toast(errorMessage(e), { tone: 'warn' });
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Dialog title={t('projects.schematicTitle')} onClose={onClose} busy={busy} size="wide"
-      actions={<><Button onClick={onClose}>{t('common.cancel')}</Button><Button variant="primary" onClick={() => void apply()} disabled={busy || !chosen.size}>{t('projects.schematicApply', { count: chosen.size })}</Button></>}>
-      <p class="muted">{t('projects.schematicBody', { matched: matches.length, unmatched: unmatched.length })}</p>
-      <table class="data-table">
-        <thead><tr><th scope="col"><span class="sr-only">{t('table.selectAll')}</span></th><th scope="col">{t('field.part_code')}</th><th scope="col" class="is-end">{t('projects.required')}</th><th scope="col">{t('projects.refs')}</th></tr></thead>
-        <tbody>
-          {matches.map((m) => (
-            <tr key={m.component_id}>
-              <td><input type="checkbox" aria-label={m.part_code} checked={chosen.has(m.component_id)} onChange={(e) => {
-                const s = new Set(chosen);
-                if ((e.currentTarget as HTMLInputElement).checked) s.add(m.component_id); else s.delete(m.component_id);
-                setChosen(s);
-              }} /></td>
-              <td class="mono">{m.part_code}</td>
-              <td class="is-end num">{formatNumber(m.qty)}</td>
-              <td class="muted mono truncate">{m.refs.join(', ')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {unmatched.length ? (
-        <details class="details">
-          <summary>{t('projects.unmatched', { count: unmatched.length })}</summary>
-          <p class="mono muted">{unmatched.map((p) => `${p.refs.join(', ')} ${p.value}`).join('; ')}</p>
-        </details>
-      ) : null}
-    </Dialog>
   );
 }
 

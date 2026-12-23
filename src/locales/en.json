@@ -427,20 +427,63 @@
     "emptyBody": "Create a project on the left, then add the parts it needs.",
     "nameRequired": "Type a project name.",
     "schematicTitle": "Parts list from the schematic",
-    "schematicBody": "{matched} parts on the schematic match your inventory; {unmatched} do not.",
+    "schematicBody": "{symbols} on the schematic, {pieces} for one board.",
     "schematicApply": {
       "one": "Add {count} line",
       "other": "Add {count} lines"
     },
     "refs": "References",
     "unmatched": {
-      "one": "{count} symbol without a matching part",
-      "other": "{count} symbols without a matching part"
+      "one": "{count} piece is not in your inventory",
+      "other": "{count} pieces are not in your inventory"
     },
     "schematicAdded": {
       "one": "{count} line added.",
       "other": "{count} lines added."
-    }
+    },
+    "symbols": {
+      "one": "{count} symbol",
+      "other": "{count} symbols"
+    },
+    "schematicApplyBoth": {
+      "one": "Add {count} line, change {changed}",
+      "other": "Add {count} lines, change {changed}"
+    },
+    "schematicChange": {
+      "one": "Change {count} line",
+      "other": "Change {count} lines"
+    },
+    "schematicChanged": {
+      "one": "{count} line changed.",
+      "other": "{count} lines changed."
+    },
+    "schematicNothing": "Nothing to add",
+    "existing": "Lines that are on the list already",
+    "existingKeep": "Keep them as they are",
+    "existingReplace": "Take the counts of the schematic; notes stay",
+    "take": "Include",
+    "onSchematic": "On the schematic",
+    "listNow": "List now",
+    "listAfter": "List after this",
+    "excluded": {
+      "one": "{count} part is not counted",
+      "other": "{count} parts are not counted"
+    },
+    "excludedWhy": "Marked in KiCad as \"Do not populate\" or \"Exclude from bill of materials\":",
+    "missingSheets": {
+      "one": "The parts of {count} sheet are not counted",
+      "other": "The parts of {count} sheets are not counted"
+    },
+    "addSheets": "Choose the sheet files",
+    "unnumbered": {
+      "one": "{count} counted part has no number yet:",
+      "other": "{count} counted parts have no number yet:"
+    },
+    "doubled": {
+      "one": "{count} number is used more than once; each symbol was counted:",
+      "other": "{count} numbers are used more than once; each symbol was counted:"
+    },
+    "undoFailed": "It could not be undone: {error}"
   },
   "schematic": {
     "emptyTitle": "No schematic",

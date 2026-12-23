@@ -392,17 +392,52 @@
     "emptyBody": "在左侧创建项目，然后添加所需元件。",
     "nameRequired": "请输入项目名称。",
     "schematicTitle": "从原理图生成元件清单",
-    "schematicBody": "原理图中 {matched} 种元件与库存匹配，{unmatched} 种不匹配。",
+    "schematicBody": "原理图上有 {symbols}，一块电路板需要 {pieces}。",
     "schematicApply": {
       "other": "添加 {count} 行"
     },
     "refs": "位号",
     "unmatched": {
-      "other": "{count} 个符号没有匹配的元件"
+      "other": "{count} 件不在你的库存中"
     },
     "schematicAdded": {
       "other": "已添加 {count} 行。"
-    }
+    },
+    "symbols": {
+      "other": "{count} 个符号"
+    },
+    "schematicApplyBoth": {
+      "other": "添加 {count} 行，更改 {changed} 行"
+    },
+    "schematicChange": {
+      "other": "更改 {count} 行"
+    },
+    "schematicChanged": {
+      "other": "已更改 {count} 行。"
+    },
+    "schematicNothing": "没有可添加的内容",
+    "existing": "列表中已有的行",
+    "existingKeep": "保持不变",
+    "existingReplace": "采用原理图中的数量；备注保留",
+    "take": "包含",
+    "onSchematic": "原理图上",
+    "listNow": "列表现在",
+    "listAfter": "列表之后",
+    "excluded": {
+      "other": "{count} 个元件未计入"
+    },
+    "excludedWhy": "在 KiCad 中标记为“不贴装”或“从物料清单中排除”：",
+    "missingSheets": {
+      "other": "有 {count} 张子图的元件未计入"
+    },
+    "addSheets": "选择子图文件",
+    "unnumbered": {
+      "other": "{count} 个已计入的元件还没有编号："
+    },
+    "doubled": {
+      "other": "{count} 个编号被重复使用；每个符号都已计入："
+    },
+    "undoFailed": "无法撤销：{error}"
   },
   "schematic": {
     "emptyTitle": "没有原理图",

@@ -234,6 +234,19 @@ export interface SchematicBom {
 
 const byNumber = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
 
+/** "C1-C20, C25": three and more in a row in short form. With a limit, "..." says that there are more. */
+export function referenceList(refs: string[], limit = Infinity): string {
+  const runs: string[][] = [];
+  for (const r of refs) {
+    const run = runs.at(-1);
+    const next = run?.at(-1)!.replace(/\d+$/, (n) => String(Number(n) + 1));
+    if (run && next === r && next !== run.at(-1)) run.push(r);
+    else runs.push([r]);
+  }
+  const all = runs.flatMap((run) => (run.length > 2 ? [`${run[0]}-${run.at(-1)}`] : run)).join(', ');
+  return all.length <= limit ? all : `${all.slice(0, all.lastIndexOf(', ', limit - 5))}, ...`;
+}
+
 /** The parts of a schematic, against the parts in stock. `sheets` holds the further files by name. */
 export function bomFromSchematic(src: string, stock: StockPart[], sheets: Map<string, string> = new Map()): SchematicBom | null {
   const root = readFile(src);

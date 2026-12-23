@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bomFromSchematic, buildOverlayModel, partKey, worldPointFromLibLocal, type Placement } from './kicad';
+import { bomFromSchematic, buildOverlayModel, partKey, referenceList, worldPointFromLibLocal, type Placement } from './kicad';
 
 const fixture = (name: string) => fs.readFileSync(path.resolve(__dirname, '../../test-fixtures/kicad', name), 'utf8');
 const stock = (...codes: string[]) => codes.map((part_code, i) => ({ id: i + 1, part_code, category: '' }));
@@ -87,6 +87,13 @@ describe('counting the parts of a schematic', () => {
       doubled: ['R1', 'R2'],
     });
     expect(r.unmatched.map((u) => [u.value, u.refs])).toEqual([['1k', ['R?']], ['47k', ['R1']]]);
+  });
+  it('writes long lists of references short, and says when a note cannot hold them all', () => {
+    expect(referenceList(['C1', 'C2', 'C3', 'C4', 'C7', 'C8', 'R1', 'U?', 'U?', 'U?'])).toBe('C1-C4, C7, C8, R1, U?, U?, U?');
+    const many = Array.from({ length: 300 }, (_, i) => `R${i * 2 + 1}`);
+    expect(referenceList(many).split(', ')).toHaveLength(300);
+    expect(referenceList(many, 1000).length).toBeLessThanOrEqual(1000);
+    expect(referenceList(many, 1000)).toMatch(/, R\d+, \.\.\.$/);
   });
   it('does not read half a file', () => {
     expect(bomFromSchematic(fixture('draft.kicad_sch').slice(0, 9000), stock('10K'))).toBeNull();
