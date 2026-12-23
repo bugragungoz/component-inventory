@@ -19,7 +19,14 @@ export const IMPORT_FIELDS: ImportField[] = [
 export type RawRow = Record<string, string>;
 /** The cells of a row that hold a number, not a text that looks like one (Excel, JSON). */
 export type RawNumbers = Record<string, number>;
-export type MappedRow = Partial<Record<ImportField, string>>;
+
+/** A column of the owner's, by its key. */
+export type OwnColumn = `cc_${string}`;
+/** What a column of a file can feed. */
+export type ColumnTarget = ImportField | OwnColumn;
+export const isOwnColumn = (key: string): key is OwnColumn => key.startsWith('cc_');
+
+export type MappedRow = Partial<Record<ColumnTarget, string>>;
 
 /** A cell that holds a number: `text` is what it reads as a code or a name, the value is what counts. */
 export class NumberCell {
@@ -174,7 +181,7 @@ export function detectDelimiter(text: string): string {
 }
 
 /** Which source column feeds which field. Built from the headers, editable on the review screen. */
-export type ColumnMap = Record<string, ImportField | null>;
+export type ColumnMap = Record<string, ColumnTarget | null>;
 
 /** Two columns are on one sheet when a row has both. */
 function onOneSheet(rows: RawRow[], a: string, b: string): boolean {
@@ -200,13 +207,29 @@ export function countColumns(rows: RawRow[], headers: string[]): string[] {
     .map((c) => c.h);
 }
 
+/** The names that the app's own files and screens give to a field; the usual names of others give way to an own column. */
+let appWords: Set<string> | null = null;
+const EXPORT_WORDS = ['Supplier', 'V Max', 'I Max', 'Value', 'Tolerance', 'Power (W)', 'Datasheet'];
+
+/** The own column that a header means: by its key (JSON), or by its label, which also comes back as "Value (2)" beside the field of that name. */
+function ownColumnFor(header: string, headers: string[], own: ReadonlyArray<{ col_key: string; col_label: string }>): OwnColumn | null {
+  if (isOwnColumn(header)) return own.some((c) => c.col_key === header) ? header : null;
+  const first = header.replace(/ \(\d+\)$/, '');
+  const again = first !== header && headers.includes(first);
+  const hit = own.find((c) => fold(c.col_label.trim()) === fold(again ? first : header));
+  if (!hit) return null;
+  appWords ??= new Set([...EXPORT_WORDS, ...IMPORT_FIELDS.flatMap((f) => [f, ...inEveryLanguage(`field.${f}`)])].map(headerKey));
+  return again || !appWords.has(headerKey(header)) ? (hit.col_key as OwnColumn) : null;
+}
+
 /** The columns by their headers. One column of a sheet feeds the count: two would mix the shop's stock with what was ordered. */
-export function guessColumnMap(rows: RawRow[]): ColumnMap {
+export function guessColumnMap(rows: RawRow[], own: ReadonlyArray<{ col_key: string; col_label: string }> = []): ColumnMap {
   const headers = columnsOf(rows);
   const map: ColumnMap = {};
-  for (const h of headers) map[h] = normalizeHeader(h);
+  for (const h of headers) map[h] = ownColumnFor(h, headers, own) ?? normalizeHeader(h);
   const taken: string[] = [];
   for (const h of countColumns(rows, headers)) {
+    if (map[h] !== 'quantity') continue;
     if (taken.some((t) => onOneSheet(rows, t, h))) map[h] = null;
     else taken.push(h);
   }
@@ -214,7 +237,7 @@ export function guessColumnMap(rows: RawRow[]): ColumnMap {
 }
 
 /** The map after the owner chose a field for a column. A new count column takes over from the one beside it. */
-export function chooseField(rows: RawRow[], map: ColumnMap, column: string, field: ImportField | null): ColumnMap {
+export function chooseField(rows: RawRow[], map: ColumnMap, column: string, field: ColumnTarget | null): ColumnMap {
   const next: ColumnMap = { ...map, [column]: field };
   if (field === 'quantity') {
     for (const h of Object.keys(next)) if (h !== column && next[h] === 'quantity' && onOneSheet(rows, h, column)) next[h] = null;
@@ -235,8 +258,8 @@ export interface MappedLine {
   index: number;
   values: MappedRow;
   /** Values that are numbers in the file already: nothing to read, so nothing to read wrong. */
-  numbers: Partial<Record<ImportField, number>>;
-  from: Partial<Record<ImportField, string>>;
+  numbers: Partial<Record<ColumnTarget, number>>;
+  from: Partial<Record<ColumnTarget, string>>;
 }
 
 /** Applies a column map. Several columns may feed one field (sheets with different headers); the

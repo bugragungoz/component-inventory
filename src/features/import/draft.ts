@@ -4,10 +4,10 @@
  * count is what it is, and anything that needs a look.
  */
 import { packFromName, shopLabel, SHOPS, type CleanPayload } from '@cinv/core';
-import type { ImportMode, ImportRow, Json, LibraryPart } from '../../api/types';
+import type { ImportMode, Json, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupCanonical, lookupComponent } from '../../domain/classify/datasheetDb';
-import { applyColumnMap, columnsOf, countColumns, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
+import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { normalizeCategory } from '../../domain/taxonomy';
@@ -82,6 +82,8 @@ export interface DraftRow {
   voltage_max: number | null;
   current_max: number | null;
   power_rating: number | null;
+  /** Values for the owner's own columns, by column key. */
+  custom_fields: Json;
   attributes: Json;
   /** Fields that the source does not say: they came from the library, the rules or the shop's name. */
   suggested: string[];
@@ -101,7 +103,7 @@ export interface SourceTable {
   rows: RawRow[];
   /** The numbers among the cells, row by row. */
   numbers: RawNumbers[];
-  /** Parameters that a JSON file has beside its columns, row by row. */
+  /** Parameters that a JSON file has beside its columns, row by row; empty when the file has none. */
   attributes: Json[];
   /** What the reader saw on a line, by row. */
   remarks: Map<number, Issue>;
@@ -141,7 +143,7 @@ function blankRow(key: string): DraftRow {
   return {
     key, sheet: '', include: true, part_code: '', name: '', units: null, pack: 1, category: '', subcategory: '', package: '', manufacturer: '',
     mpn: '', location: '', preferred_supplier: '', description: '', datasheet_url: '', notes: '', resistance: '', tolerance: '', unit_price: null,
-    voltage_max: null, current_max: null, power_rating: null, attributes: {}, suggested: [], url: '', why: [], issues: [],
+    voltage_max: null, current_max: null, power_rating: null, custom_fields: {}, attributes: {}, suggested: [], url: '', why: [], issues: [],
   };
 }
 
@@ -157,8 +159,30 @@ export function pieces(r: DraftRow): number | null {
 
 const LOOK = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code', 'on-sheets', 'other-count', 'unsure']);
 
+/** The limits of the database (imports.rs). One line over them would stop the whole import. */
+export const MAX_CODE = 128;
+export const MAX_PIECES = 999_999;
+
+export function isTooLong(r: DraftRow): boolean {
+  return [...r.part_code.trim()].length > MAX_CODE;
+}
+
+export function isTooMany(r: DraftRow): boolean {
+  return (pieces(r) ?? 0) > MAX_PIECES;
+}
+
+/** The list has no count for the line; one piece is assumed. */
+export function isAssumed(r: DraftRow): boolean {
+  return r.issues.some((i) => i.code === 'assumed-count');
+}
+
+/** A line that can be written: ticked, with a code and a count that the database takes. */
+export function isReady(r: DraftRow): boolean {
+  return r.include && r.units !== null && r.part_code.trim() !== '' && !isTooLong(r) && !isTooMany(r);
+}
+
 export function needsLook(r: DraftRow): boolean {
-  return r.issues.some((i) => LOOK.has(i.code) || (i.code === 'code-from-field' && i.field !== 'mpn'));
+  return isTooLong(r) || isTooMany(r) || r.issues.some((i) => LOOK.has(i.code) || (i.code === 'code-from-field' && i.field !== 'mpn'));
 }
 
 export function sourceTable(t: { rows: RawRow[]; numbers?: RawNumbers[]; skipped?: string[] } | RawRow[], name = '', hidden = false): SourceTable {
@@ -202,6 +226,7 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
       r.resistance = m.resistance ?? '';
       r.tolerance = m.tolerance ?? '';
       r.attributes = t.attributes[index] ?? {};
+      for (const [f, v] of Object.entries(m)) if (v && isOwnColumn(f)) r.custom_fields[f] = v;
       for (const f of ['unit_price', 'voltage_max', 'current_max', 'power_rating'] as const) {
         r[f] = n[f] ?? (m[f] ? amount(m[f]) : null);
         if (m[f] && r[f] === null) r.issues.push({ code: 'no-number', field: f, raw: m[f] });
@@ -362,22 +387,6 @@ export function editRows(d: Draft, keys: ReadonlySet<string>, change: Edit): Dra
 }
 
 /**
- * The stock a line's code already has, found as the import writes it: the exact code first, else a
- * code that differs only in case (the oldest such part). Null for a new part.
- */
-export function stockLookup(parts: ReadonlyArray<{ id: number; part_code: string; quantity: number }>): (code: string) => number | null {
-  const exact = new Map<string, number>();
-  const folded = new Map<string, { id: number; quantity: number }>();
-  for (const p of parts) {
-    exact.set(p.part_code, p.quantity);
-    const k = p.part_code.toUpperCase();
-    const seen = folded.get(k);
-    if (!seen || p.id < seen.id) folded.set(k, { id: p.id, quantity: p.quantity });
-  }
-  return (code) => exact.get(code.trim()) ?? folded.get(code.trim().toUpperCase())?.quantity ?? null;
-}
-
-/**
  * The same code on several lines is summed when written; each of them says so. On two sheets it may
  * be the same parts listed twice, so the owner has to look.
  */
@@ -454,41 +463,18 @@ export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): Dr
   });
 }
 
-/**
- * What goes to the Rust side: included lines with a code and a count. A count of 0 is kept: in a
- * stock list it is a part that is out (and "Set counts" sets it to 0); shop extractors never send 0.
- */
-export function toImportRows(rows: DraftRow[]): ImportRow[] {
-  return rows
-    .filter((r) => r.include && r.part_code.trim() && r.units !== null && r.units >= 0)
-    .map((r) => ({
-      part_code: r.part_code.trim(),
-      quantity: r.units! * r.pack,
-      category: r.category, subcategory: r.subcategory, package: r.package, manufacturer: r.manufacturer, mpn: r.mpn, location: r.location,
-      preferred_supplier: r.preferred_supplier, description: r.description, datasheet_url: r.datasheet_url, notes: r.notes, resistance: r.resistance, tolerance: r.tolerance,
-      voltage_max: r.voltage_max, current_max: r.current_max, power_rating: r.power_rating, unit_price: r.unit_price, suggested: r.suggested,
-    }));
-}
-
-export function totals(rows: DraftRow[]): { lines: number; pieces: number; excluded: number; unreadable: number; check: number } {
-  let lines = 0;
-  let total = 0;
-  let excluded = 0;
-  let unreadable = 0;
-  let check = 0;
+/** The lines that can be written: a plan says which are, and with what count. */
+export function totals(rows: DraftRow[], plan?: { lines: ReadonlyMap<string, { quantity: number }>; idle: ReadonlySet<string> }): { lines: number; pieces: number; excluded: number; unreadable: number; check: number } {
+  const sum = { lines: 0, pieces: 0, excluded: 0, unreadable: 0, check: 0 };
   for (const r of rows) {
-    if (!r.include) {
-      excluded++;
-      continue;
+    if (!r.include) sum.excluded++;
+    else if (!isReady(r)) sum.unreadable++;
+    else {
+      if (needsLook(r)) sum.check++;
+      if (plan?.idle.has(r.key)) continue;
+      sum.lines++;
+      sum.pieces += plan ? plan.lines.get(r.key)?.quantity ?? 0 : pieces(r)!;
     }
-    if (r.units === null || !r.part_code.trim()) {
-      unreadable++;
-      continue;
-    }
-    lines++;
-    total += r.units * r.pack;
-    if (needsLook(r)) check++;
   }
-  return { lines, pieces: total, excluded, unreadable, check };
+  return sum;
 }
-

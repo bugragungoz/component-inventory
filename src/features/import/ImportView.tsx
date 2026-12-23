@@ -10,16 +10,17 @@ import { Select } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { Badge, EmptyState, Note, Spinner, Tabs } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { chooseField, IMPORT_FIELDS, type ColumnMap, type ImportField } from '../../domain/importCore';
+import { chooseField, IMPORT_FIELDS, type ColumnMap, type ColumnTarget } from '../../domain/importCore';
 import { parseUserQuantity } from '../../domain/number';
 import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
-import { components, loadInventory } from '../../state/inventory';
+import { components, customColumns, loadInventory } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
-import { needsLook, pieces, stockLookup, toImportRows, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
+import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
+import { importRows, planImport } from './plan';
 import { changeLines, ImportReadError, importBusy, pendingDraft, readFile, remap, switchSheet } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
@@ -67,6 +68,15 @@ function issueText(i: Issue): string {
     case 'no-number': return t('import.issue.noNumber', { field: fieldLabel(i.field), raw: i.raw });
     case 'unsure': return t('import.issue.unsure');
   }
+}
+
+/** Everything there is to say about a line, first what keeps it out of the import. */
+function remarks(r: DraftRow): string[] {
+  return [
+    ...(isTooLong(r) ? [t('import.issue.codeTooLong', { max: MAX_CODE })] : []),
+    ...(isTooMany(r) ? [t('import.issue.tooMany', { max: MAX_PIECES })] : []),
+    ...r.issues.map(issueText),
+  ];
 }
 
 /** "10 units x 10-piece pack = 100 pieces", and where each number came from. */
@@ -175,8 +185,8 @@ function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: Colum
               <span class="muted truncate mono small" title={sample(c)}>{sample(c) || '-'}</span>
             </div>
             <Select label={t('import.mapping.fieldFor', { column: columnLabel(c) })} hideLabel value={map[c] ?? ''}
-              onValue={(v) => onChange(chooseField(raw, map, c, (v || null) as ImportField | null))}
-              options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) }))]} />
+              onValue={(v) => onChange(chooseField(raw, map, c, (v || null) as ColumnTarget | null))}
+              options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) })), ...customColumns.value.map((f) => ({ value: f.col_key, label: f.col_label }))]} />
           </div>
         ))}
       </div>
@@ -230,9 +240,9 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (key: str
       <td class="col-check"><Checkbox label={t('import.review.include', { name: r.part_code || r.name })} hideLabel checked={r.include} onChange={(on) => onChange(r.key, { include: on })} /></td>
       <td class="col-flag">
         {look ? (
-          <span class="row-flag tone-warn" title={r.issues.map(issueText).join('\n')}><Icon name="alert" size={15} /><span class="sr-only">{t('import.review.check')}</span></span>
+          <span class="row-flag tone-warn" title={remarks(r).join('\n')}><Icon name="alert" size={15} /><span class="sr-only">{t('import.review.check')}</span></span>
         ) : (
-          <span class="row-flag tone-ok" title={r.issues.map(issueText).join('\n') || t('import.review.ok')}><Icon name="checkCircle" size={15} /><span class="sr-only">{t('import.review.ok')}</span></span>
+          <span class="row-flag tone-ok" title={remarks(r).join('\n') || t('import.review.ok')}><Icon name="checkCircle" size={15} /><span class="sr-only">{t('import.review.ok')}</span></span>
         )}
       </td>
       <td class="col-code">
@@ -242,7 +252,7 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (key: str
       <td class="col-name">
         <div class="review-name">
           <span class="truncate" title={r.name}>{r.name || r.description}</span>
-          {r.issues.length ? <span class="review-issues muted small">{r.issues.map(issueText).join(' · ')}</span> : null}
+          {remarks(r).length ? <span class="review-issues muted small">{remarks(r).join(' · ')}</span> : null}
         </div>
       </td>
       <td class="is-end col-units">
@@ -269,8 +279,8 @@ function Review({ draft }: { draft: Draft }) {
   const [filter, setFilter] = useState<'all' | 'check'>('all');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
-  const stock = useMemo(() => stockLookup(components.value), [components.value]);
-  const sum = totals(rows);
+  const plan = useMemo(() => planImport(rows, mode, components.value), [rows, mode, components.value]);
+  const sum = totals(rows, plan);
   const shown = filter === 'check' ? rows.filter((r) => needsLook(r) || r.units === null) : rows;
   // A long file (an old inventory sheet) is drawn in steps, so the review opens at once.
   const [limit, setLimit] = useState(REVIEW_STEP);
@@ -289,15 +299,15 @@ function Review({ draft }: { draft: Draft }) {
   }, [hasMore, limit]);
 
   const apply = async () => {
-    const importRows = toImportRows(rows);
-    if (!importRows.length) return;
+    const lines = importRows({ ...draft, mode }, components.value);
+    if (!lines.length) return;
     if (mode === 'replace') {
       const ok = await confirm({ title: t('import.replaceTitle'), body: t('import.replaceBody', { count: components.value.length }), confirmLabel: t('import.replaceConfirm'), cancelLabel: t('common.cancel'), danger: true });
       if (!ok) return;
     }
     setBusy(true);
     try {
-      const r = await api.applyImport({ source_label: draft.label, source_kind: draft.kind, mode, rows: importRows });
+      const r = await api.applyImport({ source_label: draft.label, source_kind: draft.kind, mode, rows: lines });
       await loadInventory();
       setResult(r);
     } catch (e) {
@@ -343,7 +353,7 @@ function Review({ draft }: { draft: Draft }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={(key, change) => void changeLines([key], change)} existing={r.part_code ? stock(r.part_code) : null} />)}
+            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={(key, change) => void changeLines([key], change)} existing={plan.lines.get(r.key)?.now ?? null} />)}
             {hasMore ? (
               <tr ref={moreRef} class="review-more">
                 <td colSpan={9} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>

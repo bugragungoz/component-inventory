@@ -651,8 +651,8 @@
         "other": "{count} satıra bakılmalı"
       },
       "unreadable": {
-        "one": "{count} satırda adet ya da kod yok",
-        "other": "{count} satırda adet ya da kod yok"
+        "one": "{count} satır içe aktarılamaz",
+        "other": "{count} satır içe aktarılamaz"
       },
       "excluded": {
         "one": "{count} satır dışarıda",
@@ -723,7 +723,9 @@
       "onSheets": "Bu kod {sheets} sayfalarında var; adetler toplanır. Aynı parçalarsa sayfalardan birinin işaretini kaldırın.",
       "otherCount": "“{sheet}” sayfasında farklı bir adet var: “{count}”.",
       "noNumber": "{field}: “{raw}” bir sayı değil; boş bırakıldı.",
-      "unsure": "Bu satır zor okundu: sayfayla karşılaştırın."
+      "unsure": "Bu satır zor okundu: sayfayla karşılaştırın.",
+      "codeTooLong": "Kod çok uzun: en çok {max} karakter olabilir. Kısaltın ya da satırı dışarıda bırakın.",
+      "tooMany": "Adet çok yüksek: bir satırda en çok {max} adet olabilir."
     },
     "mode": {
       "label": "Nasıl uygulansın",

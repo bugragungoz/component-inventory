@@ -8,6 +8,7 @@ import { api } from '../../api/commands';
 import type { LibraryPart } from '../../api/types';
 import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
+import { customColumns } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type Edit, type SourceTable } from './draft';
@@ -70,7 +71,7 @@ const MAX_LINES = 100_000;
 function fromTables(source: Parameters<typeof draftFromTables>[0], tables: SourceTable[]): Promise<Draft> {
   const lines = tables.reduce((n, s) => n + (s.on ? s.rows.length : 0), 0);
   if (lines > MAX_LINES) throw new ImportReadError('import.errors.tooManyLines', { lines, max: MAX_LINES });
-  return withLibrary(draftFromTables(source, tables, guessColumnMap(tables.flatMap((s) => s.rows))));
+  return withLibrary(draftFromTables(source, tables, guessColumnMap(tables.flatMap((s) => s.rows), customColumns.value)));
 }
 
 /** Reads a file into a draft. Throws ImportReadError with a message key the UI translates. */

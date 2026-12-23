@@ -3,9 +3,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
 import { api } from '../../api/commands';
-import type { LibraryPart } from '../../api/types';
+import type { CustomColumn, LibraryPart } from '../../api/types';
+import { customColumns } from '../../state/inventory';
 import type { Draft } from './draft';
-import { needsLook, toImportRows, totals } from './draft';
+import { needsLook, totals } from './draft';
+import { toImportRows } from './plan';
 import { changeLines, pendingDraft, readFile, remap, switchSheet } from './sources';
 
 const csv = (text: string, name = 'list.csv') => readFile(name, new TextEncoder().encode(text));
@@ -298,4 +300,45 @@ describe('what the owner changed on the review screen', () => {
     expect(again.rows[0]).toMatchObject({ units: 3, pack: 10, preferred_supplier: 'Motorobit' });
     expect(again.site).toBe('motorobit');
   });
+});
+
+describe("the app's own exports", () => {
+  afterEach(() => {
+    customColumns.value = [];
+  });
+  const own = (col_key: string, col_label: string): CustomColumn => ({ id: 1, col_key, col_label, col_type: 'text', is_visible: true, order_index: 0 }) as CustomColumn;
+
+  it('come back complete from CSV, with the own columns under their label', async () => {
+    customColumns.value = [own('cc_raf', 'Raf'), own('cc_value', 'Value'), own('cc_proje', 'Proje kodu')];
+    const d = await csv(`${EXPORT_HEAD.join(',')},Raf,Value,Proje kodu\r\nR-10K,Resistors,SMD,100,0805,Yageo,RC0805,Kutu 1,Özdisan,150,,10k,1%,0.125,Direnç,https://example.com/a.pdf,0.05,not,2026-10-03 10:00:00,B2,iki,P7\r\n`);
+    const [row] = toImportRows(d.rows);
+    expect(row).toMatchObject({
+      part_code: 'R-10K', quantity: 100, location: 'Kutu 1', preferred_supplier: 'Özdisan', voltage_max: 150, resistance: '10k', tolerance: '1%', power_rating: 0.125, unit_price: 0.05,
+      custom_fields: { cc_raf: 'B2', cc_value: 'iki', cc_proje: 'P7' },
+    });
+    expect(d.table!.unread).toEqual([]);
+  });
+
+  it('come back complete from JSON, with the parameters', async () => {
+    customColumns.value = [own('cc_raf', 'Raf')];
+    const d = await readFile('export.json', new TextEncoder().encode(JSON.stringify([
+      { part_code: 'IRFZ44N', category: 'Transistors', quantity: 12, unit_price: 1.234, updated_at: '2026-10-03', attributes: { qg: 63, vgs_th: '4 V' }, custom_fields: { cc_raf: 'B2', cc_gone: 'x' } },
+    ])));
+    const [row] = toImportRows(d.rows);
+    expect(row).toMatchObject({ quantity: 12, unit_price: 1.234, attributes: { qg: 63, vgs_th: '4 V' }, custom_fields: { cc_raf: 'B2' } });
+    // A column that is no longer there is not read, and is named.
+    expect(d.table!.unread).toEqual(['cc_gone']);
+  });
+
+  it('and other lists give the stored category for the name of any language', async () => {
+    const d = await csv('Parça kodu;Adet;Kategori;Alt kategori\nR1;5;Dirençler;SMD\nU1;2;Entegreler;\nX1;1;Kutular;\n');
+    expect(d.rows.map((r) => r.category)).toEqual(['Resistors', 'ICs', 'Kutular']);
+    expect(d.rows[0]!.subcategory).toBe('SMD');
+  });
+});
+
+it('columns that are not read are named, and the other columns that could be the count', async () => {
+  const d = await csv('Ürün Kodu;Stok Miktarı;Sipariş Adedi;KDV (%20);Boş\nLM358;250;5;1,2;\n');
+  expect(d.table!.unread).toEqual(['KDV (%20)']);
+  expect(d.table!.counts).toEqual(['Sipariş Adedi', 'Stok Miktarı']);
 });

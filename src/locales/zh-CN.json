@@ -598,7 +598,7 @@
         "other": "{count} 行需检查"
       },
       "unreadable": {
-        "other": "{count} 行没有数量或型号"
+        "other": "{count} 行无法导入"
       },
       "excluded": {
         "other": "{count} 行已排除"
@@ -663,7 +663,9 @@
       "onSheets": "此型号同时出现在工作表{sheets}中；数量将相加。如果是同一批元件，请取消勾选其中一个。",
       "otherCount": "工作表“{sheet}”中的数量不同：“{count}”。",
       "noNumber": "{field}：“{raw}”不是数字，已留空。",
-      "unsure": "此行难以识别：请与原页面核对。"
+      "unsure": "此行难以识别：请与原页面核对。",
+      "codeTooLong": "型号过长：最多 {max} 个字符。请缩短或排除此行。",
+      "tooMany": "数量过大：每行最多 {max} 件。"
     },
     "mode": {
       "label": "如何应用",

@@ -651,8 +651,8 @@
         "other": "{count} zu prüfen"
       },
       "unreadable": {
-        "one": "{count} ohne Menge oder Code",
-        "other": "{count} ohne Menge oder Code"
+        "one": "{count} Zeile nicht importierbar",
+        "other": "{count} Zeilen nicht importierbar"
       },
       "excluded": {
         "one": "{count} ausgelassen",
@@ -723,7 +723,9 @@
       "onSheets": "Dieser Code steht auf den Blättern {sheets}; die Mengen werden addiert. Sind es dieselben Teile, nehmen Sie bei einem Blatt den Haken weg.",
       "otherCount": "Auf dem Blatt „{sheet}“ steht eine andere Menge: „{count}“.",
       "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
-      "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite."
+      "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite.",
+      "codeTooLong": "Der Code ist zu lang: höchstens {max} Zeichen. Kürzen Sie ihn oder lassen Sie die Zeile weg.",
+      "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile."
     },
     "mode": {
       "label": "Wie anwenden",

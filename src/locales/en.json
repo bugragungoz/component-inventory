@@ -651,8 +651,8 @@
         "other": "{count} to check"
       },
       "unreadable": {
-        "one": "{count} without a count or code",
-        "other": "{count} without a count or code"
+        "one": "{count} line cannot be imported",
+        "other": "{count} lines cannot be imported"
       },
       "excluded": {
         "one": "{count} left out",
@@ -723,7 +723,9 @@
       "onSheets": "This code is on the sheets {sheets}; the counts are added. Untick one of them if they list the same parts.",
       "otherCount": "The sheet “{sheet}” has another count: “{count}”.",
       "noNumber": "{field}: “{raw}” is not a number and is left empty.",
-      "unsure": "This line was hard to read: compare it with the page."
+      "unsure": "This line was hard to read: compare it with the page.",
+      "codeTooLong": "The code is too long: at most {max} characters. Shorten it or leave the line out.",
+      "tooMany": "The count is too high: at most {max} pieces for one line."
     },
     "mode": {
       "label": "How to apply",

@@ -90,6 +90,7 @@ export function tableFromJson(text: string): SourceTable | null {
   if (!list) return null;
   const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   const table = sourceTable([]);
+  let hasAttributes = false;
   for (const item of list) {
     if (!isObject(item)) continue;
     const row: RawRow = {};
@@ -106,7 +107,9 @@ export function tableFromJson(text: string): SourceTable | null {
     table.rows.push(row);
     table.numbers.push(numbers);
     table.attributes.push(isObject(item.attributes) ? item.attributes : {});
+    hasAttributes ||= 'attributes' in item;
   }
+  if (!hasAttributes) table.attributes = [];
   return table;
 }
 
