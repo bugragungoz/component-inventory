@@ -51,9 +51,12 @@ export interface DraftRow {
   description: string;
   datasheet_url: string;
   notes: string;
+  resistance: string;
+  tolerance: string;
   unit_price: number | null;
   voltage_max: number | null;
   current_max: number | null;
+  power_rating: number | null;
   url: string;
   why: Reason[];
   issues: Issue[];
@@ -76,8 +79,8 @@ const nextKey = () => `r${++seq}`;
 function blankRow(): DraftRow {
   return {
     key: nextKey(), include: true, part_code: '', name: '', units: null, pack: 1, category: '', subcategory: '', package: '', manufacturer: '',
-    mpn: '', location: '', preferred_supplier: '', description: '', datasheet_url: '', notes: '', unit_price: null, voltage_max: null,
-    current_max: null, url: '', why: [], issues: [],
+    mpn: '', location: '', preferred_supplier: '', description: '', datasheet_url: '', notes: '', resistance: '', tolerance: '', unit_price: null,
+    voltage_max: null, current_max: null, power_rating: null, url: '', why: [], issues: [],
   };
 }
 
@@ -114,9 +117,12 @@ export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, 
     r.preferred_supplier = m.preferred_supplier ?? '';
     r.datasheet_url = /^https?:\/\//i.test(m.datasheet_url ?? '') ? m.datasheet_url! : '';
     r.notes = m.notes ?? '';
+    r.resistance = m.resistance ?? '';
+    r.tolerance = m.tolerance ?? '';
     r.unit_price = parseLocaleNumber(m.unit_price);
     r.voltage_max = parseLocaleNumber(m.voltage_max);
     r.current_max = parseLocaleNumber(m.current_max);
+    r.power_rating = parseLocaleNumber(m.power_rating);
     const rawQty = (m.quantity ?? '').trim();
     const q = rawQty ? parseQuantity(rawQty) : null;
     if (!qtyColumn) {
@@ -287,8 +293,8 @@ export function toImportRows(rows: DraftRow[]): ImportRow[] {
       part_code: r.part_code.trim(),
       quantity: r.units! * r.pack,
       category: r.category, subcategory: r.subcategory, package: r.package, manufacturer: r.manufacturer, mpn: r.mpn, location: r.location,
-      preferred_supplier: r.preferred_supplier, description: r.description, datasheet_url: r.datasheet_url, notes: r.notes, resistance: '', tolerance: '',
-      voltage_max: r.voltage_max, current_max: r.current_max, power_rating: null, unit_price: r.unit_price,
+      preferred_supplier: r.preferred_supplier, description: r.description, datasheet_url: r.datasheet_url, notes: r.notes, resistance: r.resistance, tolerance: r.tolerance,
+      voltage_max: r.voltage_max, current_max: r.current_max, power_rating: r.power_rating, unit_price: r.unit_price,
     }));
 }
 

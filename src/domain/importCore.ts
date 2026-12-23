@@ -1,16 +1,20 @@
 /**
  * Column mapping and cleaning for table imports (CSV, Excel, PDF tables). Ported from the old app's
- * import_core.js: one header map, Turkish and English, ASCII-folded.
+ * import_core.js: one map of usual header words, folded so that case and accents do not matter. The
+ * names the screens show for the fields are known in every language.
  */
+import { inEveryLanguage } from '../i18n';
 import { isDiscardableImportRow, isPlaceholderPartCode, resolvePartCodeFromRow } from './importFixup';
+import { fold } from './search';
 
 export type ImportField =
   | 'part_code' | 'category' | 'subcategory' | 'quantity' | 'package' | 'manufacturer' | 'preferred_supplier'
-  | 'mpn' | 'location' | 'voltage_max' | 'current_max' | 'description' | 'notes' | 'datasheet_url' | 'unit_price';
+  | 'mpn' | 'location' | 'resistance' | 'tolerance' | 'voltage_max' | 'current_max' | 'power_rating' | 'description' | 'notes'
+  | 'datasheet_url' | 'unit_price';
 
 export const IMPORT_FIELDS: ImportField[] = [
   'part_code', 'description', 'quantity', 'category', 'subcategory', 'package', 'manufacturer', 'mpn',
-  'preferred_supplier', 'location', 'voltage_max', 'current_max', 'datasheet_url', 'unit_price', 'notes',
+  'preferred_supplier', 'location', 'resistance', 'tolerance', 'voltage_max', 'current_max', 'power_rating', 'datasheet_url', 'unit_price', 'notes',
 ];
 
 export type RawRow = Record<string, string>;
@@ -81,25 +85,58 @@ export const HEADER_MAP: Record<string, ImportField> = {
   'cost': 'unit_price', 'unit cost': 'unit_price', 'birim fiyat': 'unit_price', 'fiyat': 'unit_price',
   // merged from the former import.js copy
   'ambalaj': 'package', 'oem': 'manufacturer', 'mfg pn': 'mpn', 'manufacturer pn': 'mpn', 'room': 'location', 'gozde': 'location', 'bolme': 'location', 'dolap': 'location', 'rated voltage': 'voltage_max', 'working voltage': 'voltage_max', 'max gerilim': 'voltage_max', 'voltaj': 'voltage_max', 'rated current': 'current_max', 'max akim': 'current_max', 'detay': 'description', 'mal adi': 'description', 'komponent adi': 'description', 'komponent': 'description', 'parcaaciklamasi': 'description', 'parca aciklamasi': 'description', 'urun aciklamasi': 'description', 'malzeme aciklamasi': 'description', 'remark': 'notes', 'memo': 'notes', 'aciklamalar': 'notes', 'gozlem': 'notes', 'ds url': 'datasheet_url', 'ds': 'datasheet_url', 'pdf': 'datasheet_url', 'pdf url': 'datasheet_url', 'each': 'unit_price', 'birim maliyet': 'unit_price', 'tl fiyat': 'unit_price', 'usd fiyat': 'unit_price', 'kdv haric fiyat': 'unit_price', 'kdv haric birim fiyat': 'unit_price', 'kdvsiz fiyat': 'unit_price', 'liste fiyati': 'unit_price', 'satis fiyati': 'unit_price', 'net fiyat': 'unit_price', 'net birim fiyat': 'unit_price',
+  // usual names in the lists of shops, stores and accounting programs
+  'kod': 'part_code', 'urun kod': 'part_code', 'malzeme kod': 'part_code', 'stok kod': 'part_code', 'stok no': 'part_code',
+  'urun': 'description', 'urun ismi': 'description', 'parca adi': 'description', 'parca ismi': 'description', 'parca tanimi': 'description', 'malzeme': 'description', 'malzeme ismi': 'description',
+  'isim': 'description', 'ad': 'description', 'adi': 'description', 'product': 'description', 'part name': 'description', 'part description': 'description', 'item name': 'description', 'item description': 'description',
+  'adedi': 'quantity', 'miktari': 'quantity', 'urun adedi': 'quantity', 'urun miktari': 'quantity', 'parca adedi': 'quantity', 'parca sayisi': 'quantity', 'toplam miktar': 'quantity',
+  'siparis adet': 'quantity', 'siparis edilen adet': 'quantity', 'siparis edilen miktar': 'quantity',
+  'stok adet': 'quantity', 'stok adedi': 'quantity', 'mevcut adet': 'quantity', 'mevcut miktar': 'quantity', 'mevcut stok': 'quantity', 'eldeki adet': 'quantity', 'eldeki miktar': 'quantity', 'kalan miktar': 'quantity', 'kalan stok': 'quantity',
+  'ordered': 'quantity', 'quantity ordered': 'quantity', 'qty ordered': 'quantity', 'ordered quantity': 'quantity', 'order quantity': 'quantity', 'total qty': 'quantity', 'total quantity': 'quantity', 'pieces': 'quantity', 'pcs': 'quantity',
+  'in stock': 'quantity', 'on hand': 'quantity', 'quantity on hand': 'quantity', 'qty on hand': 'quantity', 'stock qty': 'quantity', 'stock quantity': 'quantity', 'quantity available': 'quantity', 'qty available': 'quantity',
+  'part no': 'mpn', 'mfr no': 'mpn', 'mfr part': 'mpn', 'mfr part no': 'mpn', 'mfg no': 'mpn', 'mfg part': 'mpn', 'mfg part no': 'mpn', 'mfg part number': 'mpn', 'manufacturer no': 'mpn', 'manufacturer part': 'mpn', 'manufacturer part no': 'mpn',
+  'manufacture part number': 'mpn', 'uretici no': 'mpn', 'uretici kod': 'mpn', 'uretici urun kodu': 'mpn', 'uretici stok kodu': 'mpn',
+  'mfg': 'manufacturer', 'manufacturer name': 'manufacturer', 'uretici adi': 'manufacturer', 'uretici firma': 'manufacturer',
+  'supplier name': 'preferred_supplier', 'tedarikci adi': 'preferred_supplier', 'tedarikci firma': 'preferred_supplier',
+  'place': 'location', 'storage place': 'location', 'storage location': 'location', 'bin location': 'location', 'yer': 'location', 'yeri': 'location', 'depo yeri': 'location', 'raf no': 'location', 'raf yeri': 'location',
+  'kutu no': 'location', 'dolap no': 'location', 'cekmece': 'location', 'cekmece no': 'location', 'goz': 'location', 'goz no': 'location',
+  'degeri': 'resistance', 'direnc degeri': 'resistance', 'capacitance': 'resistance', 'inductance': 'resistance', 'tol': 'tolerance',
+  'watt': 'power_rating', 'power rating': 'power_rating', 'rated power': 'power_rating', 'max power': 'power_rating', 'max guc': 'power_rating',
+  'price each': 'unit_price', 'price per unit': 'unit_price',
+  // German
+  'artikelnummer': 'part_code', 'artikelnr': 'part_code', 'artikel nr': 'part_code', 'art nr': 'part_code', 'bestellnummer': 'part_code', 'bestellnr': 'part_code', 'bestell nr': 'part_code',
+  'teilenummer': 'part_code', 'teilenr': 'part_code', 'teile nr': 'part_code', 'bauteil': 'part_code',
+  'artikel': 'description', 'artikelbezeichnung': 'description', 'bezeichnung': 'description', 'produkt': 'description', 'produktname': 'description', 'produktbezeichnung': 'description',
+  'anzahl': 'quantity', 'stuck': 'quantity', 'stk': 'quantity', 'stuckzahl': 'quantity', 'gesamtmenge': 'quantity', 'bestellmenge': 'quantity', 'bestellte menge': 'quantity', 'bestand': 'quantity', 'lagerbestand': 'quantity',
+  'marke': 'manufacturer', 'herstellernummer': 'mpn', 'herstellernr': 'mpn', 'hersteller nr': 'mpn', 'hersteller teilenummer': 'mpn', 'hersteller teile nr': 'mpn', 'hersteller artikelnummer': 'mpn',
+  'lagerplatz': 'location', 'fach': 'location', 'schublade': 'location', 'regal': 'location', 'bauform': 'package', 'gruppe': 'category', 'warengruppe': 'category',
+  'spannung': 'voltage_max', 'strom': 'current_max', 'preis': 'unit_price', 'einzelpreis': 'unit_price', 'datenblatt': 'datasheet_url',
+  'bemerkung': 'notes', 'bemerkungen': 'notes', 'anmerkung': 'notes', 'anmerkungen': 'notes', 'notiz': 'notes', 'kommentar': 'notes',
 };
 
-export function asciiNormalize(str: string): string {
-  return str
-    .replace(/[\u015f\u015e]/g, 's')
-    .replace(/[\u0131]/g, 'i')
-    .replace(/[\u0130]/g, 'i')
-    .replace(/[\u00f6\u00d6]/g, 'o')
-    .replace(/[\u00fc\u00dc]/g, 'u')
-    .replace(/[\u00e7\u00c7]/g, 'c')
-    .replace(/[\u011f\u011e]/g, 'g')
-    .replace(/[\u00e2\u00c2]/g, 'a')
-    .replace(/[\u00ee\u00ce]/g, 'i')
-    .replace(/[\u00fb\u00db]/g, 'u');
+/** A unit in brackets says nothing new ("Miktar (adet)"), a total does: "Fiyat (toplam)" is not the price of one. */
+const BRACKETS = /[([](?![^)\]]*(?:toplam|total|gesamt))[^)\]]*[)\]]/g;
+
+/** A header as it is looked up: folded, "#" as "no", without brackets, punctuation and currency. */
+function headerKey(h: string): string {
+  return fold(String(h).normalize('NFKC'))
+    .replace(BRACKETS, ' ')
+    .replace(/#/g, ' no ')
+    .replace(/[\s_.:*/\\₺$€£-]+/g, ' ')
+    .trim()
+    .replace(/ (?:tl|try|usd|eur)$/, '');
 }
 
+let headerWords: Map<string, ImportField> | null = null;
+
 export function normalizeHeader(h: string): ImportField | null {
-  const ascii = asciiNormalize(String(h).toLowerCase().trim()).replace(/[:*]+$/, '').trim();
-  return HEADER_MAP[ascii] ?? null;
+  if (!headerWords) {
+    headerWords = new Map(Object.entries(HEADER_MAP).map(([word, field]) => [headerKey(word), field]));
+    for (const field of IMPORT_FIELDS) {
+      for (const word of [field, ...inEveryLanguage(`field.${field}`)]) headerWords.set(headerKey(word), field);
+    }
+  }
+  return headerWords.get(headerKey(h)) ?? null;
 }
 
 export function detectDelimiter(text: string): string {
@@ -151,7 +188,7 @@ const SUMMARY_LABEL_RE =
 
 export function isSummaryRow(cells: unknown[]): boolean {
   return cells.some((c) => {
-    const v = asciiNormalize(String(c ?? '').toLowerCase()).replace(/[:.]+$/, '').trim();
+    const v = fold(String(c ?? '')).replace(/[:.]+$/, '').trim();
     return v !== '' && SUMMARY_LABEL_RE.test(v);
   });
 }

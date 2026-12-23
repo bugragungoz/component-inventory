@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RawRow } from './importCore';
-import { applyColumnMap, cropPdfTableRows, detectDelimiter, guessColumnMap, isSummaryRow, normalizeHeader, tableToRows } from './importCore';
+import { applyColumnMap, cropPdfTableRows, detectDelimiter, guessColumnMap, IMPORT_FIELDS, isSummaryRow, normalizeHeader, tableToRows } from './importCore';
 import { extractMpnFromText, isDiscardableImportRow, isPlaceholderPartCode, resolvePartCodeFromRow } from './importFixup';
 import { lookupComponent } from './classify/datasheetDb';
+import { inEveryLanguage } from '../i18n';
 
 describe('header mapping', () => {
   it('maps Turkish and English names', () => {
@@ -15,6 +16,32 @@ describe('header mapping', () => {
     expect(normalizeHeader('Seri No')).toBeNull();
     expect(normalizeHeader('URL')).toBeNull();
     expect(normalizeHeader('Datasheet')).toBe('datasheet_url');
+  });
+  it.each([
+    ['MİKTAR', 'quantity'], ['SİPARİŞ ADEDİ', 'quantity'], ['KATEGORİ', 'category'], ['ÜRETİCİ', 'manufacturer'], ['TEDARİKÇİ', 'preferred_supplier'],
+    ['BİRİM FİYAT', 'unit_price'], ['SİPARİŞ KODU', 'part_code'], ['GERİLİM', 'voltage_max'], ['AÇIKLAMA', 'description'], ['PARÇA KODU', 'part_code'],
+  ])('knows the upper-case Turkish header %s', (header, field) => {
+    expect(normalizeHeader(header)).toBe(field);
+  });
+  it.each([
+    ['Kod', 'part_code'], ['Ürün', 'description'], ['Parça Adı', 'description'], ['Stok Adedi', 'quantity'], ['Miktar (adet)', 'quantity'], ['Miktar [Adet]', 'quantity'],
+    ['Order Qty.', 'quantity'], ['Quantity Ordered', 'quantity'], ['Mfr. Part #', 'mpn'], ['Mfr. No', 'mpn'], ['Unit Price($)', 'unit_price'], ['Birim Fiyat (TL)', 'unit_price'],
+    ['Artikelnummer', 'part_code'], ['Menge', 'quantity'], ['Anzahl', 'quantity'], ['Stückzahl', 'quantity'], ['Bezeichnung', 'description'], ['Hersteller-Nr.', 'mpn'], ['Lagerplatz', 'location'],
+    ['Bestellnummer des Kunden', null], ['Toplam Tutar (Adet x Fiyat)', null], ['Sipariş No', null], ['Fatura Tarihi', null],
+  ])('reads the usual header %s as %s', (header, field) => {
+    expect(normalizeHeader(header)).toBe(field);
+  });
+  it('knows every field name the screens show, in all languages', () => {
+    const unknown = IMPORT_FIELDS.flatMap((f) => inEveryLanguage(`field.${f}`).filter((label) => normalizeHeader(label) !== f).map((label) => `${f}: ${label}`));
+    expect(unknown).toEqual([]);
+  });
+  it("knows the headers of the app's own exports", () => {
+    const own = ['Part Code', 'Category', 'Subcategory', 'Quantity', 'Package', 'Manufacturer', 'MPN', 'Storage Place', 'Supplier', 'V Max', 'I Max', 'Value', 'Tolerance', 'Power (W)', 'Description',
+      'Datasheet', 'Unit Price', 'Notes'];
+    expect(own.map(normalizeHeader)).toEqual(['part_code', 'category', 'subcategory', 'quantity', 'package', 'manufacturer', 'mpn', 'location', 'preferred_supplier', 'voltage_max', 'current_max',
+      'resistance', 'tolerance', 'power_rating', 'description', 'datasheet_url', 'unit_price', 'notes']);
+    // The JSON export has the field names themselves.
+    expect(IMPORT_FIELDS.filter((f) => normalizeHeader(f) !== f)).toEqual([]);
   });
   it('merges sheets with different header names', () => {
     const raw: RawRow[] = [{ 'Parca Kodu': 'LM7805', Adet: '3' }, { 'Part Code': 'NE555P', Qty: '2' }];
@@ -48,6 +75,9 @@ describe('PDF table cropping', () => {
     expect(isSummaryRow(['KDV Toplam:', '10'])).toBe(true);
     expect(isSummaryRow(['Genel Toplam', '99'])).toBe(true);
     expect(isSummaryRow(['Grand Total'])).toBe(true);
+    expect(isSummaryRow(['İNDİRİM', '-5,00'])).toBe(true);
+    expect(isSummaryRow(['KDV DAHİL'])).toBe(true);
+    expect(isSummaryRow(['KARGO ÜCRETİ'])).toBe(true);
     expect(isSummaryRow(['TOTAL-1234 kondansator'])).toBe(false);
     expect(isSummaryRow(['LM7805'])).toBe(false);
   });
