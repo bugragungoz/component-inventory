@@ -104,7 +104,22 @@ export function fillEmpty(f: Form, hint: Partial<PartHint & LibraryPart>): Form 
   return out;
 }
 
-interface Errors { part_code?: string; quantity?: string; datasheet_url?: string; numbers?: string }
+/** One message per field. */
+type Errors = Record<string, string>;
+
+/** The fields that both forms show and that can be wrong; the simple form hides the others. */
+const IN_BOTH_FORMS = new Set(['part_code', 'quantity']);
+
+/** The electrical fields each kind of part has in the form. */
+const ELECTRICAL: Record<ReturnType<typeof typeOf>, Array<'resistance' | 'tolerance' | NumKeys>> = {
+  resistor: ['resistance', 'tolerance', 'power_rating'],
+  capacitor: ['voltage_max', 'tolerance'],
+  inductor: ['voltage_max', 'current_max', 'tolerance'],
+  transistor: ['voltage_max', 'current_max'],
+  diode: ['voltage_max', 'current_max'],
+  generic: ['voltage_max', 'current_max'],
+};
+const UNITS: Partial<Record<TextKeys | NumKeys, string>> = { voltage_max: 'V', current_max: 'A', power_rating: 'W' };
 
 function validate(f: Form, isNew: boolean, defaultQty: number): { errors: Errors; input?: Omit<ComponentInput, 'id'> } {
   const errors: Errors = {};
@@ -120,7 +135,7 @@ function validate(f: Form, isNew: boolean, defaultQty: number): { errors: Errors
   for (const k of ['voltage_max', 'current_max', 'power_rating', 'unit_price'] as const) {
     const s = f[k].trim();
     const n = s ? parseUserNumber(s, locale.value) : null;
-    if (s && n === null) errors.numbers = t('edit.errNumber', { field: fieldLabel(k) });
+    if (s && n === null) errors[k] = t('edit.errNumber', { field: fieldLabel(k) });
     nums[k] = n;
   }
   if (Object.keys(errors).length) return { errors };
@@ -197,11 +212,16 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState<Component | null>(null);
   const [customCategory, setCustomCategory] = useState(false);
-  const mode = settings.value?.form_mode ?? 'detailed';
-  const detailed = mode === 'detailed';
+  /** The simple form opened up because a field it hides has to be corrected. */
+  const [showAll, setShowAll] = useState(false);
+  const detailed = showAll || (settings.value?.form_mode ?? 'detailed') === 'detailed';
   const image = useImage(form.image_path);
 
   useEffect(() => () => { newPartDraft.value = null; }, []);
+  // After the render: the field may only now be in view.
+  useEffect(() => {
+    if (Object.keys(errors).length) document.querySelector<HTMLElement>('#edit-form [aria-invalid="true"]')?.focus();
+  }, [errors]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
@@ -235,14 +255,13 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     setErrors(errs);
     setExisting(null);
     if (!input) {
-      document.querySelector<HTMLElement>('.bg-dialog [aria-invalid="true"]')?.focus();
+      if (Object.keys(errs).some((k) => !IN_BOTH_FORMS.has(k))) setShowAll(true);
       return;
     }
     const clash = findByCode(input.part_code);
     if (clash && (isNew || clash.id !== target.id)) {
       setErrors({ part_code: t('errors.duplicate_part_code') });
       setExisting(clash);
-      document.getElementById('edit-part-code')?.focus();
       return;
     }
     setBusy(true);
@@ -278,6 +297,11 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     toast(t('edit.addedToExisting', { count: n, code: existing.part_code }), { tone: 'ok' });
   };
 
+  const setMode = (form_mode: 'simple' | 'detailed') => {
+    setShowAll(false);
+    void saveSettings({ form_mode }).catch((err) => toast(errorMessage(err), { tone: 'warn' }));
+  };
+
   const pickImage = async () => {
     try {
       const path = await api.pickComponentImage(form.part_code.trim() || 'part');
@@ -285,6 +309,17 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     } catch (err) {
       toast(errorMessage(err), { tone: 'warn' });
     }
+  };
+
+  // A value typed before the category changed keeps its field for as long as it is wrong.
+  const electrical = [...ELECTRICAL[type], ...(['voltage_max', 'current_max', 'power_rating'] as const).filter((k) => errors[k] && !ELECTRICAL[type].includes(k))];
+  const field = (k: 'resistance' | 'tolerance' | NumKeys) => {
+    const label = k === 'voltage_max' && type === 'capacitor' ? t('edit.ratedVoltage') : fieldLabel(k);
+    const placeholder = type !== 'resistor' ? undefined : k === 'resistance' ? '10k' : k === 'tolerance' ? '1%' : k === 'power_rating' ? numText(0.25) : undefined;
+    return (
+      <TextField key={k} label={UNITS[k] ? `${label} (${UNITS[k]})` : label} value={form[k]} onValue={(v) => set(k, v)} mono placeholder={placeholder}
+        inputMode={k === 'resistance' || k === 'tolerance' ? undefined : 'decimal'} error={errors[k]} />
+    );
   };
 
   return (
@@ -297,8 +332,8 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
       actions={
         <>
           <div class="segmented" role="group" aria-label={t('edit.formMode')}>
-            <button type="button" aria-pressed={!detailed} onClick={() => void saveSettings({ form_mode: 'simple' }).catch(() => {})}>{t('edit.simple')}</button>
-            <button type="button" aria-pressed={detailed} onClick={() => void saveSettings({ form_mode: 'detailed' }).catch(() => {})}>{t('edit.detailed')}</button>
+            <button type="button" aria-pressed={!detailed} onClick={() => setMode('simple')}>{t('edit.simple')}</button>
+            <button type="button" aria-pressed={detailed} onClick={() => setMode('detailed')}>{t('edit.detailed')}</button>
           </div>
           <span class="grow" />
           <Button onClick={() => void close()} disabled={busy}>{t('common.cancel')}</Button>
@@ -374,20 +409,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
         {detailed ? (
           <>
             <h3 class="form-section span-2">{t('edit.electrical')}</h3>
-            {type === 'resistor' ? (
-              <>
-                <TextField label={fieldLabel('resistance')} value={form.resistance} onValue={(v) => set('resistance', v)} mono placeholder="10k" />
-                <TextField label={fieldLabel('tolerance')} value={form.tolerance} onValue={(v) => set('tolerance', v)} mono placeholder="1%" />
-                <TextField label={`${fieldLabel('power_rating')} (W)`} value={form.power_rating} onValue={(v) => set('power_rating', v)} mono inputMode="decimal" placeholder="0,25" />
-              </>
-            ) : (
-              <>
-                <TextField label={`${type === 'capacitor' ? t('edit.ratedVoltage') : fieldLabel('voltage_max')} (V)`} value={form.voltage_max} onValue={(v) => set('voltage_max', v)} mono inputMode="decimal" />
-                {type !== 'capacitor' ? <TextField label={`${fieldLabel('current_max')} (A)`} value={form.current_max} onValue={(v) => set('current_max', v)} mono inputMode="decimal" /> : null}
-                {type === 'capacitor' || type === 'inductor' ? <TextField label={fieldLabel('tolerance')} value={form.tolerance} onValue={(v) => set('tolerance', v)} mono /> : null}
-              </>
-            )}
-            {errors.numbers ? <p class="bg-field-msg bg-field-msg-error span-2" role="alert"><strong>{t('common.errorPrefix')}</strong> {errors.numbers}</p> : null}
+            {electrical.map(field)}
 
             {schema ? (
               <>
@@ -409,7 +431,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
             <TextField label={fieldLabel('manufacturer')} value={form.manufacturer} onValue={(v) => set('manufacturer', v)} />
             <TextField label={fieldLabel('mpn')} value={form.mpn} onValue={(v) => set('mpn', v)} mono />
             <TextField label={fieldLabel('preferred_supplier')} value={form.preferred_supplier} onValue={(v) => set('preferred_supplier', v)} />
-            <TextField label={fieldLabel('unit_price')} value={form.unit_price} onValue={(v) => set('unit_price', v)} mono inputMode="decimal" />
+            {field('unit_price')}
             <TextField fieldClass="span-2" label={fieldLabel('datasheet_url')} value={form.datasheet_url} onValue={(v) => set('datasheet_url', v)} type="url" error={errors.datasheet_url} placeholder="https://" />
 
             {customColumns.value.length ? (
