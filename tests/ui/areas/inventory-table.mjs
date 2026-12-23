@@ -2,6 +2,13 @@
 import { check, finish, part, scenario } from '../scenario.mjs';
 
 const codes = (h) => h.page.locator('.tr .code-cell').allInnerTexts().then((l) => l.map((t) => t.trim()).join(', '));
+const place = (h) => h.page.locator('.table').evaluate((el) => el.scrollTop);
+/** The row that has the focus (its part code), or what else has it. */
+const focus = (h) => h.page.evaluate(() => {
+  const el = document.activeElement;
+  return el?.closest('.tr')?.querySelector('.code-cell').textContent.trim() ?? (el?.id || el?.getAttribute('aria-label') || el?.textContent.trim().slice(0, 30) && `${el.tagName} ${el.textContent.trim().slice(0, 30)}` || el?.tagName);
+});
+const many = async (h, n) => { for (let i = 1; i <= n; i++) await h.call('save_component', { component: part(`P-${String(i).padStart(3, '0')}`, { category: 'ICs', location: 'Kutu 1' }) }); };
 const sortBy = async (h, label) => { await h.page.locator('.th-sort', { hasText: label }).click(); await h.page.waitForTimeout(120); return codes(h); };
 
 await scenario('columns with values are sorted by size', { locale: 'tr-TR' }, async (h) => {
@@ -28,6 +35,22 @@ await scenario('small numbers are shown as they are stored', { locale: 'tr-TR' }
   await page.locator('.tr .code-cell').first().click();
   const facts = (await page.locator('.detail-panel .kv-list').first().innerText()).replace(/\s+/g, ' ');
   check('and in the detail panel', ['0,0625 W', '0,0004 A', '0,7 V', '0,00385'].every((v) => facts.includes(v)), facts);
+});
+
+await scenario('Escape closes only what lies on top', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await many(h, 3);
+  await h.open();
+  const panel = page.locator('.detail-panel');
+  await page.locator('.tr .code-cell').first().click();
+  await panel.waitFor();
+  await page.locator('.toolbar').getByRole('button', { name: 'Diğer işlemler' }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('a menu goes, the detail panel stays', (await page.locator('[role=menu]').count()) === 0 && await panel.isVisible() && (await focus(h)) === 'Diğer işlemler', await focus(h));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('the next Escape closes the panel', !(await panel.isVisible()));
 });
 
 finish('inventory-table');
