@@ -4,6 +4,7 @@
 mod commands;
 mod deeplink;
 mod desktop;
+mod ocr;
 mod timers;
 
 use std::path::{Path, PathBuf};

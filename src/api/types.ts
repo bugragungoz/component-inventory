@@ -403,3 +403,20 @@ export interface StartupStatus {
   /** Filled only when the database could not be opened: what `restoreAtStartup` can go back to. */
   backups: BackupEntry[];
 }
+
+/** A word of a scanned page and its place on the picture, in pixels. */
+export interface RecognizedWord {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface RecognizedPage {
+  width: number;
+  height: number;
+  /** How far the text is turned clockwise, in degrees. */
+  angle: number;
+  lines: RecognizedWord[][];
+}

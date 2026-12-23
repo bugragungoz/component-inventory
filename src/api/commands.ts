@@ -71,5 +71,6 @@ export const api = {
   openFolder: (target: 'data' | 'backups' | 'drive') => callDesktop<null>('open_folder', { target }),
   takeDeepLinks: () => callDesktop<string[]>('take_deep_links'),
   checkUpdate: (manual = false) => callDesktop<T.UpdateCheck>('check_update', { manual }),
-  fetchShopPage: (url: string) => callDesktop<string>('fetch_shop_page', { url }),
+  /** The words of a scanned page (a PNG picture), read by Windows on this computer. */
+  recognizeText: (png: Uint8Array) => callWithBody<T.RecognizedPage>('recognize_text', png, {}),
 };

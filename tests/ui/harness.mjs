@@ -129,7 +129,7 @@ const DESKTOP = {
     s.saved.push(p);
     return p;
   },
-  fetch_shop_page: () => { throw { code: 'network', detail: 'no network in the harness' }; },
+  recognize_text: () => { throw { code: 'unsupported', detail: 'no text recognition in the harness' }; },
   'plugin:app|version': () => '1.0.0-beta.1',
 };
 

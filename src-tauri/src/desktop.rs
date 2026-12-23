@@ -362,32 +362,6 @@ fn pick_update(current: &semver::Version, releases: &[serde_json::Value]) -> Upd
     }
 }
 
-const SHOP_HOSTS: &[&str] = &["www.ozdisan.com", "ozdisan.com"];
-
-/// Fetches a public shop page for the part look-up (Özdisan only). Returns HTML, at most 2 MB.
-#[tauri::command]
-pub async fn fetch_shop_page(url: String) -> Result<String, ApiError> {
-    blocking(move || {
-        let u = url.trim();
-        let host = u.strip_prefix("https://").and_then(|r| r.split(['/', '?']).next()).unwrap_or_default().to_ascii_lowercase();
-        if !SHOP_HOSTS.contains(&host.as_str()) {
-            return Err(ApiError::new("invalid_input", "this host is not allowed"));
-        }
-        let client = reqwest::blocking::Client::builder()
-            .user_agent("ComponentInventory (part look-up)")
-            .timeout(std::time::Duration::from_secs(20))
-            .build()
-            .map_err(|e| ApiError::new("network", e.to_string()))?;
-        let resp = client.get(u).send().map_err(|e| ApiError::new("network", e.to_string()))?;
-        if !resp.status().is_success() {
-            return Err(ApiError::new("network", format!("HTTP {}", resp.status())));
-        }
-        let text = resp.text().map_err(|e| ApiError::new("network", e.to_string()))?;
-        Ok(text.chars().take(2 * 1024 * 1024).collect())
-    })
-    .await
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

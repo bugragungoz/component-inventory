@@ -30,3 +30,5 @@ many layouts (narrow columns, wrapped names, cards side by side, page breaks, En
 invoices) and keeps the places of their texts with the count of every line. It proves that the PDF
 reader follows the layout of a page and not the three shops above. Other seeds make other orders:
 `node tools/fixtures/print-layouts.mjs <seed> <orders> <file>`.
+
+`scanned-line.png` is one invented order line as a picture, for the text recognition (`src-tauri/src/ocr.rs`).

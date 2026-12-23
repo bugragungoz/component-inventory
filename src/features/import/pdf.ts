@@ -4,7 +4,9 @@
  */
 import { detectShop } from '@cinv/core';
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import type { RecognizedPage } from '../../api/types';
 import { rowsFromPages, type PdfPage, type PdfRows } from './pdfLayout';
+import { pageFromScan, SCAN_PIXELS } from './scan';
 
 export type { PdfRows } from './pdfLayout';
 
@@ -75,6 +77,33 @@ export async function pagesFromDocument(doc: PDFDocumentProxy, signal?: AbortSig
   return pages;
 }
 
+/** How long reading the pictures of a scanned PDF may take. */
+const SCAN_READ_MS = 120_000;
+
+/** Reads a PDF of pictures: every page is drawn and its text recognized by `recognize`. */
+async function pagesOfScan(bytes: Uint8Array, recognize: (png: Uint8Array) => Promise<RecognizedPage>, signal: AbortSignal): Promise<PdfPage[]> {
+  const { openPdf } = await import('../projects/pdfjs');
+  const doc = await openPdf(bytes.slice(), signal);
+  try {
+    const pages: PdfPage[] = [];
+    for (let p = 1; p <= doc.numPages && !signal.aborted; p++) {
+      const page = await doc.getPage(p);
+      const { width, height } = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: SCAN_PIXELS / Math.max(width, height) });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      await page.render({ canvas, viewport, background: '#fff' }).promise;
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+      page.cleanup();
+      if (blob) pages.push(pageFromScan(await recognize(new Uint8Array(await blob.arrayBuffer()))));
+    }
+    return pages;
+  } finally {
+    void doc.loadingTask.destroy();
+  }
+}
+
 async function pagesOf(bytes: Uint8Array, signal: AbortSignal): Promise<PdfPage[]> {
   const { openPdf } = await import('../projects/pdfjs');
   const doc = await openPdf(bytes.slice(), signal);
@@ -86,9 +115,20 @@ async function pagesOf(bytes: Uint8Array, signal: AbortSignal): Promise<PdfPage[
   }
 }
 
-/** The parts of a PDF and the shop it was printed from. `hasText` is false for a scan or a photo. */
-export async function readPdf(bytes: Uint8Array): Promise<PdfRows & { hasText: boolean; shop: string | null }> {
-  const pages = await withinTime((signal) => pagesOf(bytes, signal), PDF_READ_MS);
+export interface ReadPdf extends PdfRows {
+  /** False for a scan or a photo whose text could not be recognized. */
+  hasText: boolean;
+  /** The text was recognized from pictures, so every line is `unsure`. */
+  scanned: boolean;
+  shop: string | null;
+}
+
+/** The parts of a PDF and the shop it was printed from. A PDF of pictures is read with `recognize`, when there is one. */
+export async function readPdf(bytes: Uint8Array, recognize?: (png: Uint8Array) => Promise<RecognizedPage>): Promise<ReadPdf> {
+  const isText = (list: PdfPage[]) => list.some((p) => p.items.length > 0);
+  let pages = await withinTime((signal) => pagesOf(bytes, signal), PDF_READ_MS);
+  const scanned = !isText(pages) && !!recognize;
+  if (scanned) pages = await withinTime((signal) => pagesOfScan(bytes, recognize, signal), SCAN_READ_MS);
   const read = rowsFromPages(pages);
-  return { ...read, hasText: pages.some((p) => p.items.length > 0), shop: shopFromLinks(read.links) };
+  return { ...read, unsure: scanned ? read.rows.map((_, i) => i) : read.unsure, hasText: isText(pages), scanned, shop: shopFromLinks(read.links) };
 }
