@@ -506,7 +506,6 @@
       "one": "Schematic with {count} part",
       "other": "Schematic with {count} parts"
     },
-    "kicadHint": "Scroll to zoom, drag to move, double-click to fit.",
     "kicadEmpty": "No parts or wires found in this schematic.",
     "imageAlt": "Schematic of {name}",
     "status": {
@@ -516,7 +515,9 @@
       "unknown": "Not in inventory",
       "excluded": "Not counted"
     },
-    "kicadBroken": "This schematic could not be read: the file is damaged or ends in the middle. Save it again in KiCad."
+    "kicadBroken": "This schematic could not be read: the file is damaged or ends in the middle. Save it again in KiCad.",
+    "zoomHint": "Scroll to zoom, drag or press the arrow keys to move, double-click to fit.",
+    "imageError": "This picture could not be opened."
   },
   "bulk": {
     "title": "Auto-categorize",

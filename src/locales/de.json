@@ -506,7 +506,6 @@
       "one": "Schaltplan mit {count} Teil",
       "other": "Schaltplan mit {count} Teilen"
     },
-    "kicadHint": "Zum Zoomen scrollen, zum Verschieben ziehen, Doppelklick zum Einpassen.",
     "kicadEmpty": "In diesem Schaltplan wurden keine Teile oder Leitungen gefunden.",
     "imageAlt": "Schaltplan von {name}",
     "status": {
@@ -516,7 +515,9 @@
       "unknown": "Nicht im Bestand",
       "excluded": "Nicht gezählt"
     },
-    "kicadBroken": "Dieser Schaltplan konnte nicht gelesen werden: Die Datei ist beschädigt oder bricht mittendrin ab. Speichern Sie sie in KiCad noch einmal."
+    "kicadBroken": "Dieser Schaltplan konnte nicht gelesen werden: Die Datei ist beschädigt oder bricht mittendrin ab. Speichern Sie sie in KiCad noch einmal.",
+    "zoomHint": "Zum Zoomen scrollen, zum Verschieben ziehen oder die Pfeiltasten drücken, zum Einpassen doppelklicken.",
+    "imageError": "Dieses Bild konnte nicht geöffnet werden."
   },
   "bulk": {
     "title": "Automatisch einordnen",

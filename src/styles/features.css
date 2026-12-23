@@ -139,11 +139,11 @@
 .viewer-stage:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .viewer-canvas { display: block; border: 1px solid var(--line-strong); }
 .viewer-hint { font-size: 12px; }
-.schematic-image { max-width: 100%; height: auto; }
 .schematic-text { max-height: 60vh; overflow: auto; padding: 12px; background: var(--code-bg); border-radius: var(--radius-sm); font-size: 12px; }
-.kicad-stage { padding: 0; place-items: stretch; }
-.kicad { width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
-.kicad:active { cursor: grabbing; }
+.zoom-stage { padding: 0; place-items: stretch; overflow: hidden; }
+.zoom-view { width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
+.zoom-view:active { cursor: grabbing; }
+.zoom-view:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; border-radius: var(--radius-sm); }
 .sch-sheets rect { fill: none; stroke: var(--info); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .sch-sheets text { fill: var(--info); }
 .sch-wires line { stroke: var(--muted); stroke-width: 1.2; vector-effect: non-scaling-stroke; }

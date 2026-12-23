@@ -459,7 +459,6 @@
     "kicadAlt": {
       "other": "包含 {count} 种元件的原理图"
     },
-    "kicadHint": "滚动缩放，拖动平移，双击适合窗口。",
     "kicadEmpty": "此原理图中没有找到元件或连线。",
     "imageAlt": "{name}的原理图",
     "status": {
@@ -469,7 +468,9 @@
       "unknown": "不在库存中",
       "excluded": "不计入"
     },
-    "kicadBroken": "无法读取这个原理图：文件已损坏或不完整。请在 KiCad 中重新保存。"
+    "kicadBroken": "无法读取这个原理图：文件已损坏或不完整。请在 KiCad 中重新保存。",
+    "zoomHint": "滚动缩放，拖动或按方向键移动，双击适应窗口。",
+    "imageError": "无法打开这张图片。"
   },
   "bulk": {
     "title": "自动分类",

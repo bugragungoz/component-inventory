@@ -1,4 +1,5 @@
 // A parts list from a KiCad schematic, end to end: what is counted, what is named instead, and what stays.
+import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../harness.mjs';
 import { check, finish, part, scenario } from '../scenario.mjs';
@@ -29,8 +30,8 @@ async function openSchematic(h, file) {
 await scenario('a parts list counts what KiCad counts and names the rest', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   const { list, openDialog } = await openSchematic(h, 'mixer.kicad_sch');
-  await page.locator('.kicad .sch-symbols line').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
-  check('the view draws the symbols and the sheets', (await page.locator('.kicad .sch-symbols line').count()) > 100 && (await page.locator('.kicad .sch-sheets rect').count()) === 4);
+  await page.locator('.sch-symbols line').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  check('the view draws the symbols and the sheets', (await page.locator('.sch-symbols line').count()) > 100 && (await page.locator('.sch-sheets rect').count()) === 4);
   const dialog = await openDialog();
   let text = await dialog.innerText();
   check('it says how many symbols and how many parts', text.includes('18 symbols on the schematic, 14 pieces for one board.'), text.split('\n')[1]);
@@ -77,6 +78,39 @@ await scenario('typed counts and notes stay when a parts list is built again', {
   await page.locator('.snackbars').getByRole('button', { name: 'Undo' }).last().click();
   await page.waitForTimeout(400);
   check('one Undo puts counts and notes back', JSON.stringify(await list()) === before, JSON.stringify(await list()));
+});
+
+await scenario('a picture as schematic can be zoomed and moved', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  const picture = path.join(h.state.outDir, 'panel.svg');
+  fs.writeFileSync(picture, '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#446"/><circle cx="600" cy="200" r="50" fill="#fff"/></svg>');
+  const broken = path.join(h.state.outDir, 'scan.png');
+  fs.writeFileSync(broken, 'not a picture');
+  await h.call('create_project', { name: 'Panel' });
+  await h.open();
+  await page.getByRole('button', { name: 'Projects' }).click();
+  await page.getByRole('tab', { name: 'Schematic' }).click();
+  h.state.nextSchematic = picture;
+  await page.getByRole('button', { name: 'Choose a file' }).click();
+  await page.getByText('panel.svg').waitFor();
+  await page.waitForTimeout(300);
+  const width = async () => (await page.locator('.viewer image').boundingBox({ timeout: 1000 }).catch(() => null))?.width ?? 0;
+  const left = async () => (await page.locator('.viewer image').boundingBox({ timeout: 1000 }).catch(() => null))?.x ?? 0;
+  const [w0, x0] = [await width(), await left()];
+  await page.getByRole('button', { name: 'Zoom in' }).click({ timeout: 2000 }).catch(() => {});
+  const w1 = await width();
+  check('the picture fits first and the button makes it bigger', w0 > 300 && w1 > w0 * 1.1, `${w0} -> ${w1}`);
+  await page.locator('.viewer svg[role=img]').focus({ timeout: 1000 }).catch(() => {});
+  await page.keyboard.press('ArrowRight');
+  const x1 = await left();
+  await page.keyboard.press('ArrowRight');
+  check('the arrow keys move it', (await left()) < x1 - 20, `${x1} -> ${await left()}`);
+  await page.getByRole('button', { name: 'Fit to view' }).click({ timeout: 2000 }).catch(() => {});
+  check('"Fit to view" shows all of it again', w0 > 0 && Math.abs((await width()) - w0) < 1 && Math.abs((await left()) - x0) < 1);
+  h.state.nextSchematic = broken;
+  await page.getByRole('button', { name: 'Change file' }).click();
+  await page.getByText('scan.png').waitFor();
+  check('a file that is no picture is said', await page.getByText('This picture could not be opened.').waitFor({ timeout: 3000 }).then(() => true, () => false));
 });
 
 finish('projects-kicad');

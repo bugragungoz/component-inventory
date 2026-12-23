@@ -506,7 +506,6 @@
       "one": "{count} parçalı şema",
       "other": "{count} parçalı şema"
     },
-    "kicadHint": "Yakınlaştırmak için kaydırın, taşımak için sürükleyin, sığdırmak için çift tıklayın.",
     "kicadEmpty": "Bu şemada parça ya da bağlantı bulunamadı.",
     "imageAlt": "{name} şeması",
     "status": {
@@ -516,7 +515,9 @@
       "unknown": "Envanterde yok",
       "excluded": "Sayılmıyor"
     },
-    "kicadBroken": "Bu şema okunamadı: dosya bozuk ya da yarıda kesilmiş. KiCad'de yeniden kaydedin."
+    "kicadBroken": "Bu şema okunamadı: dosya bozuk ya da yarıda kesilmiş. KiCad'de yeniden kaydedin.",
+    "zoomHint": "Yakınlaştırmak için tekerleği çevirin, taşımak için sürükleyin ya da ok tuşlarına basın, sığdırmak için çift tıklayın.",
+    "imageError": "Bu görsel açılamadı."
   },
   "bulk": {
     "title": "Otomatik kategorile",
