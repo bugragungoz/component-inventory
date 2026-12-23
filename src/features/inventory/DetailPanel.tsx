@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { Component, ComponentDetail } from '../../api/types';
-import { Badge, Spinner } from '../../components/Misc';
+import { Badge, Note, Spinner } from '../../components/Misc';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
@@ -69,18 +69,25 @@ function Stepper({ c }: { c: Component }) {
   );
 }
 
+/** Give it the id as its key too: a typed count, the projects and the history belong to one part. */
 export function DetailPanel({ id }: { id: number }) {
   const c = components.value.find((x) => x.id === id) ?? null;
   const [detail, setDetail] = useState<ComponentDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const image = useImage(c?.image_path);
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    api.getComponent(id).then((d) => { if (!cancelled) setDetail(d); }, (e) => { if (!cancelled) setError(errorMessage(e)); });
+    api.getComponent(id).then((d) => { if (!cancelled) setDetail(d); }, (e) => {
+      if (cancelled) return;
+      // The lists from before a change of this part would be wrong as well.
+      setDetail(null);
+      setError(errorMessage(e));
+    });
     return () => { cancelled = true; };
-  }, [id, c?.updated_at, c?.quantity]);
+  }, [id, c?.updated_at, c?.quantity, attempt]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -176,39 +183,48 @@ export function DetailPanel({ id }: { id: number }) {
           </section>
         ) : null}
 
-        <section>
-          <h3 class="section-title">{t('detail.projects')}</h3>
-          {!detail ? (error ? <p class="muted">{error}</p> : <Spinner label={t('common.loading')} />) : detail.projects.length ? (
-            <ul class="plain-list">
-              {detail.projects.map((p) => (
-                <li key={p.project_id}>
-                  <button type="button" class="link-btn" onClick={() => { selectedProject.value = p.project_id; view.value = 'projects'; }}>{p.project_name}</button>
-                  <Badge tone={p.required_qty > c.quantity ? 'warn' : 'muted'}>{t('detail.needs', { count: p.required_qty })}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p class="muted">{t('detail.noProjects')}</p>
-          )}
-        </section>
+        {error ? (
+          <section>
+            <Note tone="warn" icon="alert">{t('detail.loadFailed')} {error}</Note>
+            <div class="note-actions"><Button size="sm" onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button></div>
+          </section>
+        ) : (
+          <>
+            <section>
+              <h3 class="section-title">{t('detail.projects')}</h3>
+              {!detail ? <Spinner label={t('common.loading')} /> : detail.projects.length ? (
+                <ul class="plain-list">
+                  {detail.projects.map((p) => (
+                    <li key={p.project_id}>
+                      <button type="button" class="link-btn" onClick={() => { selectedProject.value = p.project_id; view.value = 'projects'; }}>{p.project_name}</button>
+                      <Badge tone={p.needed > c.quantity ? 'warn' : 'muted'}>{t('detail.needs', { count: p.needed })}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class="muted">{t('detail.noProjects')}</p>
+              )}
+            </section>
 
-        <section>
-          <h3 class="section-title">{t('detail.history')}</h3>
-          {detail?.movements.length ? (
-            <ol class="history">
-              {detail.movements.map((m) => (
-                <li key={m.id}>
-                  <span class={m.delta > 0 ? 'delta num tone-ok' : 'delta num'}>{m.delta > 0 ? '+' : ''}{formatNumber(m.delta)}</span>
-                  <span class="history-what">{reasonLabel(m.reason)}</span>
-                  <span class="muted num">{t('detail.after', { count: m.quantity_after })}</span>
-                  <time class="muted">{formatDateTime(parseDbDate(m.created_at))}</time>
-                </li>
-              ))}
-            </ol>
-          ) : detail ? (
-            <p class="muted">{t('detail.noHistory')}</p>
-          ) : null}
-        </section>
+            <section>
+              <h3 class="section-title">{t('detail.history')}</h3>
+              {detail?.movements.length ? (
+                <ol class="history">
+                  {detail.movements.map((m) => (
+                    <li key={m.id}>
+                      <span class={m.delta > 0 ? 'delta num tone-ok' : 'delta num'}>{m.delta > 0 ? '+' : ''}{formatNumber(m.delta)}</span>
+                      <span class="history-what">{reasonLabel(m.reason)}</span>
+                      <span class="muted num">{t('detail.after', { count: m.quantity_after })}</span>
+                      <time class="muted">{formatDateTime(parseDbDate(m.created_at))}</time>
+                    </li>
+                  ))}
+                </ol>
+              ) : detail ? (
+                <p class="muted">{t('detail.noHistory')}</p>
+              ) : null}
+            </section>
+          </>
+        )}
 
         <p class="detail-meta muted">
           {t('detail.created', { time: formatDateTime(parseDbDate(c.created_at)) })}

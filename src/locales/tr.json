@@ -193,7 +193,8 @@
     },
     "noHistory": "Henüz kayıtlı değişiklik yok.",
     "created": "Eklendi: {time}",
-    "updated": "Son değişiklik: {time}"
+    "updated": "Son değişiklik: {time}",
+    "loadFailed": "Projeler ve stok geçmişi yüklenemedi."
   },
   "edit": {
     "addTitle": "Parça ekle",

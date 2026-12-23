@@ -193,7 +193,8 @@
     },
     "noHistory": "Noch keine Änderungen erfasst.",
     "created": "Hinzugefügt {time}",
-    "updated": "Zuletzt geändert {time}"
+    "updated": "Zuletzt geändert {time}",
+    "loadFailed": "Die Projekte und der Bestandsverlauf konnten nicht geladen werden."
   },
   "edit": {
     "addTitle": "Teil hinzufügen",

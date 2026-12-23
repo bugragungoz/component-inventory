@@ -71,6 +71,37 @@ await scenario('a new category needs a name, and a name in the language of the s
   check('a name that exists in Turkish makes no second category', (await all(h)).BAT54S.category === 'ICs', (await all(h)).BAT54S.category);
 });
 
+await scenario('the detail panel never carries something over from the part before', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  const a = await h.call('save_component', { component: part('BC547B', { quantity: 5 }) });
+  await h.call('save_component', { component: part('BC557B', { quantity: 7 }) });
+  const project = await h.call('create_project', { name: 'Amplifier' });
+  await h.call('upsert_bom_line', { line: { project_id: project.id, component_id: a.id, required_qty: 2, note: '', add_to_existing: false } });
+  await h.call('update_project', { patch: { id: project.id, boards: 5 } });
+  await h.open();
+  const panel = page.locator('.detail-panel');
+  await rowFor(h, 'BC547B').click();
+  await panel.getByText('Amplifier').waitFor({ timeout: 5000 });
+  check('a project says what all its boards need', await panel.getByText('needs 10', { exact: true }).isVisible(), await panel.locator('.plain-list').innerText());
+  await panel.getByLabel('Set to').fill('40');
+  h.fail.set('get_component', { code: 'database', detail: 'locked' });
+  await rowFor(h, 'BC557B').click();
+  await page.locator('.detail-panel h2', { hasText: 'BC557B' }).waitFor();
+  check('a count typed for one part is not there for the next', (await panel.getByLabel('Set to').inputValue()) === '', await panel.getByLabel('Set to').inputValue());
+  await page.waitForTimeout(300);
+  check('the projects of the other part are not shown', (await panel.getByText('Amplifier').count()) === 0);
+  check('the panel says that it could not load them', (await panel.getByRole('button', { name: 'Try again' }).count()) === 1);
+  h.fail.clear();
+  await panel.getByRole('button', { name: 'Try again' }).click({ timeout: 3000 }).catch(() => {});
+  check('Try again loads them', await panel.getByText('Not on any project parts list.').waitFor({ timeout: 3000 }).then(() => true, () => false));
+
+  h.fail.set('adjust_quantity', { code: 'database', detail: 'locked' });
+  await panel.getByLabel('Set to').fill('25');
+  await panel.getByRole('button', { name: 'Set', exact: true }).click();
+  await page.locator('.bg-snackbar').first().waitFor({ timeout: 3000 });
+  check('a count that could not be written stays in its field', (await panel.getByLabel('Set to').inputValue()) === '25' && (await all(h)).BC557B.quantity === 7);
+});
+
 await scenario('parameters and own number columns take numbers in the notation of the language', { locale: 'tr-TR' }, async (h) => {
   const { page } = h;
   await h.call('save_custom_column', { column: { id: null, col_label: 'Yükseklik', col_type: 'number', is_visible: true, order_index: 0 } });

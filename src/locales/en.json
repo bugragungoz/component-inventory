@@ -193,7 +193,8 @@
     },
     "noHistory": "No changes recorded yet.",
     "created": "Added {time}",
-    "updated": "Last changed {time}"
+    "updated": "Last changed {time}",
+    "loadFailed": "The projects and the stock history could not be loaded."
   },
   "edit": {
     "addTitle": "Add a part",

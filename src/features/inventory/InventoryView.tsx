@@ -146,7 +146,7 @@ export function InventoryView() {
         ) : (
           <Table />
         )}
-        {detailId.value !== null ? <DetailPanel id={detailId.value} /> : null}
+        {detailId.value !== null ? <DetailPanel key={detailId.value} id={detailId.value} /> : null}
       </div>
     </div>
   );

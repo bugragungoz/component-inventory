@@ -177,7 +177,8 @@
     },
     "noHistory": "还没有变更记录。",
     "created": "添加于 {time}",
-    "updated": "最后修改 {time}"
+    "updated": "最后修改 {time}",
+    "loadFailed": "无法加载项目和库存记录。"
   },
   "edit": {
     "addTitle": "添加元件",
