@@ -109,7 +109,7 @@
 .project-item:hover .project-move, .project-move:focus-within { opacity: 1; }
 .project-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-6) var(--space-7); }
 .project-head { display: flex; align-items: center; gap: 12px; }
-.title-input { flex: 1; min-width: 0; padding: 4px 8px; margin-inline-start: -8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; font-size: 22px; font-weight: 600; color: var(--ink); }
+.title-input { flex: 1; min-width: 0; text-overflow: ellipsis; padding: 4px 8px; margin-inline-start: -8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; font-size: 22px; font-weight: 600; color: var(--ink); }
 .title-input:hover { border-color: var(--line-strong); }
 .title-input:focus-visible { border-color: var(--ink); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .project-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -118,9 +118,24 @@
 .add-line-search { position: relative; flex: 1; min-width: 240px; }
 .qty-field { width: 120px; }
 .popover-list { position: absolute; top: calc(100% + 4px); inset-inline: 0; z-index: var(--z-menu); list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-menu); }
-.popover-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
-.popover-list button:hover, .popover-list button:focus-visible { background: var(--surface-2); }
+.popover-list ul { list-style: none; margin: 0; padding: 0; }
+.popover-list li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 8px; border-radius: var(--radius-xs); font-size: 13px; cursor: pointer; }
+.popover-list li:hover, .popover-list li[aria-selected='true'] { background: var(--surface-2); }
 .popover-list .muted.truncate { flex: 1; }
+.popover-list p { padding: 6px 8px; font-size: 12.5px; }
+.bom-wrap { container-type: inline-size; }
+.bom-table th:first-child { width: 100%; }
+.bom-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; align-items: center; overflow-wrap: anywhere; }
+.bom-part .link-btn { text-align: start; }
+.bom-part .cell-input { width: 100%; }
+.bom-total-below { display: none; }
+@container (max-width: 640px) {
+  .bom-table th, .bom-table td { padding-inline: 6px; }
+  .bom-table .bom-part { grid-template-columns: minmax(0, 1fr); }
+  .bom-table th .bom-part > :last-child, .bom-table .bom-total { display: none; }
+  .bom-table .cell-input.num { width: 64px; }
+  .bom-total-below { display: block; font-size: 12px; }
+}
 .bom-empty { padding: 24px 0; }
 
 /* ---- Parts list from a schematic ---- */

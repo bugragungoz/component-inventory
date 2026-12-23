@@ -483,7 +483,24 @@
       "one": "{count} Nummer kommt mehrfach vor; jedes Symbol ist gezählt:",
       "other": "{count} Nummern kommen mehrfach vor; jedes Symbol ist gezählt:"
     },
-    "undoFailed": "Das ließ sich nicht rückgängig machen: {error}"
+    "undoFailed": "Das ließ sich nicht rückgängig machen: {error}",
+    "perBoard": "Je Platine",
+    "forBoards": {
+      "one": "Für {count} Platine",
+      "other": "Für {count} Platinen"
+    },
+    "note": "Notiz",
+    "noteFor": "Notiz zu {code}",
+    "countInvalid": "Geben Sie ein, wie viele Stück benötigt werden: eine ganze Zahl ab 1. Die Anzahl wurde nicht geändert.",
+    "moreMatches": {
+      "one": "{count} weiteres Teil passt. Tippen Sie weiter, um es zu sehen.",
+      "other": "{count} weitere Teile passen. Tippen Sie weiter, um die Auswahl einzugrenzen."
+    },
+    "noMatch": "Kein Teil in Ihrem Bestand passt dazu.",
+    "saveFailed": "Ihre Eingabe ist noch nicht gespeichert: {error}",
+    "listFailed": "Die Stückliste konnte nicht gelesen werden",
+    "loadFailed": "Die Projekte konnten nicht gelesen werden",
+    "times": "x {boards} = {total}"
   },
   "schematic": {
     "emptyTitle": "Kein Schaltplan",

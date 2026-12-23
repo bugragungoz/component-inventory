@@ -483,7 +483,24 @@
       "one": "{count} number is used more than once; each symbol was counted:",
       "other": "{count} numbers are used more than once; each symbol was counted:"
     },
-    "undoFailed": "It could not be undone: {error}"
+    "undoFailed": "It could not be undone: {error}",
+    "perBoard": "Per board",
+    "forBoards": {
+      "one": "For {count} board",
+      "other": "For {count} boards"
+    },
+    "note": "Note",
+    "noteFor": "Note for {code}",
+    "countInvalid": "Type how many pieces are needed: a whole number from 1 up. The count was not changed.",
+    "moreMatches": {
+      "one": "{count} more part matches. Type more to see it.",
+      "other": "{count} more parts match. Type more to see fewer."
+    },
+    "noMatch": "No part in your inventory matches.",
+    "saveFailed": "What you typed is not saved yet: {error}",
+    "listFailed": "The parts list could not be read",
+    "loadFailed": "The projects could not be read",
+    "times": "x {boards} = {total}"
   },
   "schematic": {
     "emptyTitle": "No schematic",
