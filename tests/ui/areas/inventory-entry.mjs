@@ -102,6 +102,20 @@ await scenario('the detail panel never carries something over from the part befo
   check('a count that could not be written stays in its field', (await panel.getByLabel('Set to').inputValue()) === '25' && (await all(h)).BC557B.quantity === 7);
 });
 
+await scenario('Fill empty fields leaves the subcategory of another category alone', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.keyboard.press('Control+n');
+  await page.fill('#edit-part-code', 'BC547B');
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Diodes' });
+  await page.getByRole('button', { name: 'Fill empty fields' }).first().click();
+  check('a diode gets no transistor subcategory', (await page.getByLabel('Subcategory').inputValue()) === '', await page.getByLabel('Subcategory').inputValue());
+  check('the package is filled in', (await page.getByLabel('Package').inputValue()) !== '');
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Transistors' });
+  await page.getByRole('button', { name: 'Fill empty fields' }).first().click();
+  check('in the right category it does', (await page.getByLabel('Subcategory').inputValue()) !== '');
+});
+
 await scenario('parameters and own number columns take numbers in the notation of the language', { locale: 'tr-TR' }, async (h) => {
   const { page } = h;
   await h.call('save_custom_column', { column: { id: null, col_label: 'Yükseklik', col_type: 'number', is_visible: true, order_index: 0 } });

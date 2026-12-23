@@ -102,8 +102,8 @@ export function fillEmpty(f: Form, hint: Partial<PartHint & LibraryPart>): Form 
   const out = { ...f, attributes: { ...f.attributes } };
   const set = (k: TextKeys, v: string | undefined) => { if (v && !out[k].trim()) out[k] = v; };
   if (hint.category && (!out.category || out.category === UNCATEGORIZED)) out.category = normalizeCategory(hint.category);
-  if (hint.category && out.category === normalizeCategory(hint.category) && !out.subcategory.trim() && hint.subcategory) out.subcategory = hint.subcategory;
-  set('subcategory', hint.subcategory);
+  // Only into its own category: a BC547B that the owner filed under diodes is no "BJT NPN" there.
+  if (hint.category && out.category === normalizeCategory(hint.category)) set('subcategory', hint.subcategory);
   set('package', hint.package);
   set('manufacturer', hint.manufacturer);
   set('mpn', hint.mpn);
