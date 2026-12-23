@@ -658,8 +658,8 @@
         "other": "{count} left out"
       },
       "skipped": {
-        "one": "{count} line in the source could not be read",
-        "other": "{count} lines in the source could not be read"
+        "one": "{count} line of the source gave no part",
+        "other": "{count} lines of the source gave no part"
       },
       "filter": "Show",
       "all": "All",
@@ -681,7 +681,11 @@
       "codeFor": "Part code for {name}",
       "unitsFor": "Units of {name}",
       "packFor": "Pieces per unit of {name}",
-      "showing": "Showing lines 1 to {shown} of {total}. Scroll down for more."
+      "showing": "Showing lines 1 to {shown} of {total}. Scroll down for more.",
+      "skippedMore": {
+        "one": "and {count} more line",
+        "other": "and {count} more lines"
+      }
     },
     "why": {
       "plain": {

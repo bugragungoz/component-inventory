@@ -1,13 +1,25 @@
 /**
- * File readers for the import: CSV (UTF-8 or the Turkish Windows code page), Excel (every sheet
- * with recognizable headers) and a plain JSON list of parts. PDF files: `pdf.ts`.
+ * File readers for the import: CSV (UTF-8, UTF-16 or the Turkish Windows code page), Excel (every
+ * sheet with recognizable headers) and a plain JSON list of parts. PDF files: `pdf.ts`.
  */
-import { detectDelimiter, tableToRows, type RawRow } from '../../domain/importCore';
+import { detectDelimiter, tableToRows, type RawRow, type TableRows } from '../../domain/importCore';
 
 export const MAX_FILE_BYTES = 30 * 1024 * 1024;
 
-/** UTF-8 when it decodes cleanly, otherwise Windows-1254 (what Turkish Excel writes). */
+/** UTF-16 (Excel's "Unicode Text") has a byte order mark, or a zero byte beside every Latin letter. */
+function utf16(bytes: Uint8Array): 'utf-16le' | 'utf-16be' | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  const head = bytes.subarray(0, 200);
+  const zeros = (at: number) => head.filter((b, i) => b === 0 && i % 2 === at).length;
+  if (zeros(1) > head.length / 4) return 'utf-16le';
+  return zeros(0) > head.length / 4 ? 'utf-16be' : null;
+}
+
+/** UTF-16, UTF-8 when it decodes cleanly, otherwise Windows-1254 (what Turkish Excel writes). */
 export function decodeText(bytes: Uint8Array): string {
+  const wide = utf16(bytes);
+  if (wide) return new TextDecoder(wide).decode(bytes);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
   } catch {
@@ -15,7 +27,7 @@ export function decodeText(bytes: Uint8Array): string {
   }
 }
 
-/** RFC 4180 CSV with the delimiter guessed from the first line (comma, semicolon or tab). */
+/** RFC 4180 CSV with the delimiter guessed from the first lines (comma, semicolon or tab). */
 export function parseCsv(text: string, delimiter = detectDelimiter(text)): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -89,8 +101,8 @@ export function rowsFromJson(text: string): RawRow[] | null {
 /** The apostrophe the app's CSV export puts before a text that a spreadsheet would run as a formula. */
 const unprotected = (cell: string) => cell.replace(/^'(?=[=+\-@])/, '');
 
-export function rowsFromCsv(bytes: Uint8Array): RawRow[] {
-  return tableToRows(parseCsv(decodeText(bytes)).map((r) => r.map(unprotected))).rows;
+export function rowsFromCsv(bytes: Uint8Array): TableRows {
+  return tableToRows(parseCsv(decodeText(bytes)).map((r) => r.map(unprotected)));
 }
 
 /** Every sheet whose header row has at least one known column; rows keep their sheet's headers. */

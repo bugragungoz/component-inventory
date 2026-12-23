@@ -603,7 +603,7 @@
         "other": "{count} 行已排除"
       },
       "skipped": {
-        "other": "来源中有 {count} 行无法读取"
+        "other": "来源中有 {count} 行没有生成元件"
       },
       "filter": "显示",
       "all": "全部",
@@ -624,7 +624,10 @@
       "codeFor": "{name} 的型号",
       "unitsFor": "{name} 的单位数",
       "packFor": "{name} 每单位件数",
-      "showing": "显示第 1 至 {shown} 行，共 {total} 行。向下滚动查看更多。"
+      "showing": "显示第 1 至 {shown} 行，共 {total} 行。向下滚动查看更多。",
+      "skippedMore": {
+        "other": "以及另外 {count} 行"
+      }
     },
     "why": {
       "plain": {

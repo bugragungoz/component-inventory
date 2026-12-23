@@ -658,8 +658,8 @@
         "other": "{count} ausgelassen"
       },
       "skipped": {
-        "one": "{count} Zeile der Quelle konnte nicht gelesen werden",
-        "other": "{count} Zeilen der Quelle konnten nicht gelesen werden"
+        "one": "{count} Zeile der Quelle ergab kein Teil",
+        "other": "{count} Zeilen der Quelle ergaben kein Teil"
       },
       "filter": "Anzeigen",
       "all": "Alle",
@@ -681,7 +681,11 @@
       "codeFor": "Teilecode für {name}",
       "unitsFor": "Einheiten von {name}",
       "packFor": "Stück je Einheit von {name}",
-      "showing": "Zeilen 1 bis {shown} von {total}. Für weitere nach unten scrollen."
+      "showing": "Zeilen 1 bis {shown} von {total}. Für weitere nach unten scrollen.",
+      "skippedMore": {
+        "one": "und {count} weitere Zeile",
+        "other": "und {count} weitere Zeilen"
+      }
     },
     "why": {
       "plain": {

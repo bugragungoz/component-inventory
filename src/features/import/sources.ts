@@ -58,9 +58,10 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
     throw new ImportReadError(`import.errors.cinv.${r.error}`);
   }
   if (ext === 'csv' || ext === 'txt' || ext === 'tsv') {
-    const raw = rowsFromCsv(bytes);
-    if (!raw.length) throw new ImportReadError('import.errors.empty');
-    return withLibrary(draftFromTable(raw, guessColumnMap(raw), 'csv', name));
+    const { rows, skipped } = rowsFromCsv(bytes);
+    if (!rows.length) throw new ImportReadError('import.errors.empty');
+    const d = draftFromTable(rows, guessColumnMap(rows), 'csv', name);
+    return withLibrary({ ...d, skipped: [...skipped, ...d.skipped] });
   }
   if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') {
     const { rows } = await rowsFromXlsx(bytes);
@@ -75,7 +76,7 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
     if (!rows.length) throw new ImportReadError('import.errors.pdfNoRows');
     const site = shop ?? undefined;
     const d = draftFromTable(rows, guessColumnMap(rows), 'pdf', name, site);
-    return withLibrary({ ...d, site, skipped: skipped.length });
+    return withLibrary({ ...d, site, skipped: [...skipped, ...d.skipped] });
   }
   throw new ImportReadError('import.errors.unknownType', { ext: ext || '?' });
 }

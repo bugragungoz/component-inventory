@@ -85,3 +85,60 @@ describe('part codes', () => {
     expect(written(d)).toEqual(['Tornavida=1', 'Pense=2']);
   });
 });
+
+describe('the lines of a file', () => {
+  it('start below the header, wherever it is', async () => {
+    const titled = await csv('Stok Listesi\nPart Code;Quantity;Unit Price\nLM358;5;0,45\nNE555;10;0,30\n');
+    expect(written(titled)).toEqual(['LM358=5', 'NE555=10']);
+    expect(titled.rows[0]!.unit_price).toBe(0.45);
+    expect(titled.skipped).toEqual(['Stok Listesi']);
+    expect(written(await csv('\nPart Code;Quantity\nLM358;5\n'))).toEqual(['LM358=5']);
+    expect(written(await csv('"Liste, 2026, Ankara";;\n"Kod";"Adet";"Not, uyarı, bilgi"\nLM358;5;a\n'))).toEqual(['LM358=5']);
+  });
+
+  it('keep both columns when two have the same name', async () => {
+    expect(written(await csv('Kod;Adet;Not;Adet\nLM358;5;a;\n'))).toEqual(['LM358=5']);
+    const d = await csv('Part Code;Qty;Unit Price;Qty\nLM358;5;0,45;500\n');
+    expect(written(d)).toEqual(['LM358=5']);
+    expect(d.table!.columns).toEqual(['Part Code', 'Qty', 'Unit Price', 'Qty (2)']);
+  });
+
+  it.each([
+    'TOPLAM;15', 'Genel Toplam:;15', 'Toplam Adet;384', 'TOPLAM 15;', ';Ara Toplam;120,50 TL', 'Total;15', 'Summe:;15', 'KDV (%20);12,40 TL', 'Kargo Ücreti;49,90 ₺', 'TOPLAM;3 kalem;15;Hazırlayan: Ali',
+  ])('do not make a part of the totals line "%s"', async (line) => {
+    const d = await csv(`Parça Kodu;Adet;Not\nLM358;5;\nNE555;10;\n${line}\n`);
+    expect(written(d)).toEqual(['LM358=5', 'NE555=10']);
+    expect(d.skipped).toEqual([line.split(';').filter(Boolean).join(' | ')]);
+  });
+
+  it('keep parts whose name only starts like a total', async () => {
+    const d = await csv('Parça Adı;Adet\nToplam Direnç Seti;3\nTOTAL-1234 kondansatör;2\nKargo kutusu;1\n');
+    expect(d.rows.map((r) => r.name)).toEqual(['Toplam Direnç Seti', 'TOTAL-1234 kondansatör', 'Kargo kutusu']);
+    expect(d.skipped).toEqual([]);
+  });
+
+  it('are listed with their text when they give no part', async () => {
+    const d = await csv('Part Code;Quantity;Supplier;Unit Price\nLM358;5;;\n;;Özdisan;12,50\n');
+    expect(written(d)).toEqual(['LM358=5']);
+    expect(d.skipped).toEqual(['Özdisan | 12,50']);
+  });
+
+  it('are all there when the file has no header at all', async () => {
+    const d = await csv('10K;100\n22K;50\n');
+    expect(d.table!.raw).toEqual([{ 'Column 1': '10K', 'Column 2': '100' }, { 'Column 1': '22K', 'Column 2': '50' }]);
+    expect(d.skipped).toEqual(['10K | 100', '22K | 50']);
+  });
+
+  it('keep the cells beyond the last header', async () => {
+    const d = await csv('Kod;Adet\nLM358;5;Kutu 3\nNE555;2;;\n');
+    expect(d.table!.columns).toEqual(['Kod', 'Adet', 'Column 3']);
+    expect(d.table!.raw[0]!['Column 3']).toBe('Kutu 3');
+  });
+
+  it('are read from UTF-16 text, with or without a byte order mark', async () => {
+    const text = 'Parça Kodu\tAdet\r\nLM358\t5\r\n';
+    const le = new Uint8Array(new Uint16Array([...text].map((c) => c.charCodeAt(0))).buffer);
+    const be = le.map((_, i) => le[i ^ 1]!);
+    for (const bytes of [Uint8Array.of(0xff, 0xfe, ...le), Uint8Array.of(0xfe, 0xff, ...be), le, be]) expect(written(await readFile('list.txt', bytes))).toEqual(['LM358=5']);
+  });
+});

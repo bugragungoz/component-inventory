@@ -25,6 +25,8 @@ import { draftFromMappedTable, ImportReadError, importBusy, pendingDraft, readFi
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
 const REVIEW_STEP = 200;
+/** Lines that gave no part are listed up to here; a file whose columns nobody mapped yet has them all. */
+const SKIPPED_SHOWN = 100;
 
 function reasonText(r: Reason): string {
   switch (r.code) {
@@ -138,6 +140,24 @@ function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: Colum
           </div>
         ))}
       </div>
+    </details>
+  );
+}
+
+/** The lines of the source that gave no part, with their text: the owner sees whether a part is among them. */
+function SkippedLines({ draft }: { draft: Draft }) {
+  const count = draft.skipped.length + (draft.skippedCount ?? 0);
+  if (!count) return null;
+  const title = t('import.review.skipped', { count });
+  if (!draft.skipped.length) return <p class="muted">{title}</p>;
+  const more = count - Math.min(draft.skipped.length, SKIPPED_SHOWN);
+  return (
+    <details class="details skipped-lines">
+      <summary>{title}</summary>
+      <ul>
+        {draft.skipped.slice(0, SKIPPED_SHOWN).map((line, i) => <li key={i}>{line}</li>)}
+        {more ? <li class="muted">{t('import.review.skippedMore', { count: more })}</li> : null}
+      </ul>
     </details>
   );
 }
@@ -267,13 +287,13 @@ function Review({ draft }: { draft: Draft }) {
             {sum.check ? <> · <span class="tone-warn">{t('import.review.toCheck', { count: sum.check })}</span></> : null}
             {sum.unreadable ? <> · <span class="tone-warn">{t('import.review.unreadable', { count: sum.unreadable })}</span></> : null}
             {sum.excluded ? <> · {t('import.review.excluded', { count: sum.excluded })}</> : null}
-            {draft.skipped ? <> · {t('import.review.skipped', { count: draft.skipped })}</> : null}
           </p>
         </div>
         <span class="grow" />
         <Button variant="quiet" onClick={() => { pendingDraft.value = null; }} disabled={busy}>{t('common.cancel')}</Button>
       </header>
       <ColumnMapper draft={{ ...draft, rows }} onChange={(map) => void draftFromMappedTable(draft, map).then((d) => { pendingDraft.value = d; })} />
+      <SkippedLines draft={draft} />
       <Tabs value={filter} onChange={setFilter} label={t('import.review.filter')} tabs={[{ value: 'all', label: t('import.review.all'), count: rows.length }, { value: 'check', label: t('import.review.checkTab'), count: rows.filter((r) => needsLook(r) || r.units === null).length }]} />
       <div class="review-table-wrap">
         <table class="data-table review-table">

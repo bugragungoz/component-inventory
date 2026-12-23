@@ -138,14 +138,24 @@ export function normalizeHeader(h: string): ImportField | null {
   return headerWords.get(headerKey(h)) ?? null;
 }
 
+/** How many of the first lines can hold the header. Title lines, dates and addresses come before it. */
+const HEADER_LINES = 20;
+
+/** The delimiter that gives a known header in one of the first lines, else the one that splits them most. */
 export function detectDelimiter(text: string): string {
-  const firstLine = text.split(/[\r\n]/)[0] ?? '';
-  const commas = (firstLine.match(/,/g) || []).length;
-  const semis = (firstLine.match(/;/g) || []).length;
-  const tabs = (firstLine.match(/\t/g) || []).length;
-  if (tabs > commas && tabs > semis) return '\t';
-  if (semis > commas) return ';';
-  return ',';
+  const lines = text.split(/[\r\n]+/, HEADER_LINES * 2).filter((l) => l.trim()).slice(0, HEADER_LINES);
+  let best = ',';
+  let bestScore = -1;
+  for (const d of ['\t', ';', ',']) {
+    const cells = lines.map((l) => l.replace(/"(?:[^"]|"")*"/g, (q) => q.slice(1, -1).split(d).join(' ')).split(d));
+    const known = Math.max(0, ...cells.map((c) => (c.length > 1 ? c.filter((v) => normalizeHeader(v)).length : 0)));
+    const score = known * 10_000 + cells.reduce((sum, c) => sum + c.length - 1, 0);
+    if (score > bestScore) {
+      best = d;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /** Which source column feeds which field. Built from the headers, editable on the review screen. */
@@ -267,31 +277,95 @@ export function headerRowScore(cells: unknown[]): number {
   return score;
 }
 
-/** Turns a 2-D table (array of rows) into header-keyed rows, finding the header in the first 20 rows. */
-export function tableToRows(table: unknown[][]): { rows: RawRow[]; recognized: number } {
-  if (!table.length) return { rows: [], recognized: 0 };
-  let best = 0;
-  let bestScore = -1;
-  for (let i = 0; i < Math.min(table.length, 20); i++) {
-    const row = table[i] ?? [];
-    if (row.filter((c) => String(c ?? '').trim()).length < 2) continue;
-    const s = headerRowScore(row);
-    if (s > bestScore) {
-      bestScore = s;
-      best = i;
-    }
+const cellText = (c: unknown) => String(c ?? '').trim();
+
+/** A line as text, for the owner to recognize it. */
+export function lineText(cells: unknown[]): string {
+  return cells.map(cellText).filter(Boolean).join(' | ');
+}
+
+/** Opens a line that adds up the others, whatever else is on it. */
+const TOTAL_WORD = /^(?:(?:ara|genel|grand|sub)\s*)?(?:toplam|total)(?:\s*(?:adet|miktar|tutar|fiyat|kalem|stok|urun|parca|qty|quantity|pieces|parts|items|price|amount|cost))?$|^(?:zwischen|gesamt)?summe$|^gesamt(?:menge|betrag|preis|anzahl)?$|^yekun$/;
+/** Costs an invoice lists below the parts; a line of them has nothing but amounts beside the word. */
+const COST_WORD = /^(?:mwst|ust|versand(?:kosten)?|porto|rabatt)$/;
+const AMOUNT = /^[-+(]?\s*[%₺$€£]?\s*\d[\d.,\s]*\s*(?:%|tl|try|₺|usd|\$|eur|€|£|adet|ad|kalem|parca|urun|cesit|pcs|pieces|parts|items|stk|stuck)?\)?$/;
+
+/** A line that adds up the lines above it ("TOPLAM | 15"): no part, although it has a name and a count. */
+export function isTotalsLine(cells: unknown[]): boolean {
+  let words = 0;
+  for (const c of cells) {
+    const text = fold(cellText(c)).replace(/\s+/g, ' ');
+    if (!text || AMOUNT.test(text)) continue;
+    const word = text.replace(/[\s:]+[-+]?[₺$€£]?\d[\d.,\s]*(?:tl|try|₺|usd|\$|eur|€|£|adet)?$/, '').replace(/\s*[([][^)\]]*[)\]]$/, '').replace(/[\s:.]+$/, '');
+    if (TOTAL_WORD.test(word)) {
+      if (!words) return true;
+    } else if (!COST_WORD.test(word) && !isSummaryRow([word])) return false;
+    words++;
   }
-  const header = (table[best] ?? []).map((c, i) => String(c ?? '').trim() || `Column ${i + 1}`);
-  const recognized = header.filter((h) => normalizeHeader(h)).length;
-  const rows = table
-    .slice(best + 1)
-    .filter((r) => r.some((c) => String(c ?? '').trim()))
-    .map((r) => {
-      const o: RawRow = {};
-      header.forEach((h, i) => {
-        o[h] = String(r[i] ?? '').trim();
-      });
-      return o;
+  return words > 0;
+}
+
+/** What a table (a CSV file, a sheet) holds: its lines by header, and the lines that are no parts. */
+export interface TableRows {
+  rows: RawRow[];
+  /** How many headers are known names. */
+  recognized: number;
+  /** Titles above the header and totals lines, as text. */
+  skipped: string[];
+}
+
+/**
+ * Turns a 2-D table (array of rows) into header-keyed rows, finding the header in the first lines.
+ * Nothing goes missing on the way: columns with the same name or without one get a name of their own,
+ * and a file without a header keeps its first line.
+ */
+export function tableToRows(table: unknown[][]): TableRows {
+  const lines = table.filter((r) => r.some(cellText));
+  const first = lines.slice(0, HEADER_LINES);
+  let at = -1;
+  let bestScore = 0;
+  first.forEach((row, i) => {
+    if (!row.some((c) => normalizeHeader(cellText(c)))) return;
+    // A single word above the table can be a header word too ("Stok", "Liste: Diyot").
+    const score = headerRowScore(row) - (row.filter(cellText).length < 2 ? 100 : 0);
+    if (at < 0 || score > bestScore) {
+      at = i;
+      bestScore = score;
+    }
+  });
+  const recognized = at < 0 ? 0 : lines[at]!.filter((c) => normalizeHeader(cellText(c))).length;
+  if (at < 0) {
+    // No known name. The first line with several cells is the header when it has words and the lines below have numbers.
+    const wide = first.findIndex((r) => r.filter(cellText).length > 1);
+    const digits = (r: unknown[]) => r.some((c) => /\d/.test(cellText(c)));
+    if (wide >= 0 && !digits(first[wide]!) && first.slice(wide + 1).some(digits)) at = wide;
+  }
+  const header = at < 0 ? [] : lines[at]!;
+  const skipped = lines.slice(0, Math.max(at, 0)).map(lineText);
+  const body: unknown[][] = [];
+  for (const line of lines.slice(at + 1)) {
+    if (isTotalsLine(line)) skipped.push(lineText(line));
+    else body.push(line);
+  }
+  const names: Array<string | null> = [];
+  const width = body.reduce((n, r) => Math.max(n, r.length), header.length);
+  for (let i = 0; i < width; i++) {
+    const own = cellText(header[i]);
+    if (!own && !body.some((r) => cellText(r[i]))) {
+      names.push(null);
+      continue;
+    }
+    const base = own || `Column ${i + 1}`;
+    let name = base;
+    for (let n = 2; names.includes(name); n++) name = `${base} (${n})`;
+    names.push(name);
+  }
+  const rows = body.map((r) => {
+    const o: RawRow = {};
+    names.forEach((name, i) => {
+      if (name) o[name] = cellText(r[i]);
     });
-  return { rows, recognized };
+    return o;
+  });
+  return { rows, recognized, skipped };
 }

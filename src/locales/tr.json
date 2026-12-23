@@ -658,8 +658,8 @@
         "other": "{count} satır dışarıda"
       },
       "skipped": {
-        "one": "Kaynaktaki {count} satır okunamadı",
-        "other": "Kaynaktaki {count} satır okunamadı"
+        "one": "Kaynaktaki {count} satırdan parça alınmadı",
+        "other": "Kaynaktaki {count} satırdan parça alınmadı"
       },
       "filter": "Göster",
       "all": "Hepsi",
@@ -681,7 +681,11 @@
       "codeFor": "{name} parça kodu",
       "unitsFor": "{name} birim sayısı",
       "packFor": "{name} birimdeki adet",
-      "showing": "{total} satırın ilk {shown} satırı gösteriliyor. Devamı için aşağı kaydırın."
+      "showing": "{total} satırın ilk {shown} satırı gösteriliyor. Devamı için aşağı kaydırın.",
+      "skippedMore": {
+        "one": "ve {count} satır daha",
+        "other": "ve {count} satır daha"
+      }
     },
     "why": {
       "plain": {

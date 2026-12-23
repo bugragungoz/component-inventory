@@ -7,7 +7,7 @@ import { packFromName, shopLabel, SHOPS, type CleanPayload } from '@cinv/core';
 import type { ImportRow, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupComponent } from '../../domain/classify/datasheetDb';
-import { applyColumnMap, columnsOf, type ColumnMap, type RawRow } from '../../domain/importCore';
+import { applyColumnMap, columnsOf, lineText, type ColumnMap, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { normalizeCategory } from '../../domain/taxonomy';
@@ -69,8 +69,10 @@ export interface Draft {
   rows: DraftRow[];
   /** Table sources keep the raw rows and the column map so the owner can change the mapping. */
   table?: { raw: RawRow[]; map: ColumnMap; columns: string[] } | undefined;
-  /** Lines the source had but could not read (reported, never guessed). */
-  skipped: number;
+  /** Lines of the source that gave no part, as text (titles, totals, lines that could not be read): reported, never guessed. */
+  skipped: string[];
+  /** More such lines, which the extension only counted. */
+  skippedCount?: number;
   site?: string | undefined;
 }
 
@@ -105,8 +107,12 @@ export function needsLook(r: DraftRow): boolean {
 export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, label: string, site?: string): Draft {
   const columns = columnsOf(raw);
   const rows: DraftRow[] = [];
-  for (const { values: m, from } of applyColumnMap(raw, map)) {
-    if (!m.part_code && !m.mpn && !m.description && !m.notes && !m.quantity) continue;
+  const skipped: string[] = [];
+  for (const { index, values: m, from } of applyColumnMap(raw, map)) {
+    if (!m.part_code && !m.mpn && !m.description && !m.notes && !m.quantity) {
+      skipped.push(lineText(Object.values(raw[index]!)));
+      continue;
+    }
     const r = blankRow();
     r.name = m.description ?? '';
     r.description = r.name;
@@ -160,7 +166,7 @@ export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, 
     rows.push(r);
   }
   markDuplicates(rows);
-  return { label, kind, rows, table: { raw, map, columns }, skipped: 0, site };
+  return { label, kind, rows, table: { raw, map, columns }, skipped, site };
 }
 
 /** Rows from the extension (a .cinv.json file or a deep link). */
@@ -207,7 +213,7 @@ export function draftFromCinv(p: CleanPayload, kind: 'cinv' | 'link', dropped: n
     return r;
   });
   markDuplicates(rows);
-  return { label: p.source.site ? shopLabel(p.source.site) : 'cinv', kind, rows, skipped: p.skipped + dropped, site: p.source.site };
+  return { label: p.source.site ? shopLabel(p.source.site) : 'cinv', kind, rows, skipped: [], skippedCount: p.skipped + dropped, site: p.source.site };
 }
 
 /**

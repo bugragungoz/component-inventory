@@ -86,7 +86,7 @@ describe('CSV', () => {
     expect(parseCsv('a;b\n"x;1";"say ""hi"""\n')).toEqual([['a', 'b'], ['x;1', 'say "hi"']]);
     const cp1254 = Uint8Array.from([0x50, 0x61, 0x72, 0xe7, 0x61, 0x3b, 0x41, 0x64, 0x65, 0x74, 0x0a, 0x44, 0xfe, 0x3b, 0x32, 0x0a]);
     expect(decodeText(cp1254)).toBe('Parça;Adet\nDş;2\n');
-    expect(rowsFromCsv(new TextEncoder().encode('﻿Part Code,Quantity\nNE555,4\n'))).toEqual([{ 'Part Code': 'NE555', Quantity: '4' }]);
+    expect(rowsFromCsv(new TextEncoder().encode('﻿Part Code,Quantity\nNE555,4\n')).rows).toEqual([{ 'Part Code': 'NE555', Quantity: '4' }]);
   });
 });
 
