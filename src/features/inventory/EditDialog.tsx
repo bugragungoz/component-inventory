@@ -24,7 +24,7 @@ import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { detailId, editing, newPartDraft } from '../../state/ui';
 import { adjustQuantity, blankInput, findByCode, savePart, toInput } from './actions';
-import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, subcategoryLabel } from './labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
 
 type TextKeys = 'part_code' | 'category' | 'subcategory' | 'package' | 'manufacturer' | 'mpn' | 'location' | 'preferred_supplier' | 'resistance' |
@@ -126,7 +126,7 @@ export function fillEmpty(f: Form, hint: Partial<PartHint & LibraryPart>): Form 
 type Errors = Record<string, string>;
 
 /** The fields that both forms show and that can be wrong; the simple form hides the others. */
-const IN_BOTH_FORMS = new Set(['part_code', 'quantity']);
+const IN_BOTH_FORMS = new Set(['part_code', 'quantity', 'category']);
 
 /** The electrical fields each kind of part has in the form. */
 const ELECTRICAL: Record<ReturnType<typeof typeOf>, Array<'resistance' | 'tolerance' | NumKeys>> = {
@@ -140,7 +140,7 @@ const ELECTRICAL: Record<ReturnType<typeof typeOf>, Array<'resistance' | 'tolera
 const UNITS: Partial<Record<TextKeys | NumKeys, string>> = { voltage_max: 'V', current_max: 'A', power_rating: 'W' };
 
 /** `before` is the form as it was opened with `source`: what nobody touched goes back as it was stored. */
-function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean, defaultQty: number): { errors: Errors; input?: Omit<ComponentInput, 'id'> } {
+function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean, defaultQty: number, newCategory: boolean): { errors: Errors; input?: Omit<ComponentInput, 'id'> } {
   const errors: Errors = {};
   const number = (key: string, label: string, text: string): number | null => {
     const s = text.trim();
@@ -149,6 +149,7 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
     return n;
   };
   if (!f.part_code.trim()) errors.part_code = t('edit.errCodeRequired');
+  if (newCategory && !f.category.trim()) errors.category = t('edit.errCategoryName');
   let quantity: number | null = f.quantity.trim() ? parseUserQuantity(f.quantity, locale.value) : isNew ? defaultQty : null;
   if (quantity === null || quantity < 0 || quantity > 999_999_999) {
     errors.quantity = t('edit.errQuantity');
@@ -177,7 +178,7 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
   return {
     errors,
     input: {
-      part_code: f.part_code.trim(), category: normalizeCategory(f.category), subcategory: f.subcategory.trim(), quantity: quantity!,
+      part_code: f.part_code.trim(), category: newCategory ? storedCategory(f.category) : normalizeCategory(f.category), subcategory: f.subcategory.trim(), quantity: quantity!,
       package: f.package, manufacturer: f.manufacturer, mpn: f.mpn, location: f.location, preferred_supplier: f.preferred_supplier,
       voltage_max: nums.voltage_max ?? null, current_max: nums.current_max ?? null, resistance: f.resistance, tolerance: f.tolerance,
       power_rating: nums.power_rating ?? null, description: f.description, datasheet_url: url, unit_price: nums.unit_price ?? null,
@@ -283,7 +284,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
 
   const submit = async (e?: Event) => {
     e?.preventDefault();
-    const { errors: errs, input } = validate(form, initial, source, isNew, defaultQty);
+    const { errors: errs, input } = validate(form, initial, source, isNew, defaultQty, showCustomField);
     setErrors(errs);
     setExisting(null);
     if (!input) {
@@ -327,6 +328,13 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     editing.value = null;
     detailId.value = existing.id;
     toast(t('edit.addedToExisting', { count: n, code: existing.part_code }), { tone: 'ok' });
+  };
+
+  const fill = (hint: Partial<PartHint & LibraryPart>, label: string) => {
+    const filled = fillEmpty(form, hint);
+    if (filled.category !== form.category) setCustomCategory(false);
+    setForm(filled);
+    toast(t('edit.filledFrom', { source: label }), { tone: 'ok' });
   };
 
   const setMode = (form_mode: 'simple' | 'detailed') => {
@@ -383,7 +391,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
               <Button size="sm" onClick={() => { editing.value = null; detailId.value = existing.id; }}>{t('edit.openExisting')}</Button>
             </div>
           ) : null}
-          {isNew || dirty ? <Suggestions code={form.part_code} onUse={(hint, label) => { setForm((f) => fillEmpty(f, hint)); toast(t('edit.filledFrom', { source: label }), { tone: 'ok' }); }} /> : null}
+          {isNew || dirty ? <Suggestions code={form.part_code} onUse={fill} /> : null}
         </div>
 
         <TextField label={fieldLabel('quantity')} value={form.quantity} onValue={(v) => set('quantity', v)} inputMode="numeric" class="num"
@@ -405,7 +413,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
             ]}
           />
           {showCustomField ? (
-            <TextField label={t('edit.newCategoryName')} value={form.category} onValue={(v) => set('category', v)} hideLabel placeholder={t('edit.newCategoryName')} />
+            <TextField label={t('edit.newCategoryName')} value={form.category} onValue={(v) => set('category', v)} hideLabel placeholder={t('edit.newCategoryName')} error={errors.category} />
           ) : null}
         </div>
 
@@ -425,6 +433,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
               onClick={() => {
                 const hit = categorizeByDescription(form.description);
                 if (!hit) { toast(t('edit.noCategoryGuess'), { tone: 'info' }); return; }
+                setCustomCategory(false);
                 setForm((f) => ({ ...f, category: normalizeCategory(hit.category), subcategory: hit.subcategory || f.subcategory }));
                 toast(t('edit.categoryGuessed', { category: categoryLabel(normalizeCategory(hit.category)) }), { tone: 'ok' });
               }}>{t('edit.guessCategory')}</Button>

@@ -247,7 +247,8 @@
     "added": "{code} eklendi.",
     "saved": "{code} kaydedildi.",
     "show": "Göster",
-    "readAs": "{value} olarak okunur."
+    "readAs": "{value} olarak okunur.",
+    "errCategoryName": "Yeni kategori için bir ad yazın ya da listeden birini seçin."
   },
   "rename": {
     "title": "{name} adını değiştir",

@@ -323,7 +323,8 @@
     "added": "أُضيف {code}.",
     "saved": "حُفظ {code}.",
     "show": "عرض",
-    "readAs": "تُقرأ على أنها {value}."
+    "readAs": "تُقرأ على أنها {value}.",
+    "errCategoryName": "اكتب اسمًا للفئة الجديدة أو اختر فئة من القائمة."
   },
   "rename": {
     "title": "إعادة تسمية {name}",

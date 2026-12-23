@@ -247,7 +247,8 @@
     "added": "{code} hinzugefügt.",
     "saved": "{code} gespeichert.",
     "show": "Anzeigen",
-    "readAs": "Wird als {value} gelesen."
+    "readAs": "Wird als {value} gelesen.",
+    "errCategoryName": "Geben Sie einen Namen für die neue Kategorie ein oder wählen Sie eine aus der Liste."
   },
   "rename": {
     "title": "{name} umbenennen",

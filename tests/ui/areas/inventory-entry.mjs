@@ -55,6 +55,22 @@ await scenario('a field that the simple form hides cannot block saving without a
   check('so does a value that the new category has no field for', await refusal(h) && (await focused(h)).startsWith('Maks. gerilim'), await focused(h));
 });
 
+await scenario('a new category needs a name, and a name in the language of the screen is the category it stands for', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('BAT54S', { category: 'Diodes' }) });
+  await h.open();
+  await rowFor(h, 'BAT54S').click();
+  await page.getByRole('button', { name: 'Düzenle', exact: true }).click();
+  await page.getByLabel('Kategori', { exact: true }).selectOption({ label: 'Yeni kategori...' });
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet' }).click();
+  check('an empty name is refused at its field', await refusal(h) && (await focused(h)) === 'Yeni kategorinin adı', await focused(h));
+  check('the part keeps its category', (await all(h)).BAT54S.category === 'Diodes', (await all(h)).BAT54S.category);
+  await page.getByLabel('Yeni kategorinin adı').fill('entegreler', { timeout: 3000 });
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet' }).click({ timeout: 3000 });
+  await formClosed(h);
+  check('a name that exists in Turkish makes no second category', (await all(h)).BAT54S.category === 'ICs', (await all(h)).BAT54S.category);
+});
+
 await scenario('parameters and own number columns take numbers in the notation of the language', { locale: 'tr-TR' }, async (h) => {
   const { page } = h;
   await h.call('save_custom_column', { column: { id: null, col_label: 'Yükseklik', col_type: 'number', is_visible: true, order_index: 0 } });

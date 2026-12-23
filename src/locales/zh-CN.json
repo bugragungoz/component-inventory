@@ -228,7 +228,8 @@
     "added": "已添加 {code}。",
     "saved": "已保存 {code}。",
     "show": "显示",
-    "readAs": "将读作 {value}。"
+    "readAs": "将读作 {value}。",
+    "errCategoryName": "请输入新分类的名称，或从列表中选择一个。"
   },
   "rename": {
     "title": "重命名{name}",

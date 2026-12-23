@@ -247,7 +247,8 @@
     "added": "{code} added.",
     "saved": "{code} saved.",
     "show": "Show",
-    "readAs": "Read as {value}."
+    "readAs": "Read as {value}.",
+    "errCategoryName": "Type a name for the new category, or pick one from the list."
   },
   "rename": {
     "title": "Rename {name}",
