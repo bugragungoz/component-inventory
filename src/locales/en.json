@@ -512,7 +512,6 @@
       "one": "{count} part changed.",
       "other": "{count} parts changed."
     },
-    "seeBackups": "Backups",
     "noneTitle": "Nothing to suggest",
     "noneBody": {
       "one": "The {count} part looked at needs no change here.",
@@ -810,6 +809,7 @@
       "none": "No columns of your own.",
       "deleteTitle": "Delete the column {name}?",
       "deleteBody": "The column and its values in every part are removed.",
+      "deleted": "Column {name} deleted.",
       "delete": "Delete column"
     },
     "updates": {
@@ -899,6 +899,10 @@
     "bulk": "Bulk change",
     "auto-categorize": "Auto-categorize"
   },
+  "undo": {
+    "done": "Undone. Everything is as it was before.",
+    "changedSince": "Something else was changed after this step, so it cannot be undone here. The backup made before it is on the Backups page."
+  },
   "errors": {
     "generic": "Something went wrong. Try again; if it keeps happening, the backups are safe in the data folder.",
     "database": "The database could not be read or written.",
@@ -906,6 +910,8 @@
     "data": "The stored data could not be read.",
     "not_found": "It no longer exists. Someone may have deleted it; the list was refreshed.",
     "invalid_input": "That value is not allowed.",
+    "invalid_row": "One of the lines cannot be imported. Nothing was imported.",
+    "bad_backup": "This backup cannot be restored. Your inventory was not changed.",
     "duplicate_part_code": "Another part already has this code.",
     "newer_schema": "The database was written by a newer version of the app.",
     "conflict": "It changed in the meantime. Try again.",

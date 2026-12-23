@@ -159,4 +159,32 @@ await scenario('editing a part in Turkish keeps every number nobody touched', { 
   check('a price typed with a decimal comma is read as one', priced.unit_price === 0.0725, String(priced.unit_price));
 });
 
+await scenario('a category renamed into another one is taken apart again by Undo', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('1N4148', { category: 'Diodes' }) });
+  await h.call('save_component', { component: part('LED-RED', { category: 'LEDs' }) });
+  await h.open();
+  const categories = async () => (await h.call('list_components', {})).map((c) => `${c.part_code} ${c.category}`).sort().join(', ');
+  const join = async () => {
+    await page.locator('.tree-line', { hasText: 'Diodes' }).hover();
+    await page.getByRole('button', { name: 'Rename Diodes' }).click();
+    await page.getByRole('dialog').getByLabel('New name').fill('LEDs');
+    await page.getByRole('dialog').getByRole('button', { name: 'Rename', exact: true }).click();
+    await page.locator('.bg-snackbar', { hasText: '1 part moved to LEDs' }).waitFor({ timeout: 8000 });
+  };
+  const undo = () => page.locator('.bg-snackbar', { hasText: '1 part moved to LEDs' }).getByRole('button', { name: 'Undo' }).click();
+  await join();
+  check('both parts are LEDs after the rename', await categories() === '1N4148 LEDs, LED-RED LEDs', await categories());
+  await undo();
+  await page.locator('.tree-row', { hasText: 'Diodes' }).waitFor({ timeout: 8000 });
+  check('Undo brings the two categories back', await categories() === '1N4148 Diodes, LED-RED LEDs', await categories());
+  await join();
+  const led = (await h.call('list_components', {})).find((c) => c.part_code === 'LED-RED');
+  await h.call('adjust_quantity', { id: led.id, delta: 10 });
+  await undo();
+  await page.locator('.bg-snackbar', { hasText: 'Something else was changed after this step' }).waitFor({ timeout: 8000 });
+  const now = (await h.call('list_components', {})).find((c) => c.part_code === 'LED-RED');
+  check('Undo does not throw away what was counted afterwards', now.quantity === 15 && await categories() === '1N4148 LEDs, LED-RED LEDs', `${now.quantity}, ${await categories()}`);
+});
+
 finish('inventory');

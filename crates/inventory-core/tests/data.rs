@@ -3,6 +3,7 @@
 mod common;
 
 use inventory_core::api::{self, *};
+use inventory_core::components::MergeGroup;
 use inventory_core::model::ComponentInput;
 use inventory_core::projects::{BomLineInput, BomLinePatch, ProjectPatch};
 use serde_json::json;
@@ -90,7 +91,9 @@ fn merge_sums_quantities_and_moves_bom_lines() {
         UpsertBomArgs { line: BomLineInput { project_id: p.id, component_id: b.id, required_qty: 1, ..Default::default() } },
     )
     .unwrap();
-    let m = api::merge_components(&core, MergeArgs { keep_id: a.id, merge_ids: vec![b.id], part_code: None }).unwrap();
+    let merge = MergeGroup { keep_id: a.id, merge_ids: vec![b.id], part_code: None };
+    assert_eq!(api::apply_bulk(&core, BulkArgs { merges: vec![merge], ..Default::default() }).unwrap().count, 2);
+    let m = api::get_component(&core, IdArgs { id: a.id }).unwrap().component;
     assert_eq!((m.quantity, m.package.as_str()), (5, "TO-220"));
     let bom = api::list_bom(&core, IdArgs { id: p.id }).unwrap();
     assert_eq!(bom[0].component_id, a.id);
@@ -103,19 +106,15 @@ fn patches_move_parts_into_a_storage_place_and_keep_counts() {
     let b = api::save_component(&core, SaveComponentArgs { component: part("B", 2) }).unwrap();
     let patch =
         |id: i64, place: &str| inventory_core::components::ComponentPatch { id, location: Some(place.into()), ..Default::default() };
-    let r = api::apply_patches(
-        &core,
-        PatchArgs { patches: vec![patch(a.id, "Kutu 1"), patch(b.id, "Kutu 1")], reason: "storage place".into() },
-    )
-    .unwrap();
+    let place = |patches| BulkArgs { patches, reason: "storage place".into(), ..Default::default() };
+    let r = api::apply_bulk(&core, place(vec![patch(a.id, "Kutu 1"), patch(b.id, "Kutu 1")])).unwrap();
     assert_eq!(r.count, 2);
     assert!(!r.backup_file.is_empty(), "a bulk change takes a backup first");
     let list = api::list_components(&core, NoArgs {}).unwrap();
     assert!(list.iter().all(|c| c.location == "Kutu 1"));
     assert_eq!(list.iter().map(|c| c.quantity).sum::<i64>(), 7);
     // Renaming a box is the same patch on every part in it; an empty place takes a part out.
-    api::apply_patches(&core, PatchArgs { patches: vec![patch(a.id, "Raf A / Kutu 1"), patch(b.id, "")], reason: "storage place".into() })
-        .unwrap();
+    api::apply_bulk(&core, place(vec![patch(a.id, "Raf A / Kutu 1"), patch(b.id, "")])).unwrap();
     let list = api::list_components(&core, NoArgs {}).unwrap();
     assert_eq!(list.iter().find(|c| c.part_code == "A").unwrap().location, "Raf A / Kutu 1");
     assert_eq!(list.iter().find(|c| c.part_code == "B").unwrap().location, "");

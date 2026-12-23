@@ -5,10 +5,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::components::{self, ComponentPatch};
-use crate::core::Core;
+use crate::components::{self, ComponentPatch, MergeGroup};
+use crate::core::{Backed, Core};
 use crate::custom_columns::{self, CustomColumnInput};
-use crate::error::Result;
+use crate::error::{CoreError, Result};
 use crate::imports::{self, ImportBatch, ImportBatchDetail, ImportRequest, ImportResult, UndoResult};
 use crate::model::*;
 use crate::projects::{self, BomLineInput, BomLinePatch, ProjectPatch};
@@ -60,26 +60,29 @@ pub struct RenameCategoryArgs {
     pub parent: Option<String>,
 }
 
+/// What a bulk change did. `backup_file` and `generation` are what `undo_bulk` takes; both are empty
+/// (and 0) when there is nothing to take back that way.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct CountResult {
     pub count: i64,
-    #[serde(default)]
     pub backup_file: String,
+    pub generation: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PatchArgs {
+/// A bulk change: patches, then merges, all or nothing, after one backup.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BulkArgs {
     pub patches: Vec<ComponentPatch>,
-    #[serde(default)]
+    pub merges: Vec<MergeGroup>,
     pub reason: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MergeArgs {
-    pub keep_id: i64,
-    pub merge_ids: Vec<i64>,
-    #[serde(default)]
-    pub part_code: Option<String>,
+pub struct UndoBulkArgs {
+    pub backup_file: String,
+    pub generation: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -201,12 +204,12 @@ macro_rules! for_each_command {
             restore_components(RestoreComponentsArgs) -> RestoreReport,
             adjust_quantity(AdjustArgs) -> Component,
             rename_category(RenameCategoryArgs) -> CountResult,
-            apply_patches(PatchArgs) -> CountResult,
-            merge_components(MergeArgs) -> Component,
+            apply_bulk(BulkArgs) -> CountResult,
+            undo_bulk(UndoBulkArgs) -> RestoreBackupResult,
             list_movements(MovementArgs) -> Vec<Movement>,
             list_custom_columns(NoArgs) -> Vec<CustomColumn>,
             save_custom_column(SaveCustomColumnArgs) -> CustomColumn,
-            delete_custom_column(IdArgs) -> (),
+            delete_custom_column(IdArgs) -> CountResult,
             get_settings(NoArgs) -> AppSettings,
             update_settings(UpdateSettingsArgs) -> AppSettings,
             import_legacy_settings(LegacySettingsArgs) -> AppSettings,
@@ -289,21 +292,28 @@ pub fn adjust_quantity(core: &Core, a: AdjustArgs) -> Result<Component> {
     core.write(|c| components::adjust_quantity(c, a.id, a.delta))
 }
 
+impl From<Backed<usize>> for CountResult {
+    fn from(b: Backed<usize>) -> Self {
+        CountResult { count: b.value as i64, backup_file: b.backup.file_name, generation: b.generation }
+    }
+}
+
 pub fn rename_category(core: &Core, a: RenameCategoryArgs) -> Result<CountResult> {
-    let n = core.write(|c| components::rename_category(c, &a.from, &a.to, a.parent.as_deref()))?;
-    Ok(CountResult { count: n as i64, backup_file: String::new() })
+    core.write_with_backup("pre-bulk", |c, _| components::rename_category(c, &a.from, &a.to, a.parent.as_deref())).map(CountResult::from)
 }
 
-pub fn apply_patches(core: &Core, a: PatchArgs) -> Result<CountResult> {
-    let b = core.backup("pre-bulk")?;
+pub fn apply_bulk(core: &Core, a: BulkArgs) -> Result<CountResult> {
     let reason = if a.reason.trim().is_empty() { "bulk".to_string() } else { a.reason.chars().take(40).collect() };
-    let n = core.write(|c| components::apply_patches(c, &a.patches, &reason))?;
-    Ok(CountResult { count: n as i64, backup_file: b.file_name })
+    core.write_with_backup("pre-bulk", |c, _| components::apply_bulk(c, &a.patches, &a.merges, &reason)).map(CountResult::from)
 }
 
-pub fn merge_components(core: &Core, a: MergeArgs) -> Result<Component> {
-    core.backup("pre-bulk")?;
-    core.write(|c| components::merge(c, a.keep_id, &a.merge_ids, a.part_code.as_deref()))
+/// Takes back a bulk change by restoring the backup made right before it. Only while nothing else was
+/// written since: later work is never thrown away without the owner choosing a backup themself.
+pub fn undo_bulk(core: &Core, a: UndoBulkArgs) -> Result<RestoreBackupResult> {
+    if core.generation() != a.generation {
+        return Err(CoreError::Conflict("the inventory changed after this step".into()));
+    }
+    restore_backup(core, FileArgs { file_name: a.backup_file })
 }
 
 pub fn list_movements(core: &Core, a: MovementArgs) -> Result<Vec<Movement>> {
@@ -318,8 +328,8 @@ pub fn save_custom_column(core: &Core, a: SaveCustomColumnArgs) -> Result<Custom
     core.write(|c| custom_columns::save(c, &a.column))
 }
 
-pub fn delete_custom_column(core: &Core, a: IdArgs) -> Result<()> {
-    core.write(|c| custom_columns::delete(c, a.id))
+pub fn delete_custom_column(core: &Core, a: IdArgs) -> Result<CountResult> {
+    core.write_with_backup("pre-bulk", |c, _| custom_columns::delete(c, a.id)).map(CountResult::from)
 }
 
 pub fn get_settings(core: &Core, _: NoArgs) -> Result<AppSettings> {
@@ -397,7 +407,7 @@ pub fn add_bom_lines(core: &Core, a: AddBomLinesArgs) -> Result<CountResult> {
             n += 1;
         }
         tx.commit()?;
-        Ok(CountResult { count: n, backup_file: String::new() })
+        Ok(CountResult { count: n, ..Default::default() })
     })
 }
 

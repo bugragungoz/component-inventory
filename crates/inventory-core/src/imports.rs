@@ -12,10 +12,11 @@ use serde_json::Value;
 use crate::components::{self, delete_in, find_by_code, get, insert, restore_in, sanitize, update};
 use crate::db::{int, now, text};
 use crate::error::{invalid, CoreError, Result};
-use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, MAX_IMPORT_QUANTITY, MAX_QUANTITY, UNCATEGORIZED};
+use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, JsonObject, MAX_IMPORT_QUANTITY, MAX_QUANTITY, UNCATEGORIZED};
 use crate::movements::record_movement;
 
-pub const MAX_IMPORT_ROWS: usize = 20_000;
+/// As many lines as the app promises to hold parts.
+pub const MAX_IMPORT_ROWS: usize = 100_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -59,6 +60,17 @@ pub struct ImportRow {
     pub current_max: Option<f64>,
     pub power_rating: Option<f64>,
     pub unit_price: Option<f64>,
+    /// Values for the owner's own columns, by column key.
+    pub custom_fields: JsonObject,
+    /// Names of the fields above that the parts library or the rules filled in, not the file. They
+    /// complete an empty field in any mode and never replace what a part already says.
+    pub suggested: Vec<String>,
+}
+
+impl ImportRow {
+    fn is_suggested(&self, field: &str) -> bool {
+        self.suggested.iter().any(|s| s == field)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -146,21 +158,44 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
     let mut index = std::collections::HashMap::<String, usize>::new();
     for (i, raw) in rows.iter().enumerate() {
         let code = raw.part_code.trim();
+        let refuse = |reason: String| Err(CoreError::InvalidRow { row: i, reason });
         if code.is_empty() {
-            return Err(invalid(format!("line {} has no part code", i + 1)));
+            return refuse("no part code".into());
         }
         if code.chars().count() > 128 {
-            return Err(invalid(format!("line {}: the part code is longer than 128 characters", i + 1)));
+            return refuse("the part code is longer than 128 characters".into());
         }
         if raw.quantity < 0 || raw.quantity > MAX_IMPORT_QUANTITY {
-            return Err(invalid(format!("line {}: quantity must be between 0 and {MAX_IMPORT_QUANTITY}", i + 1)));
+            return refuse(format!("the count must be between 0 and {MAX_IMPORT_QUANTITY}"));
         }
         match index.get(&code.to_uppercase()) {
             Some(&at) => {
                 let seen = &mut out[at];
                 seen.quantity = (seen.quantity + raw.quantity).min(MAX_QUANTITY);
+                // The first value from the file wins; a suggestion only fills a gap, and gives way.
+                let gives_way =
+                    |seen: &ImportRow, field: &str, empty: bool| empty || (seen.is_suggested(field) && !raw.is_suggested(field));
+                let mark = |seen: &mut ImportRow, field: &str| {
+                    seen.suggested.retain(|s| s != field);
+                    if raw.is_suggested(field) {
+                        seen.suggested.push(field.to_string());
+                    }
+                };
                 macro_rules! keep_first {
-                    ($($f:ident),*) => {$( if seen.$f.trim().is_empty() && !raw.$f.trim().is_empty() { seen.$f = raw.$f.clone(); } )*};
+                    ($($f:ident),*) => {$(
+                        if !raw.$f.trim().is_empty() && gives_way(seen, stringify!($f), seen.$f.trim().is_empty()) {
+                            seen.$f = raw.$f.clone();
+                            mark(seen, stringify!($f));
+                        }
+                    )*};
+                }
+                macro_rules! keep_first_number {
+                    ($($f:ident),*) => {$(
+                        if raw.$f.is_some() && gives_way(seen, stringify!($f), seen.$f.is_none()) {
+                            seen.$f = raw.$f;
+                            mark(seen, stringify!($f));
+                        }
+                    )*};
                 }
                 keep_first!(
                     category,
@@ -176,10 +211,12 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
                     resistance,
                     tolerance
                 );
-                seen.voltage_max = seen.voltage_max.or(raw.voltage_max);
-                seen.current_max = seen.current_max.or(raw.current_max);
-                seen.power_rating = seen.power_rating.or(raw.power_rating);
-                seen.unit_price = seen.unit_price.or(raw.unit_price);
+                keep_first_number!(voltage_max, current_max, power_rating, unit_price);
+                for (k, v) in &raw.custom_fields {
+                    if is_blank(seen.custom_fields.get(k)) {
+                        seen.custom_fields.insert(k.clone(), v.clone());
+                    }
+                }
             }
             None => {
                 let mut r = raw.clone();
@@ -190,6 +227,15 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
         }
     }
     Ok(out)
+}
+
+/// No value in a column of the owner's: missing, null or empty text.
+fn is_blank(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(s)) => s.trim().is_empty(),
+        Some(_) => false,
+    }
 }
 
 fn row_to_input(r: &ImportRow) -> ComponentInput {
@@ -219,7 +265,7 @@ fn row_to_input(r: &ImportRow) -> ComponentInput {
         notes: r.notes.clone(),
         image_path: String::new(),
         attributes: Default::default(),
-        custom_fields: Default::default(),
+        custom_fields: r.custom_fields.iter().filter(|(_, v)| !is_blank(Some(v))).map(|(k, v)| (k.clone(), v.clone())).collect(),
     }
 }
 
@@ -227,21 +273,22 @@ fn is_empty_category(c: &str) -> bool {
     c.trim().is_empty() || c == UNCATEGORIZED
 }
 
-/// The next state of an existing part under `mode`.
+/// The next state of an existing part under `mode`. What the file says may replace a field when counts
+/// and fields are set from the file; a suggestion never does.
 fn merge_into(existing: &Component, row: &ImportRow, mode: ImportMode) -> ComponentInput {
     let mut next = ComponentInput::from(existing);
-    let overwrite = mode == ImportMode::Sync;
+    let overwrite = |field: &str| mode == ImportMode::Sync && !row.is_suggested(field);
     next.quantity = match mode {
         ImportMode::Add => (existing.quantity + row.quantity).min(MAX_QUANTITY),
         _ => row.quantity,
     };
     let incoming = row_to_input(row);
-    if !is_empty_category(&incoming.category) && (overwrite || is_empty_category(&next.category)) {
+    if !is_empty_category(&incoming.category) && (overwrite("category") || is_empty_category(&next.category)) {
         next.category = incoming.category.clone();
     }
     macro_rules! take_text {
         ($($f:ident),*) => {$(
-            if !incoming.$f.trim().is_empty() && (overwrite || next.$f.trim().is_empty()) { next.$f = incoming.$f.clone(); }
+            if !incoming.$f.trim().is_empty() && (overwrite(stringify!($f)) || next.$f.trim().is_empty()) { next.$f = incoming.$f.clone(); }
         )*};
     }
     take_text!(
@@ -259,10 +306,15 @@ fn merge_into(existing: &Component, row: &ImportRow, mode: ImportMode) -> Compon
     );
     macro_rules! take_num {
         ($($f:ident),*) => {$(
-            if incoming.$f.is_some() && (overwrite || next.$f.is_none()) { next.$f = incoming.$f; }
+            if incoming.$f.is_some() && (overwrite(stringify!($f)) || next.$f.is_none()) { next.$f = incoming.$f; }
         )*};
     }
     take_num!(voltage_max, current_max, power_rating, unit_price);
+    for (k, v) in incoming.custom_fields {
+        if mode == ImportMode::Sync || is_blank(next.custom_fields.get(&k)) {
+            next.custom_fields.insert(k, v);
+        }
+    }
     next
 }
 

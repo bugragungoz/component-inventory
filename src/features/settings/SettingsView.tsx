@@ -16,6 +16,7 @@ import { confirm } from '../../state/dialogs';
 import { customColumns, loadInventory } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
+import { bulkDone } from '../inventory/actions';
 import { errorMessage } from '../inventory/labels';
 import { appVersion, syncStatus } from '../shell/StatusBar';
 import { checkForUpdate, readAppVersion } from '../shell/update';
@@ -87,8 +88,9 @@ export function SettingsView() {
     const ok = await confirm({ title: t('settings.columns.deleteTitle', { name: label }), body: t('settings.columns.deleteBody'), confirmLabel: t('settings.columns.delete'), cancelLabel: t('common.cancel'), danger: true });
     if (!ok) return;
     try {
-      await api.deleteCustomColumn(id);
+      const done = await api.deleteCustomColumn(id);
       await loadInventory();
+      bulkDone(t('settings.columns.deleted', { name: label }), done);
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     }

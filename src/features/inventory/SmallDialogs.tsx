@@ -15,6 +15,7 @@ import { categoryTree, components as allComponents, customColumns, filterCategor
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { columnsOpen, placeTarget, renameTarget, shortcutsOpen } from '../../state/ui';
+import { bulkDone } from './actions';
 import { BASE_COLUMNS, customColumnDefs } from './columns';
 import { categoryLabel, errorMessage, subcategoryLabel } from './labels';
 
@@ -48,7 +49,7 @@ export function RenameDialog({ target }: { target: { category: string; subcatego
         if (isSub && filterSubcategory.value === from) filterSubcategory.value = to;
       });
       close();
-      toast(t('rename.done', { count: r.count, name: isSub ? subcategoryLabel(to) : categoryLabel(to) }), { tone: 'ok' });
+      bulkDone(t('rename.done', { count: r.count, name: isSub ? subcategoryLabel(to) : categoryLabel(to) }), r);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -105,11 +106,11 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
     }
     setBusy(true);
     try {
-      const r = await api.applyPatches(parts.map((c) => ({ id: c.id, location: to })), 'storage place');
+      const r = await api.applyBulk({ patches: parts.map((c) => ({ id: c.id, location: to })), reason: 'storage place' });
       await loadInventory();
       if (isRename && filterLocation.value === from) filterLocation.value = to;
       close();
-      toast(to ? t('place.done', { count: r.count, name: to }) : t('place.cleared', { count: r.count }), { tone: 'ok' });
+      bulkDone(to ? t('place.done', { count: r.count, name: to }) : t('place.cleared', { count: r.count }), r);
     } catch (err) {
       setError(errorMessage(err));
     } finally {

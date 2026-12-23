@@ -512,7 +512,6 @@
       "one": "{count} parça değişti.",
       "other": "{count} parça değişti."
     },
-    "seeBackups": "Yedekler",
     "noneTitle": "Önerilecek bir şey yok",
     "noneBody": {
       "one": "Bakılan {count} parçada burada değişecek bir şey yok.",
@@ -810,6 +809,7 @@
       "none": "Kendi sütununuz yok.",
       "deleteTitle": "{name} sütunu silinsin mi?",
       "deleteBody": "Sütun ve tüm parçalardaki değerleri silinir.",
+      "deleted": "{name} sütunu silindi.",
       "delete": "Sütunu sil"
     },
     "updates": {
@@ -899,6 +899,10 @@
     "bulk": "Toplu değişiklik",
     "auto-categorize": "Otomatik kategorileme"
   },
+  "undo": {
+    "done": "Geri alındı. Her şey önceki hâline döndü.",
+    "changedSince": "Bu adımdan sonra başka bir şey değişti; bu yüzden buradan geri alınamıyor. Öncesinde alınan yedek Yedekler sayfasında."
+  },
   "errors": {
     "generic": "Bir şeyler ters gitti. Yeniden deneyin; sürerse yedekleriniz veri klasöründe güvende.",
     "database": "Veritabanı okunamadı ya da yazılamadı.",
@@ -906,6 +910,8 @@
     "data": "Kayıtlı veri okunamadı.",
     "not_found": "Artık yok; silinmiş olabilir. Liste yenilendi.",
     "invalid_input": "Bu değere izin verilmiyor.",
+    "invalid_row": "Satırlardan biri içe aktarılamıyor. Hiçbir şey içe aktarılmadı.",
+    "bad_backup": "Bu yedek geri yüklenemiyor. Envanterinizde bir şey değişmedi.",
     "duplicate_part_code": "Bu kod başka bir parçada zaten var.",
     "newer_schema": "Veritabanı uygulamanın daha yeni bir sürümüyle yazılmış.",
     "conflict": "Bu arada değişmiş. Yeniden deneyin.",

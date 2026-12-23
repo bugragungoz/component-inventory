@@ -470,7 +470,6 @@
     "applied": {
       "other": "已修改 {count} 种元件。"
     },
-    "seeBackups": "备份",
     "noneTitle": "没有建议",
     "noneBody": {
       "other": "所查看的 {count} 种元件在此无需修改。"
@@ -752,6 +751,7 @@
       "none": "没有自定义列。",
       "deleteTitle": "删除列{name}？",
       "deleteBody": "该列及所有元件中的值将被删除。",
+      "deleted": "已删除列“{name}”。",
       "delete": "删除列"
     },
     "updates": {
@@ -841,6 +841,10 @@
     "bulk": "批量修改",
     "auto-categorize": "自动分类"
   },
+  "undo": {
+    "done": "已撤销，一切恢复原样。",
+    "changedSince": "此步骤之后又有其他更改，因此无法在此撤销。操作前的备份在“备份”页面。"
+  },
   "errors": {
     "generic": "出了点问题。请重试；如果仍然出现，数据文件夹中的备份是安全的。",
     "database": "无法读取或写入数据库。",
@@ -848,6 +852,8 @@
     "data": "无法读取已保存的数据。",
     "not_found": "它已不存在，可能已被删除。列表已刷新。",
     "invalid_input": "不允许此值。",
+    "invalid_row": "其中一行无法导入。未导入任何内容。",
+    "bad_backup": "无法恢复此备份。您的库存没有变化。",
     "duplicate_part_code": "另一个元件已使用此型号。",
     "newer_schema": "数据库由更新版本的应用写入。",
     "conflict": "期间数据已变化。请重试。",

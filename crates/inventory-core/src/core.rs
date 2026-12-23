@@ -37,6 +37,14 @@ impl Paths {
     }
 }
 
+/// What `Core::write_with_backup` did. `generation` is the state right after the change: as long as
+/// the core is still at it, restoring `backup` takes back this change and nothing else.
+pub struct Backed<T> {
+    pub value: T,
+    pub backup: BackupEntry,
+    pub generation: u64,
+}
+
 pub struct Core {
     conn: Mutex<Connection>,
     pub paths: Paths,
@@ -88,6 +96,26 @@ impl Core {
         let out = f(&mut guard)?;
         self.generation.fetch_add(1, Ordering::SeqCst);
         Ok(out)
+    }
+
+    /// A backup and a change under one lock, so the backup is exactly the state before the change.
+    /// `f` gets the backup's entry. A change that fails leaves no backup behind.
+    pub fn write_with_backup<T>(&self, kind: &str, f: impl FnOnce(&mut Connection, &BackupEntry) -> Result<T>) -> Result<Backed<T>> {
+        let mut guard = self.conn.lock().map_err(|_| invalid("database lock poisoned"))?;
+        let retention = crate::settings::get(&guard)?.backup_retention;
+        let backup = backup::create(&guard, &self.paths.backups_dir, kind)?;
+        let value = match f(&mut guard, &backup) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = std::fs::remove_file(&backup.path);
+                return Err(e);
+            }
+        };
+        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        drop(guard);
+        // The change is made; old copies that could not be removed are no reason to report a failure.
+        let _ = backup::prune(&self.paths.backups_dir, retention);
+        Ok(Backed { value, backup, generation })
     }
 
     pub fn generation(&self) -> u64 {

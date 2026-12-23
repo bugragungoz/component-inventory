@@ -512,7 +512,6 @@
       "one": "{count} Teil geändert.",
       "other": "{count} Teile geändert."
     },
-    "seeBackups": "Sicherungen",
     "noneTitle": "Nichts vorzuschlagen",
     "noneBody": {
       "one": "Das betrachtete Teil braucht hier keine Änderung.",
@@ -810,6 +809,7 @@
       "none": "Keine eigenen Spalten.",
       "deleteTitle": "Spalte {name} löschen?",
       "deleteBody": "Die Spalte und ihre Werte in allen Teilen werden entfernt.",
+      "deleted": "Spalte {name} gelöscht.",
       "delete": "Spalte löschen"
     },
     "updates": {
@@ -899,6 +899,10 @@
     "bulk": "Sammeländerung",
     "auto-categorize": "Automatisch eingeordnet"
   },
+  "undo": {
+    "done": "Rückgängig gemacht. Alles ist wieder wie vorher.",
+    "changedSince": "Nach diesem Schritt wurde etwas anderes geändert, daher lässt er sich hier nicht mehr rückgängig machen. Die Sicherung davor finden Sie auf der Seite „Sicherungen“."
+  },
   "errors": {
     "generic": "Etwas ist schiefgegangen. Versuchen Sie es erneut; falls es wieder passiert, sind die Sicherungen im Datenordner sicher.",
     "database": "Die Datenbank konnte nicht gelesen oder geschrieben werden.",
@@ -906,6 +910,8 @@
     "data": "Die gespeicherten Daten konnten nicht gelesen werden.",
     "not_found": "Es existiert nicht mehr; vielleicht wurde es gelöscht. Die Liste wurde aktualisiert.",
     "invalid_input": "Dieser Wert ist nicht erlaubt.",
+    "invalid_row": "Eine der Zeilen kann nicht importiert werden. Es wurde nichts importiert.",
+    "bad_backup": "Diese Sicherung kann nicht wiederhergestellt werden. Ihr Bestand wurde nicht geändert.",
     "duplicate_part_code": "Ein anderes Teil hat diesen Code bereits.",
     "newer_schema": "Die Datenbank wurde von einer neueren Version der App geschrieben.",
     "conflict": "Es hat sich inzwischen geändert. Versuchen Sie es erneut.",

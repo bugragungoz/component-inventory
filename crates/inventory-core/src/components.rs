@@ -377,16 +377,15 @@ pub fn rename_category(conn: &mut Connection, from: &str, to: &str, parent: Opti
 
 /// Merges duplicates into `keep_id`: quantities add up, empty fields are filled from the others,
 /// BOM lines move to the kept part (required quantities add up when both were on one BOM).
-pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: Option<&str>) -> Result<Component> {
-    let tx = conn.transaction()?;
-    let keep = get(&tx, keep_id)?;
+pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Option<&str>) -> Result<Component> {
+    let keep = get(tx, keep_id)?;
     let mut merged = ComponentInput::from(&keep);
     let mut others = Vec::new();
     for &id in merge_ids {
         if id == keep_id {
             continue;
         }
-        others.push(get(&tx, id)?);
+        others.push(get(tx, id)?);
     }
     for o in &others {
         merged.quantity = (merged.quantity + o.quantity).min(MAX_QUANTITY);
@@ -416,7 +415,7 @@ pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: 
     }
     // Move BOM lines before the others are deleted.
     for o in &others {
-        for link in bom_links_for(&tx, &[o.id])? {
+        for link in bom_links_for(tx, &[o.id])? {
             let existing: Option<i64> = tx
                 .query_row(
                     "SELECT id FROM project_components WHERE project_id = ?1 AND component_id = ?2",
@@ -440,10 +439,9 @@ pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: 
             }
         }
     }
-    let other_ids: Vec<i64> = others.iter().map(|o| o.id).collect();
     for o in &others {
         if o.quantity != 0 {
-            record_movement(&tx, o.id, &o.part_code, -o.quantity, 0, "merge", None)?;
+            record_movement(tx, o.id, &o.part_code, -o.quantity, 0, "merge", None)?;
         }
         tx.execute("DELETE FROM project_components WHERE component_id = ?1", [o.id])?;
         tx.execute("DELETE FROM components WHERE id = ?1", [o.id])?;
@@ -455,10 +453,7 @@ pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: 
         }
     }
     let merged = sanitize(&merged)?;
-    let out = update(&tx, keep_id, &merged, "merge", None)?;
-    let _ = other_ids;
-    tx.commit()?;
-    Ok(out)
+    update(tx, keep_id, &merged, "merge", None)
 }
 
 fn fill(target: &mut String, source: &str, is_category: bool) {
@@ -487,11 +482,33 @@ pub struct ComponentPatch {
     pub location: Option<String>,
 }
 
-pub fn apply_patches(conn: &mut Connection, patches: &[ComponentPatch], reason: &str) -> Result<usize> {
+/// Duplicates to put together: `merge_ids` go into `keep_id`.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct MergeGroup {
+    pub keep_id: i64,
+    pub merge_ids: Vec<i64>,
+    /// The code the kept part gets; its own when empty.
+    pub part_code: Option<String>,
+}
+
+/// Patches, then merges, all or nothing. Returns how many parts changed or went into another one.
+pub fn apply_bulk(conn: &mut Connection, patches: &[ComponentPatch], merges: &[MergeGroup], reason: &str) -> Result<usize> {
     let tx = conn.transaction()?;
-    let mut n = 0;
+    let mut touched: std::collections::BTreeSet<i64> = apply_patches_in(&tx, patches, reason)?.into_iter().collect();
+    for m in merges {
+        merge_in(&tx, m.keep_id, &m.merge_ids, m.part_code.as_deref())?;
+        touched.insert(m.keep_id);
+        touched.extend(&m.merge_ids);
+    }
+    tx.commit()?;
+    Ok(touched.len())
+}
+
+fn apply_patches_in(tx: &Transaction, patches: &[ComponentPatch], reason: &str) -> Result<Vec<i64>> {
+    let mut changed = Vec::new();
     for p in patches {
-        let current = match get(&tx, p.id) {
+        let current = match get(tx, p.id) {
             Ok(c) => c,
             Err(CoreError::NotFound(_)) => continue,
             Err(e) => return Err(e),
@@ -531,9 +548,8 @@ pub fn apply_patches(conn: &mut Connection, patches: &[ComponentPatch], reason: 
             next.location = v.clone();
         }
         let next = sanitize(&next)?;
-        update(&tx, p.id, &next, reason, None)?;
-        n += 1;
+        update(tx, p.id, &next, reason, None)?;
+        changed.push(p.id);
     }
-    tx.commit()?;
-    Ok(n)
+    Ok(changed)
 }

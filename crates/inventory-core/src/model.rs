@@ -249,6 +249,17 @@ pub struct BackupDiff {
     /// In the backup but not in the current database.
     pub removed: Vec<Component>,
     pub changed: Vec<ChangedPart>,
+    pub projects: Vec<ProjectChange>,
+}
+
+/// A project that differs between a backup and the current database, matched by name.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ProjectChange {
+    pub name: String,
+    /// "added" (not in the backup), "removed" (only in the backup), "changed"
+    pub change: String,
+    /// For "changed": "description", "notes", "schematic_path", "parts_list"
+    pub fields: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

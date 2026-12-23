@@ -14,7 +14,8 @@ import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { t } from '../../i18n';
 import { categoryOf, components, loadInventory, selection } from '../../state/inventory';
 import { toast } from '../../state/toasts';
-import { bulkOpen, view } from '../../state/ui';
+import { bulkOpen } from '../../state/ui';
+import { bulkDone } from '../inventory/actions';
 import { categoryLabel, errorMessage, fieldLabel, subcategoryLabel } from '../inventory/labels';
 
 type Scope = 'all' | 'uncategorized' | 'selected';
@@ -78,16 +79,12 @@ export function BulkDialog() {
     const list = suggestions.filter((s) => picked.has(keyOf(s)));
     if (!list.length) return;
     setBusy(true);
-    let backup = '';
-    let changed = 0;
     try {
-      // Merges first (they remove parts), then one batch of field patches.
-      for (const s of list) {
-        if (s.kind !== 'merge') continue;
+      const merges = list.flatMap((s) => {
+        if (s.kind !== 'merge') return [];
         const keep = s.members.find((m) => m.part_code.toUpperCase() === s.canonical) ?? s.members[0]!;
-        await api.mergeComponents(keep.id, s.members.filter((m) => m.id !== keep.id).map((m) => m.id), s.canonical);
-        changed += s.members.length;
-      }
+        return [{ keep_id: keep.id, merge_ids: s.members.filter((m) => m.id !== keep.id).map((m) => m.id), part_code: s.canonical }];
+      });
       const merged = new Set(list.flatMap((s) => (s.kind === 'merge' ? s.members.map((m) => m.id) : [])));
       const patches = new Map<number, ComponentPatch>();
       for (const s of list) {
@@ -101,17 +98,10 @@ export function BulkDialog() {
         if (s.kind === 'enrich') Object.assign(p, s.patch);
         patches.set(s.part.id, p);
       }
-      if (patches.size) {
-        const r = await api.applyPatches([...patches.values()], 'auto-categorize');
-        backup = r.backup_file;
-        changed += r.count;
-      }
+      const done = await api.applyBulk({ patches: [...patches.values()], merges, reason: 'auto-categorize' });
       await loadInventory();
       close();
-      toast(t('bulk.applied', { count: changed }), {
-        tone: 'ok', duration: 10000, actionLabel: backup ? t('bulk.seeBackups') : undefined,
-        onAction: backup ? () => { view.value = 'backups'; } : undefined,
-      });
+      bulkDone(t('bulk.applied', { count: done.count }), done);
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
       await loadInventory().catch(() => {});

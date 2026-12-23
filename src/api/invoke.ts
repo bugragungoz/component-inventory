@@ -8,6 +8,8 @@ export class AppError extends Error {
   constructor(
     public readonly code: string,
     public readonly detail: string,
+    /** For "invalid_row": the row of the import request it is about, counted from 0. */
+    public readonly row: number | null = null,
   ) {
     super(`${code}: ${detail}`);
   }
@@ -16,8 +18,8 @@ export class AppError extends Error {
 export function toAppError(e: unknown): AppError {
   if (e instanceof AppError) return e;
   if (e && typeof e === 'object' && 'code' in e) {
-    const o = e as { code: unknown; detail?: unknown };
-    return new AppError(String(o.code), String(o.detail ?? ''));
+    const o = e as { code: unknown; detail?: unknown; row?: unknown };
+    return new AppError(String(o.code), String(o.detail ?? ''), typeof o.row === 'number' ? o.row : null);
   }
   return new AppError('internal', e instanceof Error ? e.message : String(e));
 }

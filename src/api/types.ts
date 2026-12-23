@@ -168,6 +168,16 @@ export interface BackupDiff {
   added: Component[];
   removed: Component[];
   changed: Array<{ part_code: string; fields: FieldChange[] }>;
+  projects: ProjectChange[];
+}
+
+/** A project that differs between a backup and the current inventory, matched by name. */
+export interface ProjectChange {
+  name: string;
+  /** added: not in the backup; removed: only in the backup. */
+  change: 'added' | 'removed' | 'changed';
+  /** For "changed". */
+  fields: Array<'description' | 'notes' | 'schematic_path' | 'parts_list'>;
 }
 
 export interface MigrationReport {
@@ -249,6 +259,13 @@ export interface ImportRow {
   current_max: number | null;
   power_rating: number | null;
   unit_price: number | null;
+  /** Values for the owner's own columns, by column key. */
+  custom_fields?: Json;
+  /**
+   * Names of the fields above that the parts library or the rules filled in, not the file. They
+   * complete an empty field in any mode and never replace what a part already says.
+   */
+  suggested?: string[];
 }
 
 export interface ImportRequest {
@@ -314,9 +331,27 @@ export interface ComponentPatch {
   location?: string;
 }
 
+/** What a bulk change did. `undoBulk` takes it back as long as nothing else was written since. */
 export interface CountResult {
   count: number;
   backup_file: string;
+  generation: number;
+}
+
+/** Duplicates to put together: `merge_ids` go into `keep_id`. */
+export interface MergeGroup {
+  keep_id: number;
+  merge_ids: number[];
+  /** The code the kept part gets; its own when null. */
+  part_code: string | null;
+}
+
+/** Patches, then merges, all or nothing, after one backup. */
+export interface BulkChange {
+  patches?: ComponentPatch[];
+  merges?: MergeGroup[];
+  /** Shown in the movement log. */
+  reason: string;
 }
 
 export interface RestoreReport {
@@ -347,4 +382,6 @@ export interface StartupStatus {
   ok: boolean;
   error: { code: string; detail: string } | null;
   data_dir: string;
+  /** Filled only when the database could not be opened: what `restoreAtStartup` can go back to. */
+  backups: BackupEntry[];
 }

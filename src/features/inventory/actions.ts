@@ -3,12 +3,13 @@
  * action asks in the app first (`confirm` resolves only when the owner answers) and offers Undo.
  */
 import { api } from '../../api/commands';
-import type { Component, ComponentInput } from '../../api/types';
+import { toAppError } from '../../api/invoke';
+import type { Component, ComponentInput, CountResult } from '../../api/types';
 import { t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, loadInventory, refreshUsage, removeLocal, upsertLocal, usage } from '../../state/inventory';
 import { toast } from '../../state/toasts';
-import { detailId, editing, newPartDraft } from '../../state/ui';
+import { detailId, editing, newPartDraft, view } from '../../state/ui';
 import { errorMessage } from './labels';
 
 /** Asks, deletes, and offers Undo (the same ids and BOM lines come back). */
@@ -52,6 +53,28 @@ export async function askDelete(list: Component[]): Promise<boolean> {
     toast(errorMessage(e), { tone: 'warn' });
     return false;
   }
+}
+
+/**
+ * Says what a bulk change did and offers Undo, which goes back to the backup made right before it.
+ * The core refuses once something else was written since; the owner is then sent to the backups.
+ */
+export function bulkDone(message: string, done: CountResult): void {
+  toast(message, {
+    tone: 'ok',
+    duration: 12000,
+    actionLabel: t('common.undo'),
+    onAction: async () => {
+      try {
+        await api.undoBulk(done);
+        await loadInventory();
+        toast(t('undo.done'), { tone: 'ok' });
+      } catch (e) {
+        if (toAppError(e).code !== 'conflict') toast(errorMessage(e), { tone: 'warn' });
+        else toast(t('undo.changedSince'), { tone: 'warn', actionLabel: t('nav.backups'), onAction: () => { view.value = 'backups'; } });
+      }
+    },
+  });
 }
 
 /** Saves a new or edited part and puts it in the table without a reload. */

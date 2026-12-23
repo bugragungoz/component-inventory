@@ -85,7 +85,15 @@ function startBridge(dataDir, library) {
 
 /** Mocked desktop commands. Each gets (args, state) and returns the value Tauri would. */
 const DESKTOP = {
-  startup_status: (_a, s) => s.startup ?? { ok: true, error: null, data_dir: s.dataDir },
+  startup_status: (_a, s) => s.startup ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] },
+  // A check sets `s.afterRetry` / `s.afterRestore` to what the shell would find; both stay broken otherwise.
+  retry_startup: (_a, s) => (s.startup = s.afterRetry ?? s.startup) ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] },
+  restore_at_startup: (a, s) => {
+    s.restoredAtStartup = a.fileName;
+    s.startup = s.afterRestore ?? s.startup;
+    return s.startup ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] };
+  },
+  'plugin:window|destroy': (_a, s) => { s.closed = true; return null; },
   take_deep_links: (_a, s) => s.deepLinks.splice(0),
   check_update: (a, s) => s.update(a),
   open_url: (a, s) => { s.opened.push(a.url); return null; },

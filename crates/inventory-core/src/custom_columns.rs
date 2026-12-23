@@ -4,7 +4,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::db::{int, text};
+use crate::db::{int, now, text};
 use crate::error::{invalid, CoreError, Result};
 use crate::model::CustomColumn;
 
@@ -103,11 +103,28 @@ pub fn save(conn: &Connection, input: &CustomColumnInput) -> Result<CustomColumn
     list(conn)?.into_iter().find(|c| c.id == id).ok_or_else(|| CoreError::NotFound(format!("column {id}")))
 }
 
-/// Removes the column definition. Values stay in `custom_fields`, so re-adding a column with the
-/// same name brings them back.
-pub fn delete(conn: &Connection, id: i64) -> Result<()> {
-    conn.execute("DELETE FROM custom_columns WHERE id = ?1", [id])?;
-    Ok(())
+/// Removes the column and its value in every part, as the question in the app says. Returns how many
+/// parts had a value. (Values that stay behind come back under any later column with the same key.)
+pub fn delete(conn: &mut Connection, id: i64) -> Result<usize> {
+    let tx = conn.transaction()?;
+    let key: String = tx
+        .query_row("SELECT col_key FROM custom_columns WHERE id = ?1", [id], |r| r.get(0))
+        .optional()?
+        .ok_or_else(|| CoreError::NotFound(format!("column {id}")))?;
+    let mut n = 0;
+    for c in crate::components::list(&tx)? {
+        let mut fields = c.custom_fields;
+        if fields.remove(&key).is_some() {
+            tx.execute(
+                "UPDATE components SET custom_fields = ?1, updated_at = ?2 WHERE id = ?3",
+                params![serde_json::to_string(&fields)?, now(), c.id],
+            )?;
+            n += 1;
+        }
+    }
+    tx.execute("DELETE FROM custom_columns WHERE id = ?1", [id])?;
+    tx.commit()?;
+    Ok(n)
 }
 
 #[cfg(test)]

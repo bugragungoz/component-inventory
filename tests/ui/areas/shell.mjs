@@ -47,4 +47,11 @@ await scenario('accessibility (axe) in both themes', { locale: 'en-US' }, async 
   }
 });
 
+await scenario('closing the window', { locale: 'en-US' }, async (h) => {
+  await h.open();
+  await h.emit('tauri://close-requested', null);
+  await h.page.waitForTimeout(300);
+  check('the window closes when nothing waits to be saved', h.state.closed === true);
+});
+
 finish('shell');
