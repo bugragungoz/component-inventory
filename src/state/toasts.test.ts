@@ -31,4 +31,15 @@ describe('toast', () => {
     for (let i = 0; i < 6; i++) toast(`Notice ${i}`);
     expect(toasts.value.map((x) => x.message)).toEqual(['Notice 2', 'Notice 3', 'Notice 4', 'Notice 5']);
   });
+
+  it('never pushes out an Undo before its time, nor a warning that nobody closed', () => {
+    vi.useFakeTimers();
+    toast('Not saved', { tone: 'warn' });
+    for (let i = 0; i < 6; i++) toast(`Part ${i} deleted`, { actionLabel: 'Undo', onAction: () => {} });
+    toast('First');
+    toast('Second');
+    expect(toasts.value.map((x) => x.message)).toEqual(['Not saved', ...[0, 1, 2, 3, 4, 5].map((i) => `Part ${i} deleted`), 'Second']);
+    vi.advanceTimersByTime(8000);
+    expect(toasts.value.map((x) => x.message)).toEqual(['Not saved']);
+  });
 });
