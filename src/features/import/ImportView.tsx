@@ -19,8 +19,8 @@ import { components, loadInventory } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
-import { editRows, needsLook, pieces, stockLookup, toImportRows, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
-import { ImportReadError, importBusy, pendingDraft, readFile, remap, switchSheet } from './sources';
+import { needsLook, pieces, stockLookup, toImportRows, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
+import { changeLines, ImportReadError, importBusy, pendingDraft, readFile, remap, switchSheet } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
@@ -287,9 +287,6 @@ function Review({ draft }: { draft: Draft }) {
     io.observe(el);
     return () => io.disconnect();
   }, [hasMore, limit]);
-  const edit = (keys: string[], change: Edit) => {
-    if (pendingDraft.value) pendingDraft.value = editRows(pendingDraft.value, new Set(keys), change);
-  };
 
   const apply = async () => {
     const importRows = toImportRows(rows);
@@ -334,7 +331,7 @@ function Review({ draft }: { draft: Draft }) {
         <table class="data-table review-table">
           <thead>
             <tr>
-              <th scope="col" class="col-check"><Checkbox label={t('table.selectAll')} hideLabel checked={rows.every((r) => r.include)} indeterminate={rows.some((r) => r.include) && !rows.every((r) => r.include)} onChange={(on) => edit(rows.map((r) => r.key), { include: on })} /></th>
+              <th scope="col" class="col-check"><Checkbox label={t('table.selectAll')} hideLabel checked={rows.every((r) => r.include)} indeterminate={rows.some((r) => r.include) && !rows.every((r) => r.include)} onChange={(on) => void changeLines(rows.map((r) => r.key), { include: on })} /></th>
               <th scope="col" class="col-flag"><span class="sr-only">{t('import.review.status')}</span></th>
               <th scope="col" class="col-code">{fieldLabel('part_code')}</th>
               <th scope="col" class="col-name">{t('import.review.name')}</th>
@@ -346,7 +343,7 @@ function Review({ draft }: { draft: Draft }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={(key, change) => edit([key], change)} existing={r.part_code ? stock(r.part_code) : null} />)}
+            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={(key, change) => void changeLines([key], change)} existing={r.part_code ? stock(r.part_code) : null} />)}
             {hasMore ? (
               <tr ref={moreRef} class="review-more">
                 <td colSpan={9} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>

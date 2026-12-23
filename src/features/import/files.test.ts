@@ -1,10 +1,12 @@
 // Whole files through readFile: what a CSV, Excel or JSON file gives on the review screen, and what
 // an import of it writes.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
+import { api } from '../../api/commands';
+import type { LibraryPart } from '../../api/types';
 import type { Draft } from './draft';
 import { needsLook, toImportRows, totals } from './draft';
-import { readFile, switchSheet } from './sources';
+import { changeLines, pendingDraft, readFile, remap, switchSheet } from './sources';
 
 const csv = (text: string, name = 'list.csv') => readFile(name, new TextEncoder().encode(text));
 
@@ -251,5 +253,49 @@ describe('the sheets of a workbook', () => {
     const only = await xlsx([{ name: 'Ek', rows: [['Bileşen', 'Kaç tane'], ['NE555', 40]] }]);
     expect(only.rows).toEqual([]);
     expect(only.table!.columns).toEqual(['Bileşen', 'Kaç tane']);
+  });
+});
+
+describe('what the owner changed on the review screen', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    pendingDraft.value = null;
+  });
+
+  it('stays when a column is given another field', async () => {
+    pendingDraft.value = await csv('Kod;Adet;Yer\nLM358;5;A1\nNE555;x;A2\nTL072;7;A3\nBC547;9;A4\n');
+    await changeLines(['0.0'], { units: 6 });
+    await changeLines(['0.1'], { units: 2, pack: 10 });
+    await changeLines(['0.2'], { include: false });
+    await changeLines(['0.3'], { part_code: 'BC548' });
+    const d = await remap(pendingDraft.value!, { ...pendingDraft.value!.table!.map, Yer: 'notes' });
+    expect(written(d)).toEqual(['LM358=6', 'NE555=20', 'BC548=9']);
+    expect(d.rows.map((r) => r.notes)).toEqual(['A1', 'A2', 'A3', 'A4']);
+    expect(d.rows[2]!.include).toBe(false);
+    expect(d.rows[1]!.issues.map((i) => i.code)).not.toContain('no-quantity');
+    expect(d.rows[1]!.why).toContainEqual({ code: 'count-edited' });
+  });
+
+  it('stays when a sheet is switched off and on again', async () => {
+    const d = await xlsx([{ name: 'A', rows: [['Kod', 'Adet'], ['LM358', 5]] }, { name: 'B', rows: [['Kod', 'Adet'], ['NE555', 7]] }]);
+    pendingDraft.value = d;
+    await changeLines(['1.0'], { units: 8 });
+    expect(written(await switchSheet(await switchSheet(pendingDraft.value, 1, false), 1, true))).toEqual(['LM358=5', 'NE555=8']);
+  });
+
+  it('looks a corrected code up again', async () => {
+    const known = { part_code: 'IRFZ44N', category: 'Transistors', subcategory: 'N-Channel', package: 'TO-220', manufacturer: 'Infineon', mpn: '', description: 'N-MOSFET', datasheet_url: '', voltage_max: 55, current_max: 49 } as LibraryPart;
+    vi.spyOn(api, 'lookupLibrary').mockImplementation(async (codes) => codes.map((c) => (c === 'IRFZ44N' ? known : null)));
+    pendingDraft.value = await csv('Kod;Adet\nLM7805;5\n');
+    expect(pendingDraft.value.rows[0]).toMatchObject({ category: 'ICs' });
+    await changeLines(['0.0'], { part_code: 'IRFZ44N' });
+    expect(pendingDraft.value.rows[0]).toMatchObject({ part_code: 'IRFZ44N', category: 'Transistors', package: 'TO-220', voltage_max: 55, units: 5 });
+  });
+
+  it('keeps the shop, whose pack rule counts the pieces', async () => {
+    const d = { ...(await csv('Ürün;Adet;Kod\n91K 603 SMD Direnç - 10 Adet;3;\n')), site: 'motorobit' };
+    const again = await remap(d, { ...d.table!.map, Kod: 'notes' });
+    expect(again.rows[0]).toMatchObject({ units: 3, pack: 10, preferred_supplier: 'Motorobit' });
+    expect(again.site).toBe('motorobit');
   });
 });

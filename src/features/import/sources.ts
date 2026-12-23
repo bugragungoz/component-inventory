@@ -5,11 +5,12 @@
 import { decodeDeepLink, parseCinvPayload } from '@cinv/core';
 import { signal } from '@preact/signals';
 import { api } from '../../api/commands';
+import type { LibraryPart } from '../../api/types';
 import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
-import { draftFromCinv, draftFromTables, enrich, redraft, sourceTable, type Draft, type SourceTable } from './draft';
+import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type Edit, type SourceTable } from './draft';
 import { decodeText, MAX_FILE_BYTES, ownExport, tableFromCsv, tableFromJson, tablesFromXlsx } from './parsers';
 import { PdfTimeout, readPdf } from './pdf';
 
@@ -23,10 +24,33 @@ export class ImportReadError extends Error {
   }
 }
 
+/** The library answers this many codes at a time. */
+const LOOKUP_STEP = 10_000;
+
 async function withLibrary(d: Draft): Promise<Draft> {
   const codes = d.rows.map((r) => r.part_code);
-  const lib = await api.lookupLibrary(codes).catch(() => codes.map(() => null));
+  const lib: Array<LibraryPart | null> = [];
+  for (let i = 0; i < codes.length; i += LOOKUP_STEP) {
+    const some = codes.slice(i, i + LOOKUP_STEP);
+    lib.push(...(await api.lookupLibrary(some).catch(() => some.map(() => null))));
+  }
   return { ...d, rows: enrich(d.rows, lib) };
+}
+
+/** Changes the open draft, unless it was closed or replaced in the meantime. */
+function changeDraft(id: number, change: (d: Draft) => Draft): void {
+  if (pendingDraft.value?.id === id) pendingDraft.value = change(pendingDraft.value);
+}
+
+/** What the owner changes on lines. A corrected code is looked up again. */
+export async function changeLines(keys: string[], change: Edit): Promise<void> {
+  const d = pendingDraft.value;
+  if (!d) return;
+  pendingDraft.value = editRows(d, new Set(keys), change);
+  const code = change.part_code;
+  if (!code) return;
+  const lib = await api.lookupLibrary([code]).catch(() => [null]);
+  changeDraft(d.id, (now) => ({ ...now, rows: now.rows.map((r) => (keys.includes(r.key) && r.part_code === code ? enrich([r], lib)[0]! : r)) }));
 }
 
 /** The draft after the owner chose other fields for the columns. */
