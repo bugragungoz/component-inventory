@@ -26,6 +26,7 @@
     "test:ui": "cargo build -p inventory-bridge && vite build && node tests/ui/run.mjs",
     "test:visual": "cargo build -p inventory-bridge && vite build && node tests/ui/visual.mjs",
     "test:ext": "node extension/build.mjs && node extension/tests/e2e.mjs",
+    "test:app": "tauri build --no-bundle --config src-tauri/tauri.test.conf.json && node tests/real-app/run.mjs --test-build",
     "ext:build": "node extension/build.mjs",
     "ext:zip": "node extension/build.mjs --zip",
     "icons": "node tools/brand/icons.mjs",

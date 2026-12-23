@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "com.bugragungoz.component-inventory.test",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Component Inventory (test build)",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 600,
+        "x": -4000,
+        "y": 0,
+        "focus": false,
+        "dragDropEnabled": false,
+        "backgroundColor": "#131110"
+      }
+    ]
+  }
+}

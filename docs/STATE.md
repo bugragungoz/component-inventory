@@ -93,7 +93,8 @@ Verified on Windows 11 with Brave as the test browser (`CHROMIUM_PATH`):
 - Taskbar icon (B9): the new outline chip sits like the other icons at taskbar size.
 
 Found and fixed here: `tests/real-app/run.mjs` deleted the app's data folder wherever it ran (now CI
-only, or with `--delete-my-app-data`); the extension e2e failed on Windows paths.
+only; on a developer's computer it now takes a test build, `npm run test:app`); the extension e2e failed on
+Windows paths.
 
 Seen and left: the status bar says "Drive synced -" before the first write of a session, which reads as
 if something was synced.

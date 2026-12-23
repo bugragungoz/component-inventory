@@ -18,13 +18,15 @@ npm run verify            # versions, tokens, locales, lint, colors, types, unit
 cargo test --workspace    # the Rust core and shell
 npm run test:ui           # the built UI in Chromium against the real core (tests/ui)
 npm run test:ext          # the built extension in Chromium on the fixture order pages
+npm run test:app          # Windows: the real app in WebView2, built with a test identifier and its own data
 npm run shots             # README screenshots (synthetic data)
 npm run brand             # app icons, installer images, social images
 npm run build             # Windows installers (on Windows)
 ```
 
 `npm run verify` and the Rust tests before every commit; `test:ui` when the interface changed;
-`test:ext` when the extension changed. If you changed Rust and did not compile it, say so.
+`test:ext` when the extension changed; `test:app` when the shell changed. If you changed Rust and did not
+compile it, say so.
 
 ## Rules
 
