@@ -11,7 +11,7 @@ import { detectSchemaKey, ATTRIBUTE_SCHEMAS } from '../../domain/attributes';
 import { subcategoryIcon } from '../../domain/taxonomy';
 import { formatDateTime, formatNumber, parseDbDate, t } from '../../i18n';
 import { categoryOf, isLowStock, usage } from '../../state/inventory';
-import { attrLabel, categoryLabel, fieldLabel, subcategoryLabel } from './labels';
+import { attrLabel, categoryLabel, fieldLabel, subcategoryLabel, valueText } from './labels';
 
 export interface ColumnDef {
   key: string;
@@ -77,19 +77,19 @@ export const BASE_COLUMNS: ColumnDef[] = [
 ];
 
 export function customColumnDefs(custom: CustomColumn[]): ColumnDef[] {
-  return custom.map((cc) => ({
-    key: cc.col_key,
-    label: () => cc.col_label,
-    width: cc.col_type === 'number' ? '100px' : 'minmax(110px, 0.8fr)',
-    align: cc.col_type === 'number' ? 'end' : undefined,
-    sortable: true,
-    defaultVisible: cc.is_visible,
-    text: (c: Component) => String(c.custom_fields[cc.col_key] ?? ''),
-    render: (c: Component) => {
-      const v = c.custom_fields[cc.col_key];
-      return v === undefined || v === null || v === '' ? null : <span class="truncate">{String(v)}</span>;
-    },
-  }));
+  return custom.map((cc) => {
+    const shown = (c: Component) => valueText(c.custom_fields[cc.col_key], cc.col_type === 'number');
+    return {
+      key: cc.col_key,
+      label: () => cc.col_label,
+      width: cc.col_type === 'number' ? '100px' : 'minmax(110px, 0.8fr)',
+      align: cc.col_type === 'number' ? 'end' : undefined,
+      sortable: true,
+      defaultVisible: cc.is_visible,
+      text: shown,
+      render: (c: Component) => (shown(c) ? <span class="truncate">{shown(c)}</span> : null),
+    };
+  });
 }
 
 /** Parameter columns for the category (and subcategory) being filtered. */
@@ -106,9 +106,6 @@ export function attributeColumnDefs(category: string | null, subcategory: string
     sortable: true,
     mono: f.type === 'number',
     defaultVisible: true,
-    render: (c: Component) => {
-      const v = c.attributes[f.key];
-      return v === undefined || v === null || v === '' ? null : String(v);
-    },
+    render: (c: Component) => valueText(c.attributes[f.key], f.type === 'number') || null,
   }));
 }

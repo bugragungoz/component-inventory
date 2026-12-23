@@ -246,7 +246,8 @@
     "keepEditing": "Weiter bearbeiten",
     "added": "{code} hinzugefügt.",
     "saved": "{code} gespeichert.",
-    "show": "Anzeigen"
+    "show": "Anzeigen",
+    "readAs": "Wird als {value} gelesen."
   },
   "rename": {
     "title": "{name} umbenennen",

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { TAXONOMY } from '../../domain/taxonomy';
 import { LOCALES, setLocale } from '../../i18n';
-import { categoryLabel, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
+import { categoryLabel, storedCategory, storedSubcategory, subcategoryLabel, valueText } from './labels';
 
 afterEach(() => setLocale('en'));
 
@@ -30,5 +30,17 @@ describe('names that the screen shows come back as the stored ones', () => {
     expect(storedSubcategory('elektrolitik', 'Capacitors')).toBe('Electrolytic');
     expect(storedSubcategory('Benim kutum', 'Capacitors')).toBe('Benim kutum');
     expect(storedSubcategory('')).toBe('');
+  });
+});
+
+describe('valueText (parameters and columns of the owner, stored as text)', () => {
+  it('writes numbers the way the language does, with every digit, and leaves other text alone', () => {
+    setLocale('tr');
+    expect(valueText('17.5', true)).toBe('17,5');
+    expect(valueText('0.0004', true)).toBe('0,0004');
+    expect(valueText(1250.5, true)).toBe('1.250,5');
+    expect(valueText('63 nC', true)).toBe('63 nC');
+    expect(valueText('17.5', false)).toBe('17.5');
+    expect(valueText(undefined, true)).toBe('');
   });
 });

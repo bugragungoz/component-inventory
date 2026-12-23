@@ -6,6 +6,7 @@
  *  - parseLocaleNumber reads the other numbers in shop data (prices, volts), in any locale's marks.
  *  - parseUserQuantity and parseUserNumber read what the owner TYPES, in the UI locale's own
  *    conventions; userNumberText writes a value into a form so that it reads back exactly.
+ *  - storedNumber and numberToStore are for numbers that lie among text (parameters, own columns).
  * Anything that is not clearly one number is null: skipped and reported, never guessed.
  */
 
@@ -78,17 +79,21 @@ function conventions(locale: string): { decimal: Mark; groups: boolean; digits: 
   return { decimal, groups: value('group') === other(decimal), digits: new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210) };
 }
 
+/** Typed text with Latin digits and without spaces that group, and what its marks mean in the locale. */
+function typed(text: string, locale: string): { s: string; decimal: Mark; group: Mark; groups: boolean } {
+  const { decimal, groups, digits } = conventions(locale);
+  const latin = text.replace(/\p{Nd}/gu, (d) => (digits.includes(d) ? String(9 - digits.indexOf(d)) : d)).replace(/\u066b/g, decimal).replace(/\u066c/g, other(decimal));
+  return { s: clean(latin), decimal, group: other(decimal), groups };
+}
+
 /**
  * A value typed in a form (volts, watts, a price), read in the UI locale: in Turkish "0,0625" and
  * "1.000" (a thousand). The other mark is a decimal mark when it cannot group thousands ("3.3" from
  * a numeric keypad).
  */
 export function parseUserNumber(text: string, locale: string): number | null {
-  const { decimal, groups, digits } = conventions(locale);
-  const latin = text.replace(/\p{Nd}/gu, (d) => (digits.includes(d) ? String(9 - digits.indexOf(d)) : d)).replace(/\u066b/g, decimal).replace(/\u066c/g, other(decimal));
-  const s = clean(latin);
+  const { s, decimal, group, groups } = typed(text, locale);
   if (!/^-?[\d.,]*\d$/.test(s)) return null;
-  const group = other(decimal);
   if (s.includes(decimal)) {
     if (count(s, decimal) > 1) return null;
     const at = s.indexOf(decimal);
@@ -101,13 +106,34 @@ export function parseUserNumber(text: string, locale: string): number | null {
   return number(s.slice(0, at), group, s.slice(at + 1));
 }
 
-/** What the owner types in a quantity field: a whole number of pieces, or null. */
+/** One mark with three digits behind it ("1.250"): a thousand in one country and one and a quarter in the next. */
+export function hasTwoReadings(text: string): boolean {
+  return /^-?[1-9]\d{0,2}[.,]\d{3}$/.test(text.trim());
+}
+
+/**
+ * What the owner types in a quantity field: a whole number of pieces, or null. A count has no
+ * decimal mark, not even with zeros behind it: "1,000" on a Turkish screen is a thousand written the
+ * other way more often than one piece, so it is refused instead of guessed.
+ */
 export function parseUserQuantity(text: string, locale: string): number | null {
-  const n = parseUserNumber(text, locale);
-  return n !== null && Number.isInteger(n) && n >= 0 ? n : null;
+  const { s, group, groups } = typed(text, locale);
+  if (/^\d+$/.test(s)) return Number(s);
+  return groups && /^\d[\d.,]*$/.test(s) ? number(s, group, '') : null;
 }
 
 /** A stored value as form text, with every digit it has, so saving a form never changes a value nobody touched. */
 export function userNumberText(n: number, locale: string): string {
   return new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(n);
+}
+
+/** A number kept as text by the app, an older version or a file: "17.5" and "2,5"; null when it is not one number. */
+export function storedNumber(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  return typeof v === 'string' ? parseLocaleNumber(v) : null;
+}
+
+/** The one notation for a number among text: a decimal point, no thousands marks, every digit. */
+export function numberToStore(n: number): string {
+  return userNumberText(n, 'en');
 }

@@ -1,9 +1,10 @@
-/** Translated labels for stored English values (categories, fields, reasons, error codes). */
+/** What the screen shows for stored values: labels for English names and codes, numbers in the notation of the language. */
 import type { AppError } from '../../api/invoke';
 import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
+import { storedNumber } from '../../domain/number';
 import { fold } from '../../domain/search';
 import { allSubcategoryNames, CANONICAL_CATEGORIES, categoryLabelKey, isCanonicalCategory, normalizeCategory, subcategoriesFor, subcategoryLabelKey } from '../../domain/taxonomy';
-import { has, inEveryLanguage, t } from '../../i18n';
+import { formatValue, has, inEveryLanguage, t } from '../../i18n';
 
 export function categoryLabel(name: string): string {
   const key = categoryLabelKey(name);
@@ -59,6 +60,16 @@ export function fieldLabel(key: string): string {
 export function attrLabel(key: string): string {
   if (has(`attr.${key}`)) return t(`attr.${key}`);
   return ATTRIBUTE_FIELDS[key]?.label ?? key;
+}
+
+export function isNumberParameter(key: string): boolean {
+  return ATTRIBUTE_FIELDS[key]?.type === 'number';
+}
+
+/** A parameter or a value in a column of the owner, which are stored as text also when they are numbers. */
+export function valueText(v: unknown, isNumber: boolean): string {
+  const n = isNumber ? storedNumber(v) : null;
+  return n === null ? String(v ?? '') : formatValue(n);
 }
 
 export function reasonLabel(reason: string): string {

@@ -246,7 +246,8 @@
     "keepEditing": "Düzenlemeye devam et",
     "added": "{code} eklendi.",
     "saved": "{code} kaydedildi.",
-    "show": "Göster"
+    "show": "Göster",
+    "readAs": "{value} olarak okunur."
   },
   "rename": {
     "title": "{name} adını değiştir",

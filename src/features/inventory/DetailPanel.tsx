@@ -19,7 +19,7 @@ import { toast } from '../../state/toasts';
 import { assignTo, detailId, editing, labelsFor, view } from '../../state/ui';
 import { selectedProject } from '../projects/state';
 import { adjustQuantity, askDelete, duplicatePart } from './actions';
-import { attrLabel, categoryLabel, errorMessage, fieldLabel, reasonLabel, subcategoryLabel } from './labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, reasonLabel, subcategoryLabel, valueText } from './labels';
 import { useImage } from './useImage';
 
 function Row({ label, children, mono }: { label: string; children: ComponentChildren; mono?: boolean }) {
@@ -34,6 +34,7 @@ function Row({ label, children, mono }: { label: string; children: ComponentChil
 function Stepper({ c }: { c: Component }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(false);
   const run = async (delta: number) => {
     setBusy(true);
     const written = await adjustQuantity(c, delta);
@@ -42,8 +43,8 @@ function Stepper({ c }: { c: Component }) {
   };
   const setTo = async () => {
     const n = parseUserQuantity(text, locale.value);
-    if (n === null || n < 0) {
-      toast(t('detail.qtyInvalid'), { tone: 'warn' });
+    if (n === null) {
+      setRefused(true);
       return;
     }
     if (await run(n - c.quantity)) setText('');
@@ -58,9 +59,12 @@ function Stepper({ c }: { c: Component }) {
       <IconButton icon="plus" label={t('detail.addOne')} onClick={() => void run(1)} disabled={busy} />
       <form class="stepper-set" onSubmit={(e) => { e.preventDefault(); void setTo(); }}>
         <label class="sr-only" for="detail-set-qty">{t('detail.setTo')}</label>
-        <input id="detail-set-qty" class="bg-input num" inputMode="numeric" placeholder={t('detail.setTo')} value={text} onInput={(e) => setText((e.currentTarget as HTMLInputElement).value)} />
+        <input id="detail-set-qty" class={refused ? 'bg-input num bg-input-error' : 'bg-input num'} inputMode="numeric" placeholder={t('detail.setTo')} value={text}
+          onInput={(e) => { setText((e.currentTarget as HTMLInputElement).value); setRefused(false); }}
+          aria-invalid={refused ? true : undefined} aria-describedby={refused ? 'detail-set-msg' : undefined} />
         <Button size="sm" type="submit" disabled={!text.trim() || busy}>{t('detail.set')}</Button>
       </form>
+      {refused ? <p class="bg-field-msg bg-field-msg-error stepper-msg" id="detail-set-msg" role="alert"><strong>{t('common.errorPrefix')}</strong> {t('detail.qtyInvalid')}</p> : null}
     </div>
   );
 }
@@ -148,7 +152,7 @@ export function DetailPanel({ id }: { id: number }) {
             {customColumns.value.map((cc) => {
               const v = c.custom_fields[cc.col_key];
               if (v === undefined || v === null || v === '') return null;
-              return <Row key={cc.col_key} label={cc.col_label}>{String(v)}</Row>;
+              return <Row key={cc.col_key} label={cc.col_label}>{valueText(v, cc.col_type === 'number')}</Row>;
             })}
           </dl>
         </section>
@@ -159,7 +163,7 @@ export function DetailPanel({ id }: { id: number }) {
             <dl class="kv-list">
               {attrs.map(([k, v]) => {
                 const f = schema?.fields.find((x) => x.key === k);
-                return <Row key={k} label={f?.unit ? `${attrLabel(k)} (${f.unit})` : attrLabel(k)} mono={f?.type === 'number'}>{String(v)}</Row>;
+                return <Row key={k} label={f?.unit ? `${attrLabel(k)} (${f.unit})` : attrLabel(k)} mono={f?.type === 'number'}>{valueText(v, isNumberParameter(k))}</Row>;
               })}
             </dl>
           </section>

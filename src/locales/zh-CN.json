@@ -227,7 +227,8 @@
     "keepEditing": "继续编辑",
     "added": "已添加 {code}。",
     "saved": "已保存 {code}。",
-    "show": "显示"
+    "show": "显示",
+    "readAs": "将读作 {value}。"
   },
   "rename": {
     "title": "重命名{name}",

@@ -12,10 +12,10 @@ import { Dialog } from '../../components/Dialog';
 import { Select, TextArea, TextField } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { Note } from '../../components/Misc';
-import { schemaFor } from '../../domain/attributes';
+import { ATTRIBUTE_FIELDS, schemaFor } from '../../domain/attributes';
 import { categorizeByDescription, lookupComponent } from '../../domain/classify/datasheetDb';
 import type { PartHint } from '../../domain/classify/types';
-import { parseUserNumber, parseUserQuantity, userNumberText } from '../../domain/number';
+import { hasTwoReadings, numberToStore, parseUserNumber, parseUserQuantity, storedNumber, userNumberText } from '../../domain/number';
 import { CANONICAL_CATEGORIES, normalizeCategory, subcategoriesFor, UNCATEGORIZED } from '../../domain/taxonomy';
 import { compareText, formatNumber, locale, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
@@ -24,7 +24,7 @@ import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { detailId, editing, newPartDraft } from '../../state/ui';
 import { adjustQuantity, blankInput, findByCode, savePart, toInput } from './actions';
-import { attrLabel, categoryLabel, errorMessage, fieldLabel, subcategoryLabel } from './labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
 
 type TextKeys = 'part_code' | 'category' | 'subcategory' | 'package' | 'manufacturer' | 'mpn' | 'location' | 'preferred_supplier' | 'resistance' |
@@ -39,13 +39,29 @@ function numText(n: number | null): string {
   return n === null ? '' : userNumberText(n, locale.value);
 }
 
+const isNumberColumn = (key: string) => customColumns.value.find((cc) => cc.col_key === key)?.col_type === 'number';
+
+/** Values that are stored as text, as the form shows them: the ones that are numbers in the notation of the language. */
+function shown(values: Record<string, unknown>, isNumber: (key: string) => boolean): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).map(([k, v]) => {
+    const n = isNumber(k) ? storedNumber(v) : null;
+    return [k, n === null ? v : userNumberText(n, locale.value)];
+  }));
+}
+
+/** Tells how a number was read when its mark could mean something else ("1.250": 1250 or 1,25). */
+function readAs(text: string): string | undefined {
+  const n = hasTwoReadings(text) ? parseUserNumber(text, locale.value) : null;
+  return n === null ? undefined : t('edit.readAs', { value: userNumberText(n, locale.value) });
+}
+
 export function toForm(c: ComponentInput): Form {
   return {
     part_code: c.part_code, category: c.category === UNCATEGORIZED ? '' : c.category, subcategory: c.subcategory, package: c.package,
     manufacturer: c.manufacturer, mpn: c.mpn, location: c.location, preferred_supplier: c.preferred_supplier, resistance: c.resistance,
     tolerance: c.tolerance, description: c.description, datasheet_url: c.datasheet_url, notes: c.notes, image_path: c.image_path,
     quantity: numText(c.quantity), voltage_max: numText(c.voltage_max), current_max: numText(c.current_max), power_rating: numText(c.power_rating),
-    unit_price: numText(c.unit_price), attributes: { ...c.attributes }, custom_fields: { ...c.custom_fields },
+    unit_price: numText(c.unit_price), attributes: shown(c.attributes, isNumberParameter), custom_fields: shown(c.custom_fields, isNumberColumn),
   };
 }
 
@@ -100,11 +116,13 @@ export function fillEmpty(f: Form, hint: Partial<PartHint & LibraryPart>): Form 
   setNum('voltage_max', hint.voltage_max);
   setNum('current_max', hint.current_max);
   setNum('power_rating', hint.power_rating);
-  if (hint.attributes) for (const [k, v] of Object.entries(hint.attributes)) if (out.attributes[k] === undefined || out.attributes[k] === '') out.attributes[k] = v;
+  if (hint.attributes) {
+    for (const [k, v] of Object.entries(shown(hint.attributes, isNumberParameter))) if (out.attributes[k] === undefined || out.attributes[k] === '') out.attributes[k] = v;
+  }
   return out;
 }
 
-/** One message per field. */
+/** One message per field; a parameter's name starts with "attr.", a column of the owner with "cc.". */
 type Errors = Record<string, string>;
 
 /** The fields that both forms show and that can be wrong; the simple form hides the others. */
@@ -121,8 +139,15 @@ const ELECTRICAL: Record<ReturnType<typeof typeOf>, Array<'resistance' | 'tolera
 };
 const UNITS: Partial<Record<TextKeys | NumKeys, string>> = { voltage_max: 'V', current_max: 'A', power_rating: 'W' };
 
-function validate(f: Form, isNew: boolean, defaultQty: number): { errors: Errors; input?: Omit<ComponentInput, 'id'> } {
+/** `before` is the form as it was opened with `source`: what nobody touched goes back as it was stored. */
+function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean, defaultQty: number): { errors: Errors; input?: Omit<ComponentInput, 'id'> } {
   const errors: Errors = {};
+  const number = (key: string, label: string, text: string): number | null => {
+    const s = text.trim();
+    const n = s ? parseUserNumber(s, locale.value) : null;
+    if (s && n === null) errors[key] = t('edit.errNumber', { field: label });
+    return n;
+  };
   if (!f.part_code.trim()) errors.part_code = t('edit.errCodeRequired');
   let quantity: number | null = f.quantity.trim() ? parseUserQuantity(f.quantity, locale.value) : isNew ? defaultQty : null;
   if (quantity === null || quantity < 0 || quantity > 999_999_999) {
@@ -132,17 +157,23 @@ function validate(f: Form, isNew: boolean, defaultQty: number): { errors: Errors
   const url = f.datasheet_url.trim();
   if (url && !/^https?:\/\//i.test(url)) errors.datasheet_url = t('edit.errUrl');
   const nums: Partial<Record<NumKeys, number | null>> = {};
-  for (const k of ['voltage_max', 'current_max', 'power_rating', 'unit_price'] as const) {
-    const s = f[k].trim();
-    const n = s ? parseUserNumber(s, locale.value) : null;
-    if (s && n === null) errors[k] = t('edit.errNumber', { field: fieldLabel(k) });
-    nums[k] = n;
-  }
+  for (const k of ['voltage_max', 'current_max', 'power_rating', 'unit_price'] as const) nums[k] = f[k] === before[k] ? source[k] : number(k, fieldLabel(k), f[k]);
+  const texts = (kind: 'attributes' | 'custom_fields', prefix: string, isNumber: (key: string) => boolean, label: (key: string) => string) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(f[kind])) {
+      if (v === '' || v === null || v === undefined) continue;
+      if (v === before[kind][k]) out[k] = source[kind][k];
+      else if (!isNumber(k)) out[k] = v;
+      else {
+        const n = number(`${prefix}.${k}`, label(k), String(v));
+        if (n !== null) out[k] = numberToStore(n);
+      }
+    }
+    return out;
+  };
+  const attributes = texts('attributes', 'attr', isNumberParameter, attrLabel);
+  const custom = texts('custom_fields', 'cc', isNumberColumn, (key) => customColumns.value.find((cc) => cc.col_key === key)?.col_label ?? key);
   if (Object.keys(errors).length) return { errors };
-  const attributes: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(f.attributes)) if (v !== '' && v !== null && v !== undefined) attributes[k] = v;
-  const custom: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(f.custom_fields)) if (v !== '' && v !== null && v !== undefined) custom[k] = v;
   return {
     errors,
     input: {
@@ -200,12 +231,11 @@ function Suggestions({ code, onUse }: { code: string; onUse: (hint: Partial<Part
 export function EditDialog({ target }: { target: Component | 'new' }) {
   const isNew = target === 'new';
   const defaultQty = settings.value?.default_quantity ?? 1;
-  const initial = useMemo<Form>(() => {
-    if (!isNew) return toForm(toInput(target));
+  const { source, initial } = useMemo<{ source: ComponentInput; initial: Form }>(() => {
+    if (!isNew) return { source: toInput(target), initial: toForm(toInput(target)) };
     const draft = newPartDraft.value;
     const base = { ...blankInput(defaultQty), ...(draft ?? {}) } as ComponentInput;
-    const f = toForm(base);
-    return { ...f, quantity: draft?.quantity ? numText(draft.quantity) : '' };
+    return { source: base, initial: { ...toForm(base), quantity: draft?.quantity ? numText(draft.quantity) : '' } };
   }, []);
   const [form, setForm] = useState<Form>(initial);
   const [errors, setErrors] = useState<Errors>({});
@@ -246,12 +276,14 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     return subcategoriesFor(form.category, inUse, locale.value);
   }, [form.category, categoryTree.value]);
   const schema = schemaFor(form.category, form.subcategory);
+  // Parameters of another category stay with the part; one that is wrong has to be in view.
+  const parameters = [...(schema?.fields ?? []), ...Object.values(ATTRIBUTE_FIELDS).filter((f) => errors[`attr.${f.key}`] && !schema?.fields.some((x) => x.key === f.key))];
   const type = typeOf(form.category);
   const showPlace = detailed || showStoragePlace.value;
 
   const submit = async (e?: Event) => {
     e?.preventDefault();
-    const { errors: errs, input } = validate(form, isNew, defaultQty);
+    const { errors: errs, input } = validate(form, initial, source, isNew, defaultQty);
     setErrors(errs);
     setExisting(null);
     if (!input) {
@@ -318,7 +350,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     const placeholder = type !== 'resistor' ? undefined : k === 'resistance' ? '10k' : k === 'tolerance' ? '1%' : k === 'power_rating' ? numText(0.25) : undefined;
     return (
       <TextField key={k} label={UNITS[k] ? `${label} (${UNITS[k]})` : label} value={form[k]} onValue={(v) => set(k, v)} mono placeholder={placeholder}
-        inputMode={k === 'resistance' || k === 'tolerance' ? undefined : 'decimal'} error={errors[k]} />
+        inputMode={k === 'resistance' || k === 'tolerance' ? undefined : 'decimal'} error={errors[k]} hint={k === 'resistance' || k === 'tolerance' ? undefined : readAs(form[k])} />
     );
   };
 
@@ -411,17 +443,18 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
             <h3 class="form-section span-2">{t('edit.electrical')}</h3>
             {electrical.map(field)}
 
-            {schema ? (
+            {parameters.length ? (
               <>
                 <h3 class="form-section span-2">{t('edit.parameters')}</h3>
-                {schema.fields.map((f) => {
+                {parameters.map((f) => {
                   const value = String(form.attributes[f.key] ?? '');
                   const label = f.unit ? `${attrLabel(f.key)} (${f.unit})` : attrLabel(f.key);
                   const onValue = (v: string) => setForm((x) => ({ ...x, attributes: { ...x.attributes, [f.key]: v } }));
                   return f.type === 'select' ? (
                     <Select key={f.key} label={label} value={value} onValue={onValue} options={(f.options ?? []).map((o) => ({ value: o, label: o || '-' }))} />
                   ) : (
-                    <TextField key={f.key} label={label} value={value} onValue={onValue} mono={f.type === 'number'} placeholder={f.placeholder} inputMode={f.type === 'number' ? 'decimal' : undefined} />
+                    <TextField key={f.key} label={label} value={value} onValue={onValue} mono={f.type === 'number'} inputMode={f.type === 'number' ? 'decimal' : undefined}
+                      placeholder={f.type === 'number' ? numText(storedNumber(f.placeholder)) : f.placeholder} error={errors[`attr.${f.key}`]} hint={f.type === 'number' ? readAs(value) : undefined} />
                   );
                 })}
               </>
@@ -437,11 +470,14 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
             {customColumns.value.length ? (
               <>
                 <h3 class="form-section span-2">{t('edit.customFields')}</h3>
-                {customColumns.value.map((cc) => (
-                  <TextField key={cc.col_key} label={cc.col_label} value={String(form.custom_fields[cc.col_key] ?? '')}
-                    onValue={(v) => setForm((x) => ({ ...x, custom_fields: { ...x.custom_fields, [cc.col_key]: v } }))}
-                    inputMode={cc.col_type === 'number' ? 'decimal' : undefined} type={cc.col_type === 'url' ? 'url' : 'text'} />
-                ))}
+                {customColumns.value.map((cc) => {
+                  const value = String(form.custom_fields[cc.col_key] ?? '');
+                  return (
+                    <TextField key={cc.col_key} label={cc.col_label} value={value} error={errors[`cc.${cc.col_key}`]} hint={cc.col_type === 'number' ? readAs(value) : undefined}
+                      onValue={(v) => setForm((x) => ({ ...x, custom_fields: { ...x.custom_fields, [cc.col_key]: v } }))}
+                      inputMode={cc.col_type === 'number' ? 'decimal' : undefined} type={cc.col_type === 'url' ? 'url' : 'text'} />
+                  );
+                })}
               </>
             ) : null}
 

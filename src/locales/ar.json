@@ -322,7 +322,8 @@
     "keepEditing": "متابعة التعديل",
     "added": "أُضيف {code}.",
     "saved": "حُفظ {code}.",
-    "show": "عرض"
+    "show": "عرض",
+    "readAs": "تُقرأ على أنها {value}."
   },
   "rename": {
     "title": "إعادة تسمية {name}",

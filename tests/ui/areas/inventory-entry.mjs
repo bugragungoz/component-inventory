@@ -1,5 +1,5 @@
 // What the owner types into the part form and the detail panel is stored as typed, or refused with a message.
-import { check, finish, part, scenario, toastText } from '../scenario.mjs';
+import { check, finish, part, rowFor, scenario, toastText } from '../scenario.mjs';
 
 const all = async (h) => Object.fromEntries((await h.call('list_components', {})).map((c) => [c.part_code, c]));
 const invalid = (h) => h.page.locator('#edit-form [aria-invalid="true"]');
@@ -53,6 +53,68 @@ await scenario('a field that the simple form hides cannot block saving without a
   await page.getByLabel('Kategori', { exact: true }).selectOption({ label: 'Dirençler' });
   await save.click();
   check('so does a value that the new category has no field for', await refusal(h) && (await focused(h)).startsWith('Maks. gerilim'), await focused(h));
+});
+
+await scenario('parameters and own number columns take numbers in the notation of the language', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_custom_column', { column: { id: null, col_label: 'Yükseklik', col_type: 'number', is_visible: true, order_index: 0 } });
+  const key = (await h.call('list_custom_columns', {}))[0].col_key;
+  await h.call('save_component', { component: part('IRFZ44N', { category: 'Transistors', subcategory: 'MOSFET N-Channel', attributes: { rds_on: '17.5', qg: '63 nC' }, custom_fields: { [key]: '4.5' } }) });
+  await h.open();
+  const save = page.getByRole('button', { name: 'Değişiklikleri kaydet' });
+  const edit = async () => { await rowFor(h, 'IRFZ44N').click(); await page.getByRole('button', { name: 'Düzenle', exact: true }).click(); };
+  const panel = page.locator('.detail-panel');
+  await rowFor(h, 'IRFZ44N').click();
+  check('the panel shows them in Turkish notation', /17,5/.test(await panel.innerText()) && /4,5/.test(await panel.innerText()));
+  await edit();
+  check('and so does the form', (await page.getByLabel('R_DS(on)').inputValue()) === '17,5' && (await page.getByLabel('Yükseklik').inputValue()) === '4,5',
+    `${await page.getByLabel('R_DS(on)').inputValue()} ${await page.getByLabel('Yükseklik').inputValue()}`);
+  await page.getByLabel('V_GS(th)').fill('abc');
+  await save.click();
+  check('a word is refused at its field', await refusal(h) && (await focused(h)).startsWith('V_GS(th)'), await focused(h));
+  await page.getByLabel('V_GS(th)').fill('2,5', { timeout: 3000 }).catch(() => {});
+  await page.getByLabel('Yükseklik').fill('çok', { timeout: 3000 }).catch(() => {});
+  await save.click({ timeout: 3000 }).catch(() => {});
+  check('also in a column of the owner', await refusal(h) && (await focused(h)) === 'Yükseklik', await focused(h));
+  await page.getByLabel('Yükseklik').fill('12,75', { timeout: 3000 }).catch(() => {});
+  await save.click({ timeout: 3000 }).catch(() => {});
+  await formClosed(h);
+  const c = (await all(h)).IRFZ44N;
+  check('typed numbers are stored in one notation', c.attributes.vgs_th === '2.5' && c.custom_fields[key] === '12.75', JSON.stringify([c.attributes, c.custom_fields]));
+  check('what nobody touched stays as it was, also when it is no number', c.attributes.rds_on === '17.5' && c.attributes.qg === '63 nC', JSON.stringify(c.attributes));
+});
+
+await scenario('a mark that can mean two things is never read as something else without a word', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('RC0402-10K', { quantity: 3 }) });
+  await h.open();
+  const panel = page.locator('.detail-panel');
+  await rowFor(h, 'RC0402-10K').click();
+  for (const [typed, expected] of [['1,000', 3], ['10,000', 3], ['1.250', 1250]]) {
+    await panel.getByLabel('Yeni adet').fill(typed);
+    await panel.getByRole('button', { name: 'Ayarla', exact: true }).click();
+    await page.waitForTimeout(250);
+    const n = (await all(h))['RC0402-10K'].quantity;
+    const refused = (await panel.getByLabel('Yeni adet').getAttribute('aria-invalid')) === 'true';
+    check(`"${typed}" pieces in the panel: ${expected === 3 ? 'refused at the field' : expected}`, n === expected && refused === (expected === 3), String(n));
+  }
+  await page.keyboard.press('Control+n');
+  await page.getByRole('button', { name: 'Ayrıntılı', exact: true }).click();
+  await page.fill('#edit-part-code', 'RC0603-1K');
+  const pieces = page.locator('#edit-form').getByLabel('Adet', { exact: true });
+  await pieces.fill('1,000');
+  await page.getByRole('button', { name: 'Parçayı ekle', exact: true }).click();
+  check('"1,000" pieces in the form are refused', await refusal(h) && !(await all(h))['RC0603-1K']);
+  await pieces.fill('1.000');
+  const volts = page.getByLabel('Maks. gerilim (V)');
+  await volts.fill('1.250');
+  check('a voltage of 1.250 is said to be 1250', await page.getByText('1250 olarak okunur.').isVisible());
+  await volts.fill('1,250');
+  check('and 1,250 to be 1,25', await page.getByText('1,25 olarak okunur.').isVisible());
+  await page.getByRole('button', { name: 'Parçayı ekle', exact: true }).click();
+  await formClosed(h);
+  const c = (await all(h))['RC0603-1K'];
+  check('and that is what is stored', c?.quantity === 1000 && c?.voltage_max === 1.25, JSON.stringify([c?.quantity, c?.voltage_max]));
 });
 
 finish('inventory-entry');

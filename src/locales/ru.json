@@ -284,7 +284,8 @@
     "keepEditing": "Продолжить",
     "added": "{code} добавлена.",
     "saved": "{code} сохранена.",
-    "show": "Показать"
+    "show": "Показать",
+    "readAs": "Читается как {value}."
   },
   "rename": {
     "title": "Переименовать {name}",
