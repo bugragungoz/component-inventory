@@ -331,9 +331,8 @@ describe("the app's own exports", () => {
   });
 
   it('and other lists give the stored category for the name of any language', async () => {
-    const d = await csv('Parça kodu;Adet;Kategori;Alt kategori\nR1;5;Dirençler;SMD\nU1;2;Entegreler;\nX1;1;Kutular;\n');
-    expect(d.rows.map((r) => r.category)).toEqual(['Resistors', 'ICs', 'Kutular']);
-    expect(d.rows[0]!.subcategory).toBe('SMD');
+    const d = await csv('Parça kodu;Adet;Kategori\nVida M3;5;Mekanik\nU1;2;Микросхемы\nR1;3;Widerstände\nX1;1;Kutular\n');
+    expect(d.rows.map((r) => r.category)).toEqual(['Mechanical', 'ICs', 'Resistors', 'Kutular']);
   });
 });
 
