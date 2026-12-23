@@ -44,13 +44,15 @@ export function longestValues<T>(rows: readonly T[], get: (r: T) => string, n = 
 export interface Fitted {
   /** One CSS grid track per column, in order. */
   tracks: string[];
+  /** The least width of each column in pixels. */
+  needs: number[];
   /** The sum of the column minimums in pixels. */
   min: number;
 }
 
 export function fitColumns(cols: readonly ColumnDef[], rows: readonly Component[], measure: Measure): Fitted {
   const tracks: string[] = [];
-  let min = 0;
+  const needs: number[] = [];
   for (const col of cols) {
     const flex = /^minmax\((\d+)px,\s*([\d.]+fr)\)$/.exec(col.width);
     const fixed = /^(\d+)px$/.exec(col.width);
@@ -64,7 +66,22 @@ export function fitColumns(cols: readonly ColumnDef[], rows: readonly Component[
     }
     const need = Math.max(base, head, Math.min(content, CAP));
     tracks.push(flex ? `minmax(${need}px, ${flex[2]})` : `${need}px`);
-    min += need;
+    needs.push(need);
   }
-  return { tracks, min };
+  return { tracks, needs, min: sum(needs) };
+}
+
+const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
+
+/**
+ * When the columns do not fit into `room` pixels, the part code gives way: it stays in view while the
+ * table scrolls sideways, and one long name must not cover the rest. A cut code keeps its tooltip.
+ */
+export function squeeze(fitted: Fitted, at: number, room: number): Fitted {
+  const need = fitted.needs[at];
+  if (need === undefined || fitted.min <= room) return fitted;
+  const width = Math.min(need, Math.max(need - (fitted.min - room), Math.floor(room * 0.36), 170));
+  const replaced = <T,>(list: T[], v: T) => list.map((x, i) => (i === at ? v : x));
+  const needs = replaced(fitted.needs, width);
+  return { tracks: replaced(fitted.tracks, fitted.tracks[at]!.replace(/\d+px/, `${width}px`)), needs, min: sum(needs) };
 }

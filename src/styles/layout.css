@@ -133,16 +133,26 @@
 .tr {
   position: absolute; top: 0; inset-inline: 0; height: var(--row-h);
   border-bottom: 1px solid var(--line); cursor: default; outline: none;
+  --row-bg: var(--bg); background: var(--row-bg);
 }
-.tr:hover { background: var(--surface); }
-.tr:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
-.tr.is-selected { background: var(--accent-quiet); }
-.tr.is-open { background: var(--surface-2); }
+.tr:hover { --row-bg: var(--surface); }
+/* The accent is see-through; the pinned cells must not be. */
+.tr.is-selected { --row-bg: linear-gradient(var(--accent-quiet), var(--accent-quiet)) var(--bg); }
+.tr.is-open { --row-bg: var(--surface-2); }
+.tr:focus-visible::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
 .td { display: flex; align-items: center; min-width: 0; height: 100%; padding: 0 10px; font-size: 13px; overflow: hidden; white-space: nowrap; }
 .td.is-end { justify-content: flex-end; }
 .td.mono { font-family: var(--font-mono); font-size: 12.5px; }
-.td-actions { justify-content: flex-end; gap: 0; padding-inline-end: 6px; opacity: 0; }
-.tr:hover .td-actions, .tr:focus-within .td-actions, .tr.is-open .td-actions { opacity: 1; }
+.td-actions { justify-content: flex-end; gap: 0; padding-inline-end: 6px; }
+.td-actions > * { opacity: 0; }
+.tr:hover .td-actions > *, .tr:focus-within .td-actions > *, .tr.is-open .td-actions > * { opacity: 1; }
+/* The check box, the part code, the count and the buttons stay in view when the columns are wider
+   than the table; the others pass under them. (added) */
+.th-check, .td-check, .pin-code, .pin-quantity, .th-actions, .td-actions { position: sticky; z-index: 1; background: var(--row-bg, var(--bg)); }
+.th-check, .td-check { inset-inline-start: 0; }
+.pin-code { inset-inline-start: 40px; }
+.pin-quantity { inset-inline: calc(40px + var(--code-w)) 76px; }
+.th-actions, .td-actions { inset-inline-end: 0; }
 /* Text is never cut with "..." where a line can grow: it wraps. Only the virtual table, whose rows
    have one fixed height, keeps a single line, and its columns are fitted to their longest value
    (features/inventory/fit.ts) so that rarely happens; the cell's tooltip shows the rest. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Component } from '../../api/types';
 import type { ColumnDef } from './columns';
-import { fitColumns, longestValues } from './fit';
+import { fitColumns, longestValues, squeeze } from './fit';
 
 // 7 px per character in every font: enough to check the arithmetic.
 const measure = (text: string) => text.length * 7;
@@ -37,6 +37,23 @@ describe('fitColumns', () => {
     const d = col({ key: 'description', label: () => 'Description', width: 'minmax(220px, 2.4fr)', text: (r) => r.description });
     const { tracks } = fitColumns([c, d], [part(long, long)], measure);
     expect(tracks).toEqual(['minmax(360px, 1fr)', 'minmax(220px, 2.4fr)']);
+  });
+});
+
+describe('squeeze', () => {
+  const fitted = { tracks: ['minmax(360px, 1.1fr)', '200px'], needs: [360, 200], min: 560 };
+
+  it('leaves everything whole while there is room', () => {
+    expect(squeeze(fitted, 0, 560)).toEqual(fitted);
+  });
+  it('takes only as much from the column as is missing', () => {
+    expect(squeeze(fitted, 0, 540)).toEqual({ tracks: ['minmax(340px, 1.1fr)', '200px'], needs: [340, 200], min: 540 });
+  });
+  it('and never makes it narrower than a usable part of the table', () => {
+    expect(squeeze(fitted, 0, 500).needs).toEqual([300, 200]);
+    expect(squeeze({ ...fitted, needs: [360, 900], min: 1260 }, 0, 700).needs[0]).toBe(252);
+    expect(squeeze({ ...fitted, needs: [360, 900], min: 1260 }, 0, 300).needs[0]).toBe(170);
+    expect(squeeze({ ...fitted, needs: [120, 900], min: 1020 }, 0, 300).needs[0]).toBe(120);
   });
 });
 

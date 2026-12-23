@@ -32,7 +32,10 @@ export interface ColumnDef {
 }
 
 const num = (v: number | null | undefined, unit: string) => (v === null || v === undefined ? null : `${formatValue(v)} ${unit}`);
-const text = (v: string) => v || null;
+/** A text that keeps to its cell: when it is cut, the tooltip has all of it. */
+const text = (v: string | null, tone = '') => (v ? <span class={`truncate${tone}`} title={v}>{v}</span> : null);
+/** A column that shows a text and nothing else. */
+const plain = (shown: (c: Component) => string | null) => ({ text: (c: Component) => shown(c) ?? '', render: (c: Component) => text(shown(c)) });
 
 function quantityCell(c: Component) {
   const u = usage.value.get(c.id);
@@ -59,37 +62,33 @@ export const BASE_COLUMNS: ColumnDef[] = [
     ),
   },
   { key: 'category', label: () => fieldLabel('category'), width: 'minmax(140px, 0.8fr)', sortable: true, defaultVisible: true, text: (c) => categoryLabel(categoryOf(c)), extra: 26, render: (c) => <Badge title={categoryLabel(categoryOf(c))}>{categoryLabel(categoryOf(c))}</Badge> },
-  { key: 'subcategory', label: () => fieldLabel('subcategory'), width: 'minmax(150px, 1fr)', sortable: true, defaultVisible: true, text: (c) => (c.subcategory ? subcategoryLabel(c.subcategory) : ''), render: (c) => (c.subcategory ? <span class="truncate muted" title={subcategoryLabel(c.subcategory)}>{subcategoryLabel(c.subcategory)}</span> : null) },
+  { key: 'subcategory', label: () => fieldLabel('subcategory'), width: 'minmax(150px, 1fr)', sortable: true, defaultVisible: true, text: (c) => (c.subcategory ? subcategoryLabel(c.subcategory) : ''), render: (c) => text(c.subcategory && subcategoryLabel(c.subcategory), ' muted') },
   { key: 'quantity', label: () => fieldLabel('quantity'), width: '112px', align: 'end', sortable: true, defaultVisible: true, fixed: true, render: quantityCell },
-  { key: 'description', label: () => fieldLabel('description'), width: 'minmax(220px, 2.4fr)', sortable: true, defaultVisible: true, text: (c) => c.description, render: (c) => <span class="truncate muted" title={c.description}>{c.description}</span> },
-  { key: 'package', label: () => fieldLabel('package'), width: '110px', sortable: true, mono: true, defaultVisible: true, text: (c) => c.package, render: (c) => text(c.package) },
-  { key: 'location', label: () => fieldLabel('location'), width: 'minmax(130px, 0.7fr)', sortable: true, defaultVisible: true, text: (c) => c.location, render: (c) => (c.location ? <span class="truncate" title={c.location}>{c.location}</span> : null) },
-  { key: 'manufacturer', label: () => fieldLabel('manufacturer'), width: 'minmax(110px, 0.7fr)', sortable: true, defaultVisible: false, text: (c) => c.manufacturer, render: (c) => (c.manufacturer ? <span class="truncate">{c.manufacturer}</span> : null) },
-  { key: 'mpn', label: () => fieldLabel('mpn'), width: 'minmax(120px, 0.8fr)', sortable: true, mono: true, defaultVisible: false, text: (c) => c.mpn, render: (c) => (c.mpn ? <span class="truncate">{c.mpn}</span> : null) },
-  { key: 'preferred_supplier', label: () => fieldLabel('preferred_supplier'), width: '120px', sortable: true, defaultVisible: false, text: (c) => c.preferred_supplier, render: (c) => text(c.preferred_supplier) },
-  { key: 'resistance', label: () => fieldLabel('resistance'), width: '96px', sortable: true, mono: true, defaultVisible: false, text: (c) => c.resistance, render: (c) => text(c.resistance) },
-  { key: 'tolerance', label: () => fieldLabel('tolerance'), width: '88px', sortable: true, mono: true, defaultVisible: false, text: (c) => c.tolerance, render: (c) => text(c.tolerance) },
-  { key: 'voltage_max', label: () => fieldLabel('voltage_max'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => num(c.voltage_max, 'V') },
-  { key: 'current_max', label: () => fieldLabel('current_max'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => num(c.current_max, 'A') },
-  { key: 'power_rating', label: () => fieldLabel('power_rating'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => num(c.power_rating, 'W') },
-  { key: 'unit_price', label: () => fieldLabel('unit_price'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => (c.unit_price === null ? null : formatValue(c.unit_price)) },
-  { key: 'updated_at', label: () => fieldLabel('updated_at'), width: '150px', sortable: true, defaultVisible: false, render: (c) => <span class="muted">{formatDateTime(parseDbDate(c.updated_at))}</span> },
+  { key: 'description', label: () => fieldLabel('description'), width: 'minmax(220px, 2.4fr)', sortable: true, defaultVisible: true, text: (c) => c.description, render: (c) => text(c.description, ' muted') },
+  { key: 'package', label: () => fieldLabel('package'), width: '110px', sortable: true, mono: true, defaultVisible: true, ...plain((c) => c.package) },
+  { key: 'location', label: () => fieldLabel('location'), width: 'minmax(130px, 0.7fr)', sortable: true, defaultVisible: true, ...plain((c) => c.location) },
+  { key: 'manufacturer', label: () => fieldLabel('manufacturer'), width: 'minmax(110px, 0.7fr)', sortable: true, defaultVisible: false, ...plain((c) => c.manufacturer) },
+  { key: 'mpn', label: () => fieldLabel('mpn'), width: 'minmax(120px, 0.8fr)', sortable: true, mono: true, defaultVisible: false, ...plain((c) => c.mpn) },
+  { key: 'preferred_supplier', label: () => fieldLabel('preferred_supplier'), width: '120px', sortable: true, defaultVisible: false, ...plain((c) => c.preferred_supplier) },
+  { key: 'resistance', label: () => fieldLabel('resistance'), width: '96px', sortable: true, mono: true, defaultVisible: false, ...plain((c) => c.resistance) },
+  { key: 'tolerance', label: () => fieldLabel('tolerance'), width: '88px', sortable: true, mono: true, defaultVisible: false, ...plain((c) => c.tolerance) },
+  { key: 'voltage_max', label: () => fieldLabel('voltage_max'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, ...plain((c) => num(c.voltage_max, 'V')) },
+  { key: 'current_max', label: () => fieldLabel('current_max'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, ...plain((c) => num(c.current_max, 'A')) },
+  { key: 'power_rating', label: () => fieldLabel('power_rating'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, ...plain((c) => num(c.power_rating, 'W')) },
+  { key: 'unit_price', label: () => fieldLabel('unit_price'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, ...plain((c) => (c.unit_price === null ? null : formatValue(c.unit_price))) },
+  { key: 'updated_at', label: () => fieldLabel('updated_at'), width: '150px', sortable: true, defaultVisible: false, render: (c) => text(formatDateTime(parseDbDate(c.updated_at)), ' muted') },
 ];
 
 export function customColumnDefs(custom: CustomColumn[]): ColumnDef[] {
-  return custom.map((cc) => {
-    const shown = (c: Component) => valueText(c.custom_fields[cc.col_key], cc.col_type === 'number');
-    return {
-      key: cc.col_key,
-      label: () => cc.col_label,
-      width: cc.col_type === 'number' ? '100px' : 'minmax(110px, 0.8fr)',
-      align: cc.col_type === 'number' ? 'end' : undefined,
-      sortable: true,
-      defaultVisible: cc.is_visible,
-      text: shown,
-      render: (c: Component) => (shown(c) ? <span class="truncate">{shown(c)}</span> : null),
-    };
-  });
+  return custom.map((cc) => ({
+    key: cc.col_key,
+    label: () => cc.col_label,
+    width: cc.col_type === 'number' ? '100px' : 'minmax(110px, 0.8fr)',
+    align: cc.col_type === 'number' ? 'end' : undefined,
+    sortable: true,
+    defaultVisible: cc.is_visible,
+    ...plain((c) => valueText(c.custom_fields[cc.col_key], cc.col_type === 'number')),
+  }));
 }
 
 /** Parameter columns for the category (and subcategory) being filtered. */
@@ -106,6 +105,6 @@ export function attributeColumnDefs(category: string | null, subcategory: string
     sortable: true,
     mono: f.type === 'number',
     defaultVisible: true,
-    render: (c: Component) => valueText(c.attributes[f.key], f.type === 'number') || null,
+    ...plain((c) => valueText(c.attributes[f.key], f.type === 'number')),
   }));
 }

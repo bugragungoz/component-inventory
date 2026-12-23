@@ -153,4 +153,39 @@ await scenario('Tab reaches the rows in view after scrolling with the mouse', { 
   check('the arrow down in the search box leads to a row in view', (await page.evaluate(() => Number(document.activeElement.dataset.row))) * 36 >= top && (await place(h)) === top, await focus(h));
 });
 
+const LONG = 'LM2596 Ayarlanabilir Voltaj Regülatör Kartı (1.25-30V) Ekranlı ve Soğutuculu Model';
+for (const [size, width, height, panel] of [['960 x 600', 960, 600, false], ['1440 x 900 with the detail panel', 1440, 900, true], ['200 percent zoom', 720, 450, false]]) {
+  await scenario(`a long part name at ${size}`, { locale: 'tr-TR', viewport: { width, height } }, async (h) => {
+    const { page } = h;
+    await h.call('save_component', { component: part(LONG, { category: 'Modules & Dev Boards', subcategory: 'Power Modules', quantity: 1250, package: 'Kart 43x21 mm', location: 'Çekmece 4', description: 'Ayarlanabilir düşürücü regülatör kartı, ekranlı' }) });
+    await many(h, 40);
+    await h.call('update_settings', { patch: { table_columns: ['part_code', 'category', 'subcategory', 'quantity', 'description', 'package', 'location', 'manufacturer', 'mpn'].map((key) => ({ key, visible: true })) } });
+    await h.open();
+    const row = page.locator('.tr', { hasText: 'LM2596' });
+    if (panel) await row.locator('.code-cell').click();
+    await row.hover();
+    await page.waitForTimeout(250);
+    const seen = () => row.evaluate((el) => {
+      const table = el.closest('.table').getBoundingClientRect();
+      const whole = (sel) => {
+        const node = el.querySelector(sel);
+        const r = node.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return r.left >= table.left && r.right <= table.right && node.contains(top) | top?.contains(node);
+      };
+      const cut = [...el.querySelectorAll('.td')].filter((td) => td.scrollWidth > td.clientWidth + 1).map((td) => td.textContent.trim());
+      const silent = [...el.querySelectorAll('.truncate, .bg-badge')].filter((x) => x.scrollWidth > x.clientWidth && !x.title).map((x) => x.textContent.trim());
+      return { code: whole('.code-cell .truncate'), count: whole('.qty'), buttons: whole('.td-actions button:last-child'), check: whole('.checkbox'), cut, silent };
+    });
+    const at = await seen();
+    check('the check box, the code, the count and the buttons are in view', at.code && at.count && at.buttons && at.check, JSON.stringify(at));
+    await page.locator('.table').evaluate((el) => { el.scrollLeft = 5000; });
+    await page.waitForTimeout(150);
+    const end = await seen();
+    check('and stay there while the table scrolls sideways', end.code && end.count && end.buttons && end.check, JSON.stringify(end));
+    check('what is cut ends with a sign and has a tooltip', !at.cut.length && !at.silent.length, [...at.cut, ...at.silent].join(' | '));
+    if (process.env.CINV_SHOTS) await page.screenshot({ path: `${process.env.CINV_SHOTS}/table-${width}.png` });
+  });
+}
+
 finish('inventory-table');

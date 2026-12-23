@@ -20,9 +20,14 @@ import { saveSettings, settings } from '../../state/settings';
 import { detailId, editing } from '../../state/ui';
 import { attributeColumnDefs, BASE_COLUMNS, customColumnDefs, type ColumnDef } from './columns';
 import { askDelete } from './actions';
-import { fitColumns, type Font, type Measure } from './fit';
+import { fitColumns, squeeze, type Font, type Measure } from './fit';
 
 export const ROW_HEIGHT = 36;
+/** The check box before the columns and the buttons behind them. */
+const CHECK_WIDTH = 40;
+const ACTIONS_WIDTH = 76;
+/** Columns that stay in view while the table scrolls sideways. */
+const PINNED: Record<string, string> = { part_code: 'pin-code', quantity: 'pin-quantity' };
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 /** Text width in the table's own fonts (the CSS variables, so a font change is followed). */
@@ -89,7 +94,7 @@ function SortButton({ col }: { col: ColumnDef }) {
         if (!col.key.startsWith('attr:')) void saveSettings({ table_sort: { column: col.key, direction: next } }).catch(() => {});
       }}
     >
-      <span class="truncate">{col.label()}</span>
+      <span class="truncate" title={col.label()}>{col.label()}</span>
       <Icon name={dir === 'desc' ? 'arrowDown' : 'arrowUp'} size={13} class={active ? 'sort-icon is-active' : 'sort-icon'} />
     </button>
   );
@@ -99,7 +104,7 @@ export function Table() {
   const rows = filtered.value;
   const cols = useVisibleColumns();
   const scroller = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ top: 0, height: 600 });
+  const [view, setView] = useState({ top: 0, height: 600, width: Infinity });
   const [active, setActive] = useState(0);
   useFocusBack(scroller);
   const fontsReady = useFontsReady();
@@ -108,14 +113,16 @@ export function Table() {
   // Every row is its own grid, so the widths must not depend on a row's content: they come from
   // the whole inventory (not the filtered rows, so they do not jump while typing a search).
   const fitted = useMemo(() => fitColumns(cols, all, measureText), [cols.map((c) => c.key).join('|'), all, lang, fontsReady]);
-  const template = `40px ${fitted.tracks.join(' ')} 76px`;
-  const minWidth = 40 + 76 + fitted.min;
+  const codeAt = cols.findIndex((c) => c.key === 'part_code');
+  const fit = squeeze(fitted, codeAt, view.width - CHECK_WIDTH - ACTIONS_WIDTH);
+  const template = `${CHECK_WIDTH}px ${fit.tracks.join(' ')} ${ACTIONS_WIDTH}px`;
+  const minWidth = CHECK_WIDTH + ACTIONS_WIDTH + fit.min;
 
   useLayoutEffect(() => {
     const el = scroller.current!;
-    const ro = new ResizeObserver(() => setView((v) => ({ ...v, height: el.clientHeight })));
+    const ro = new ResizeObserver(() => setView((v) => ({ ...v, height: el.clientHeight, width: el.clientWidth })));
     ro.observe(el);
-    setView({ top: el.scrollTop, height: el.clientHeight });
+    setView({ top: el.scrollTop, height: el.clientHeight, width: el.clientWidth });
     return () => ro.disconnect();
   }, []);
 
@@ -193,7 +200,7 @@ export function Table() {
         const top = (e.currentTarget as HTMLDivElement).scrollTop;
         setView((v) => (v.top === top ? v : { ...v, top }));
       }}
-      style={{ '--cols': template, '--min-w': `${minWidth}px` }}
+      style={{ '--cols': template, '--min-w': `${minWidth}px`, '--code-w': `${fit.needs[codeAt] ?? 0}px` }}
     >
       <div class="thead" role="row" aria-rowindex={1}>
         <div class="th th-check" role="columnheader">
@@ -202,16 +209,20 @@ export function Table() {
             hideLabel
             checked={allSelected}
             indeterminate={someSelected}
-            onChange={(on) => { selection.value = on ? new Set([...sel, ...rows.map((r) => r.id)]) : new Set([...sel].filter((id) => !rows.some((r) => r.id === id))); }}
+            onChange={(on) => {
+              const next = new Set(sel);
+              for (const r of rows) if (on) next.add(r.id); else next.delete(r.id);
+              selection.value = next;
+            }}
           />
         </div>
         {cols.map((c) => (
-          <div class={['th', c.align === 'end' && 'is-end'].filter(Boolean).join(' ')} role="columnheader" key={c.key}
+          <div class={['th', c.align === 'end' && 'is-end', PINNED[c.key]].filter(Boolean).join(' ')} role="columnheader" key={c.key}
             aria-sort={sort.value.column === c.key ? (sort.value.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
             <SortButton col={c} />
           </div>
         ))}
-        <div class="th" role="columnheader">
+        <div class="th th-actions" role="columnheader">
           <span class="sr-only">{t('table.actions')}</span>
         </div>
       </div>
@@ -242,7 +253,7 @@ export function Table() {
                 <Checkbox label={t('table.selectRow', { code: c.part_code })} hideLabel checked={selected} onChange={(on) => toggle(c.id, on)} tabIndex={i === stop ? 0 : -1} />
               </div>
               {cols.map((col) => (
-                <div class={['td', col.align === 'end' && 'is-end', col.mono && 'mono'].filter(Boolean).join(' ')} role="gridcell" key={col.key}>
+                <div class={['td', col.align === 'end' && 'is-end', col.mono && 'mono', PINNED[col.key]].filter(Boolean).join(' ')} role="gridcell" key={col.key}>
                   {col.render(c)}
                 </div>
               ))}
