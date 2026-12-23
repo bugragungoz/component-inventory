@@ -84,7 +84,10 @@
     "editPart": "Edit {code}",
     "deletePart": "Delete {code}",
     "lowStockTitle": "Low on stock",
-    "usageTitle": "Used in {count} projects, {required} pieces needed",
+    "usageTitle": {
+      "one": "Used in {count} project, {pieces} needed",
+      "other": "Used in {count} projects, {pieces} needed"
+    },
     "usage": {
       "one": "{count} project",
       "other": "{count} projects"
@@ -222,7 +225,7 @@
     "newCategoryName": "Name of the new category",
     "rulesKnow": "Known part number",
     "fillEmpty": "Fill empty fields",
-    "filledFrom": "Empty fields filled from {source}.",
+    "filledFrom": "Empty fields filled. Source: {source}.",
     "autoDescription": "Write description",
     "guessCategory": "Guess category from description",
     "noCategoryGuess": "The description does not say which category this is.",
@@ -298,13 +301,17 @@
     "saved": "Labels saved to {path}",
     "previewAlt": "Label preview for {code}",
     "summary": {
-      "one": "{count} label, {pages} page(s)",
-      "other": "{count} labels, {pages} page(s)"
+      "one": "{count} label, {pages}",
+      "other": "{count} labels, {pages}"
     },
     "sheets": {
       "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
       "a4-3x8": "A4, 3 x 8 (63.5 x 33.9 mm)",
       "roll-50x25": "Label printer roll, 50 x 25 mm"
+    },
+    "pages": {
+      "one": "{count} page",
+      "other": "{count} pages"
     }
   },
   "export": {
@@ -402,7 +409,10 @@
       "other": "The project and its {count} lines will be removed. Your parts stay. You can undo this right after."
     },
     "deleted": "{name} deleted.",
-    "summary": "{lines} lines, {pieces} pieces needed.",
+    "summary": {
+      "one": "{count} line, {pieces} needed.",
+      "other": "{count} lines, {pieces} needed."
+    },
     "missingTotal": {
       "one": "{count} piece missing",
       "other": "{count} pieces missing"
@@ -539,7 +549,7 @@
     "restored": "Backup restored.",
     "restoreUndone": "Restore undone.",
     "diffTitle": "Changes since {time}",
-    "diffBody": "Then is the backup, now is your inventory.",
+    "diffBody": "“Then” is the value in the backup, “Now” the value in your inventory.",
     "diffTabs": "Kinds of change",
     "changed": "Changed",
     "added": "Added since",
@@ -621,7 +631,7 @@
         "one": "Columns ({count})",
         "other": "Columns ({count})"
       },
-      "body": "Which field each column of the file fills. Columns set to Ignore are not read.",
+      "body": "Which field each column of the file fills. Columns set to “Ignore” are not read.",
       "fieldFor": "Field for column {column}",
       "ignore": "Ignore"
     },
@@ -685,7 +695,7 @@
       "readFrom": "Count read from the column {column}.",
       "packRule": "The name ends in “- {size} Adet”: the shop sells this as a pack of {size}.",
       "packExtension": "The extension found a pack of {size}.",
-      "packEdited": "You set {size} pieces per unit.",
+      "packEdited": "You set the pieces per unit to {size}.",
       "perPiece": "One piece per unit."
     },
     "issue": {
@@ -730,7 +740,10 @@
     },
     "replaceConfirm": "Replace",
     "doneTitle": "Imported",
-    "doneBody": "{created} new parts, {updated} updated, {pieces} pieces in all.",
+    "doneBody": {
+      "one": "{count} new part, {updated} updated, {pieces} in all.",
+      "other": "{count} new parts, {updated} updated, {pieces} in all."
+    },
     "doneUndoneTitle": "Import undone",
     "doneUndoneBody": "Your inventory is back to how it was before.",
     "showInventory": "Show inventory",
@@ -756,7 +769,7 @@
       "source": "Source",
       "mode": "How",
       "result": "Result",
-      "counts": "{created} new, {updated} updated, {pieces} pieces",
+      "counts": "{created} new, {updated} updated, {pieces}",
       "undone": "Undone"
     },
     "linkQueued": "Another list from the extension is waiting. It opens when you finish this review."
@@ -891,7 +904,7 @@
     "color": "Color",
     "core": "CPU core",
     "diode_type": "Diode type",
-    "dropout": "Dropout",
+    "dropout": "Dropout voltage",
     "freq_max": "Max frequency",
     "freq_range": "Frequency range",
     "freq_tol": "Tolerance",
@@ -1180,7 +1193,7 @@
       "one": "Put {count} part in a storage place",
       "other": "Put {count} parts in a storage place"
     },
-    "moveHint": "Pick a place or type a new name (a box, a drawer, a shelf). Leave it empty to take the parts out of any place.",
+    "moveHint": "Pick a place or type a new name (a box, a drawer, a shelf). Leave it empty to remove the storage place from the parts.",
     "move": "Move",
     "renameTitle": "Rename {name}",
     "joinNote": "{name} already exists; the parts will join it.",

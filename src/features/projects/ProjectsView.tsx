@@ -313,7 +313,7 @@ function ProjectDetail({ project }: { project: Project }) {
         <Button variant="danger" size="sm" icon="trash" onClick={() => void remove()}>{t('projects.delete')}</Button>
       </header>
       <p class="project-summary muted num">
-        {t('projects.summary', { lines: bom?.length ?? 0, pieces: required })}{' '}
+        {t('projects.summary', { count: bom?.length ?? 0, pieces: t('status.pieces', { count: required }) })}{' '}
         {shortage > 0 ? <Badge tone="warn">{t('projects.missingTotal', { count: shortage })}</Badge> : bom?.length ? <Badge tone="ok">{t('projects.allInStock')}</Badge> : null}
       </p>
       <Tabs value={tab} onChange={setTab} label={t('projects.tabs')}

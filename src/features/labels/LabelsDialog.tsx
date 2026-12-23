@@ -64,7 +64,7 @@ export function LabelsDialog({ parts }: { parts: Component[] }) {
       size="wide"
       actions={
         <>
-          <span class="muted num">{t('labels.summary', { count: total, pages: pageCount(opt.sheet, total, opt.skip) })}</span>
+          <span class="muted num">{t('labels.summary', { count: total, pages: t('labels.pages', { count: pageCount(opt.sheet, total, opt.skip) }) })}</span>
           <span class="grow" />
           <Button onClick={close} disabled={busy}>{t('common.cancel')}</Button>
           <Button variant="primary" icon="download" onClick={() => void save()} disabled={busy || !parts.length}>{t('labels.save')}</Button>

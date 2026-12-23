@@ -84,7 +84,10 @@
     "editPart": "{code} bearbeiten",
     "deletePart": "{code} löschen",
     "lowStockTitle": "Wenig Bestand",
-    "usageTitle": "In {count} Projekten verwendet, {required} Stück benötigt",
+    "usageTitle": {
+      "one": "In {count} Projekt verwendet, {pieces} benötigt",
+      "other": "In {count} Projekten verwendet, {pieces} benötigt"
+    },
     "usage": {
       "one": "{count} Projekt",
       "other": "{count} Projekte"
@@ -222,7 +225,7 @@
     "newCategoryName": "Name der neuen Kategorie",
     "rulesKnow": "Bekannte Teilenummer",
     "fillEmpty": "Leere Felder füllen",
-    "filledFrom": "Leere Felder aus {source} gefüllt.",
+    "filledFrom": "Leere Felder gefüllt. Quelle: {source}.",
     "autoDescription": "Beschreibung erzeugen",
     "guessCategory": "Kategorie aus der Beschreibung ableiten",
     "noCategoryGuess": "Aus der Beschreibung geht keine Kategorie hervor.",
@@ -298,13 +301,17 @@
     "saved": "Etiketten gespeichert unter {path}",
     "previewAlt": "Etikettenvorschau für {code}",
     "summary": {
-      "one": "{count} Etikett, {pages} Seite(n)",
-      "other": "{count} Etiketten, {pages} Seite(n)"
+      "one": "{count} Etikett, {pages}",
+      "other": "{count} Etiketten, {pages}"
     },
     "sheets": {
       "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etikettendrucker-Rolle, 50 x 25 mm"
+    },
+    "pages": {
+      "one": "{count} Seite",
+      "other": "{count} Seiten"
     }
   },
   "export": {
@@ -371,7 +378,7 @@
       "other": "{count} Zeilen"
     },
     "short": {
-      "one": "{count} fehlen",
+      "one": "{count} fehlt",
       "other": "{count} fehlen"
     },
     "ready": "Auf Lager",
@@ -386,7 +393,7 @@
     "stock": "Auf Lager",
     "status": "Status",
     "missing": {
-      "one": "{count} fehlen",
+      "one": "{count} fehlt",
       "other": "{count} fehlen"
     },
     "enough": "Genug",
@@ -402,9 +409,12 @@
       "other": "Das Projekt und seine {count} Zeilen werden entfernt. Ihre Teile bleiben. Sie können das direkt danach rückgängig machen."
     },
     "deleted": "{name} gelöscht.",
-    "summary": "{lines} Zeilen, {pieces} Stück benötigt.",
+    "summary": {
+      "one": "{count} Zeile, {pieces} benötigt.",
+      "other": "{count} Zeilen, {pieces} benötigt."
+    },
     "missingTotal": {
-      "one": "{count} Stück fehlen",
+      "one": "{count} Stück fehlt",
       "other": "{count} Stück fehlen"
     },
     "allInStock": "Alles auf Lager",
@@ -539,7 +549,7 @@
     "restored": "Sicherung wiederhergestellt.",
     "restoreUndone": "Wiederherstellung rückgängig gemacht.",
     "diffTitle": "Änderungen seit {time}",
-    "diffBody": "Damals ist die Sicherung, jetzt ist Ihr Bestand.",
+    "diffBody": "„Damals“ ist der Wert in der Sicherung, „Jetzt“ der Wert in Ihrem Bestand.",
     "diffTabs": "Arten von Änderungen",
     "changed": "Geändert",
     "added": "Seitdem hinzugefügt",
@@ -621,7 +631,7 @@
         "one": "Spalten ({count})",
         "other": "Spalten ({count})"
       },
-      "body": "Welches Feld jede Spalte der Datei füllt. Auf Ignorieren gesetzte Spalten werden nicht gelesen.",
+      "body": "Welches Feld jede Spalte der Datei füllt. Auf „Ignorieren“ gesetzte Spalten werden nicht gelesen.",
       "fieldFor": "Feld für Spalte {column}",
       "ignore": "Ignorieren"
     },
@@ -692,7 +702,7 @@
       "noQuantity": "Keine Mengenspalte; ein Stück wird angenommen.",
       "noQuantityRaw": "„{raw}“ ist keine Menge.",
       "notWhole": "„{raw}“ ist keine ganze Zahl; es wurde gerundet.",
-      "noCode": "Kein Teilecode: geben Sie einen ein oder lassen Sie die Zeile aus.",
+      "noCode": "Kein Teilecode: geben Sie einen ein oder lassen Sie die Zeile weg.",
       "nameAsCode": "Keine Teilenummer gefunden; der Name dient als Code.",
       "codeFromName": "Der Teilecode wurde aus dem Namen übernommen.",
       "shopCode": "{code} ist die eigene Nummer des Shops, keine Teilenummer.",
@@ -715,7 +725,7 @@
       },
       "replace": {
         "title": "Alles ersetzen",
-        "body": "Der Bestand wird genau diese Datei. Teile, die nicht darin stehen, werden entfernt."
+        "body": "Der Bestand entspricht danach genau dieser Datei. Teile, die nicht darin stehen, werden entfernt."
       }
     },
     "backupNote": "Vor dem Schreiben wird gesichert, und Sie können den Import danach rückgängig machen.",
@@ -730,7 +740,10 @@
     },
     "replaceConfirm": "Ersetzen",
     "doneTitle": "Importiert",
-    "doneBody": "{created} neue Teile, {updated} aktualisiert, insgesamt {pieces} Stück.",
+    "doneBody": {
+      "one": "{count} neues Teil, {updated} aktualisiert, insgesamt {pieces}.",
+      "other": "{count} neue Teile, {updated} aktualisiert, insgesamt {pieces}."
+    },
     "doneUndoneTitle": "Import rückgängig gemacht",
     "doneUndoneBody": "Ihr Bestand ist wieder wie vorher.",
     "showInventory": "Bestand anzeigen",
@@ -756,7 +769,7 @@
       "source": "Quelle",
       "mode": "Wie",
       "result": "Ergebnis",
-      "counts": "{created} neu, {updated} aktualisiert, {pieces} Stück",
+      "counts": "{created} neu, {updated} aktualisiert, {pieces}",
       "undone": "Rückgängig gemacht"
     },
     "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen."
@@ -891,7 +904,7 @@
     "color": "Farbe",
     "core": "CPU-Kern",
     "diode_type": "Diodentyp",
-    "dropout": "Dropout",
+    "dropout": "Dropout-Spannung",
     "freq_max": "Max. Frequenz",
     "freq_range": "Frequenzbereich",
     "freq_tol": "Toleranz",
@@ -1180,7 +1193,7 @@
       "one": "{count} Teil an einen Lagerort legen",
       "other": "{count} Teile an einen Lagerort legen"
     },
-    "moveHint": "Wählen Sie einen Ort oder geben Sie einen neuen Namen ein (Kiste, Schublade, Regal). Leer lassen, um die Teile aus jedem Ort zu nehmen.",
+    "moveHint": "Wählen Sie einen Ort oder geben Sie einen neuen Namen ein (Kiste, Schublade, Regal). Leer lassen, um den Ort der Teile zu entfernen.",
     "move": "Verschieben",
     "renameTitle": "{name} umbenennen",
     "joinNote": "{name} gibt es bereits; die Teile kommen dazu.",

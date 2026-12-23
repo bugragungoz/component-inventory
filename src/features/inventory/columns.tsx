@@ -43,7 +43,7 @@ function quantityCell(c: Component) {
         {low ? <Icon name="alert" size={12} /> : null}
         {formatNumber(c.quantity)}
       </span>
-      {u ? <span class="usage" title={t('table.usageTitle', { count: u.project_count, required: u.total_required })}>{t('table.usage', { count: u.project_count })}</span> : null}
+      {u ? <span class="usage" title={t('table.usageTitle', { count: u.project_count, pieces: t('status.pieces', { count: u.total_required }) })}>{t('table.usage', { count: u.project_count })}</span> : null}
     </span>
   );
 }

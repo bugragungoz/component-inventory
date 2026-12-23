@@ -84,7 +84,10 @@
     "editPart": "{code} düzenle",
     "deletePart": "{code} sil",
     "lowStockTitle": "Stoku azaldı",
-    "usageTitle": "{count} projede kullanılıyor, {required} adet gerekiyor",
+    "usageTitle": {
+      "one": "{count} projede kullanılıyor, {pieces} gerekiyor",
+      "other": "{count} projede kullanılıyor, {pieces} gerekiyor"
+    },
     "usage": {
       "one": "{count} proje",
       "other": "{count} proje"
@@ -164,11 +167,11 @@
     "quantity": "Adet",
     "takeOne": "Bir tane çıkar",
     "addOne": "Bir tane ekle",
-    "setTo": "Şuna ayarla",
+    "setTo": "Yeni adet",
     "set": "Ayarla",
     "qtyInvalid": "0 veya daha büyük bir tam sayı yazın.",
     "edit": "Düzenle",
-    "duplicate": "Kopyala",
+    "duplicate": "Çoğalt",
     "printLabel": "Etiket",
     "assign": "Projeye ekle",
     "datasheet": "Datasheet",
@@ -222,7 +225,7 @@
     "newCategoryName": "Yeni kategorinin adı",
     "rulesKnow": "Bilinen parça numarası",
     "fillEmpty": "Boş alanları doldur",
-    "filledFrom": "Boş alanlar {source} ile dolduruldu.",
+    "filledFrom": "Boş alanlar dolduruldu. Kaynak: {source}.",
     "autoDescription": "Açıklamayı yaz",
     "guessCategory": "Kategoriyi açıklamadan tahmin et",
     "noCategoryGuess": "Açıklamadan hangi kategori olduğu anlaşılmıyor.",
@@ -298,13 +301,17 @@
     "saved": "Etiketler kaydedildi: {path}",
     "previewAlt": "{code} etiket önizlemesi",
     "summary": {
-      "one": "{count} etiket, {pages} sayfa",
-      "other": "{count} etiket, {pages} sayfa"
+      "one": "{count} etiket, {pages}",
+      "other": "{count} etiket, {pages}"
     },
     "sheets": {
       "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etiket yazıcısı rulosu, 50 x 25 mm"
+    },
+    "pages": {
+      "one": "{count} sayfa",
+      "other": "{count} sayfa"
     }
   },
   "export": {
@@ -402,7 +409,10 @@
       "other": "Proje ve {count} satırı silinecek. Parçalarınız yerinde kalır. Hemen ardından geri alabilirsiniz."
     },
     "deleted": "{name} silindi.",
-    "summary": "{lines} satır, {pieces} adet gerekli.",
+    "summary": {
+      "one": "{count} satır, {pieces} gerekli.",
+      "other": "{count} satır, {pieces} gerekli."
+    },
     "missingTotal": {
       "one": "{count} adet eksik",
       "other": "{count} adet eksik"
@@ -438,7 +448,7 @@
     "pick": "Dosya seç",
     "change": "Dosyayı değiştir",
     "remove": "Kaldır",
-    "importBom": "Ondan parça listesi oluştur",
+    "importBom": "Şemadan parça listesi oluştur",
     "readError": "Dosya okunamadı: {error}",
     "pdfError": "Bu PDF açılamadı.",
     "toolbar": "Şema görünümü",
@@ -483,7 +493,7 @@
       "categorize": "Kategori",
       "normalize": "Yazım",
       "enrich": "Boş alanlar",
-      "merge": "Kopyalar"
+      "merge": "Yinelenenler"
     },
     "source": {
       "part-code": "parça numarasından",
@@ -539,7 +549,7 @@
     "restored": "Yedek geri yüklendi.",
     "restoreUndone": "Geri yükleme geri alındı.",
     "diffTitle": "{time} sonrası değişiklikler",
-    "diffBody": "O zaman yedekteki, şimdi envanterinizdeki değer.",
+    "diffBody": "“O zaman” yedekteki, “Şimdi” envanterinizdeki değerdir.",
     "diffTabs": "Değişiklik türleri",
     "changed": "Değişen",
     "added": "Sonradan eklenen",
@@ -621,7 +631,7 @@
         "one": "Sütunlar ({count})",
         "other": "Sütunlar ({count})"
       },
-      "body": "Dosyadaki her sütunun hangi alanı dolduracağı. Yok say seçilen sütunlar okunmaz.",
+      "body": "Dosyadaki her sütunun hangi alanı dolduracağı. “Yok say” seçilen sütunlar okunmaz.",
       "fieldFor": "{column} sütunu için alan",
       "ignore": "Yok say"
     },
@@ -678,13 +688,13 @@
         "one": "{count} adet",
         "other": "{count} adet"
       },
-      "pack": "{units} birim x {pack}'lü paket = {pieces} adet",
+      "pack": "{units} birim x {pack} adetlik paket = {pieces} adet",
       "unknown": "Adet okunamadı."
     },
     "reason": {
       "readFrom": "Adet {column} sütunundan okundu.",
-      "packRule": "Ad “- {size} Adet” ile bitiyor: mağaza bunu {size}'lu paket olarak satıyor.",
-      "packExtension": "Eklenti {size}'lu bir paket buldu.",
+      "packRule": "Ad “- {size} Adet” ile bitiyor: mağaza bunu {size} adetlik paket olarak satıyor.",
+      "packExtension": "Eklenti {size} adetlik bir paket buldu.",
       "packEdited": "Birim başına {size} adet girdiniz.",
       "perPiece": "Her birim bir adet."
     },
@@ -694,7 +704,7 @@
       "notWhole": "“{raw}” tam sayı değil; yuvarlandı.",
       "noCode": "Parça kodu yok: bir kod yazın ya da satırı dışarıda bırakın.",
       "nameAsCode": "Parça numarası bulunamadı; kod olarak ad kullanıldı.",
-      "codeFromName": "Parça kodu addan çıkarıldı.",
+      "codeFromName": "Parça kodu addan alındı.",
       "shopCode": "{code} mağazanın kendi kodu, parça numarası değil.",
       "filledLibrary": "Boş alanlar parça kütüphanesinden dolduruldu.",
       "filledRules": "Boş alanlar bilinen parça numaralarından dolduruldu.",
@@ -730,11 +740,14 @@
     },
     "replaceConfirm": "Değiştir",
     "doneTitle": "İçe aktarıldı",
-    "doneBody": "{created} yeni parça, {updated} güncellendi, toplam {pieces} adet.",
+    "doneBody": {
+      "one": "{count} yeni parça, {updated} güncellendi, toplam {pieces}.",
+      "other": "{count} yeni parça, {updated} güncellendi, toplam {pieces}."
+    },
     "doneUndoneTitle": "İçe aktarma geri alındı",
     "doneUndoneBody": "Envanteriniz önceki hâline döndü.",
     "showInventory": "Envanteri göster",
-    "another": "Başka bir dosya aktar",
+    "another": "Başka bir dosya içe aktar",
     "undo": "İçe aktarmayı geri al",
     "undoTitle": "Bu içe aktarma geri alınsın mı?",
     "undoBody": "{source}: eklediği parçalar silinir, değiştirdiği adetler geri döner. Sonradan yaptığınız değişiklikler mümkün olduğunca korunur.",
@@ -756,7 +769,7 @@
       "source": "Kaynak",
       "mode": "Nasıl",
       "result": "Sonuç",
-      "counts": "{created} yeni, {updated} güncellendi, {pieces} adet",
+      "counts": "{created} yeni, {updated} güncellendi, {pieces}",
       "undone": "Geri alındı"
     },
     "linkQueued": "Eklentiden gelen başka bir liste bekliyor. Bu incelemeyi bitirince açılacak."
@@ -811,7 +824,7 @@
       "needFolder": "Önce klasörü seçin.",
       "noFolder": "Klasör seçilmedi",
       "baseName": "Dosya adı",
-      "baseNameHint": "Dosyalar {name}.xlsx, {name}.json ve {name}.db olarak adlanır.",
+      "baseNameHint": "Dosyalar {name}.xlsx, {name}.json ve {name}.db olarak adlandırılır.",
       "lastSync": "Son yazma {time}",
       "syncNow": "Şimdi yaz",
       "other": {
@@ -899,7 +912,7 @@
     "inductance": "Endüktans",
     "interface": "Arayüz",
     "io_pins": "G/Ç pinleri",
-    "load_cap": "Yük kapasitesi",
+    "load_cap": "Yük kapasitansı",
     "luminosity": "Parlaklık",
     "measurement": "Ölçtüğü",
     "power_va": "Güç",
@@ -923,7 +936,7 @@
     "bulk-delete": "Toplu silindi",
     "restore": "Geri getirildi",
     "import": "İçe aktarma",
-    "import-replace": "Değiştirme aktarımıyla silindi",
+    "import-replace": "“Her şeyi değiştir” aktarımında silindi",
     "import-undo": "İçe aktarma geri alındı",
     "merge": "Birleştirildi",
     "bulk": "Toplu değişiklik",
@@ -1180,7 +1193,7 @@
       "one": "{count} parçayı bir saklama yerine koy",
       "other": "{count} parçayı bir saklama yerine koy"
     },
-    "moveHint": "Bir yer seçin ya da yeni bir ad yazın (kutu, çekmece, raf). Parçaları her yerden çıkarmak için boş bırakın.",
+    "moveHint": "Bir yer seçin ya da yeni bir ad yazın (kutu, çekmece, raf). Parçaların saklama yerini silmek için boş bırakın.",
     "move": "Taşı",
     "renameTitle": "{name} adını değiştir",
     "joinNote": "{name} zaten var; parçalar oraya katılacak.",

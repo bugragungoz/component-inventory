@@ -352,7 +352,7 @@ function Done({ result, label }: { result: ImportResult; label: string }) {
           <Button variant="quiet" onClick={() => { pendingDraft.value = null; }}>{t('import.another')}</Button>
         </>
       }>
-      {undone ? t('import.doneUndoneBody') : t('import.doneBody', { created: result.created, updated: result.updated, pieces: result.pieces })}
+      {undone ? t('import.doneUndoneBody') : t('import.doneBody', { count: result.created, updated: result.updated, pieces: t('status.pieces', { count: result.pieces }) })}
     </EmptyState>
   );
 }
@@ -380,7 +380,7 @@ function History() {
             <td>{formatDateTime(parseDbDate(b.created_at))}</td>
             <td class="truncate" title={b.source_label}>{b.source_label}</td>
             <td>{t(`import.mode.${b.mode}.title`)}</td>
-            <td class="is-end num muted">{t('import.history.counts', { created: b.created, updated: b.updated, pieces: b.pieces })}</td>
+            <td class="is-end num muted">{t('import.history.counts', { created: b.created, updated: b.updated, pieces: t('status.pieces', { count: b.pieces }) })}</td>
             <td class="is-end">
               {b.status === 'undone' ? <Badge tone="muted">{t('import.history.undone')}</Badge> : (
                 <Button size="sm" variant="quiet" icon="undo" onClick={() => void undoBatch(b.id, b.source_label, () => void reload())}>{t('import.undo')}</Button>

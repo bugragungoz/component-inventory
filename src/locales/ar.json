@@ -96,7 +96,14 @@
     "editPart": "تعديل {code}",
     "deletePart": "حذف {code}",
     "lowStockTitle": "مخزون منخفض",
-    "usageTitle": "مستخدمة في المشاريع: {count}، المطلوب {required} قطعة",
+    "usageTitle": {
+      "zero": "مستخدمة في المشاريع: {count}، المطلوب {pieces}",
+      "one": "مستخدمة في المشاريع: {count}، المطلوب {pieces}",
+      "two": "مستخدمة في المشاريع: {count}، المطلوب {pieces}",
+      "few": "مستخدمة في المشاريع: {count}، المطلوب {pieces}",
+      "many": "مستخدمة في المشاريع: {count}، المطلوب {pieces}",
+      "other": "مستخدمة في المشاريع: {count}، المطلوب {pieces}"
+    },
     "usage": {
       "zero": "المشاريع: {count}",
       "one": "المشاريع: {count}",
@@ -294,7 +301,7 @@
     "newCategoryName": "اسم الفئة الجديدة",
     "rulesKnow": "رقم قطعة معروف",
     "fillEmpty": "ملء الحقول الفارغة",
-    "filledFrom": "مُلئت الحقول الفارغة من {source}.",
+    "filledFrom": "مُلئت الحقول الفارغة. المصدر: {source}.",
     "autoDescription": "كتابة الوصف",
     "guessCategory": "استنتاج الفئة من الوصف",
     "noCategoryGuess": "لا يوضح الوصف الفئة.",
@@ -382,17 +389,25 @@
     "saved": "حُفظت الملصقات في {path}",
     "previewAlt": "معاينة ملصق {code}",
     "summary": {
-      "zero": "الملصقات: {count}، الصفحات: {pages}",
-      "one": "الملصقات: {count}، الصفحات: {pages}",
-      "two": "الملصقات: {count}، الصفحات: {pages}",
-      "few": "الملصقات: {count}، الصفحات: {pages}",
-      "many": "الملصقات: {count}، الصفحات: {pages}",
-      "other": "الملصقات: {count}، الصفحات: {pages}"
+      "zero": "الملصقات: {count}، {pages}",
+      "one": "الملصقات: {count}، {pages}",
+      "two": "الملصقات: {count}، {pages}",
+      "few": "الملصقات: {count}، {pages}",
+      "many": "الملصقات: {count}، {pages}",
+      "other": "الملصقات: {count}، {pages}"
     },
     "sheets": {
       "a4-2x7": "A4، 2 x 7 (95 x 38 مم)",
       "a4-3x8": "A4، 3 x 8 (63.5 x 33.9 مم)",
       "roll-50x25": "لفة طابعة ملصقات، 50 x 25 مم"
+    },
+    "pages": {
+      "zero": "{count} صفحة",
+      "one": "صفحة واحدة",
+      "two": "صفحتان",
+      "few": "{count} صفحات",
+      "many": "{count} صفحة",
+      "other": "{count} صفحة"
     }
   },
   "export": {
@@ -526,12 +541,19 @@
       "other": "سيُحذف المشروع وأسطره ({count}). تبقى قطعك. يمكنك التراجع مباشرة بعده."
     },
     "deleted": "حُذف {name}.",
-    "summary": "الأسطر: {lines}، القطع المطلوبة: {pieces}.",
+    "summary": {
+      "zero": "الأسطر: {count}، المطلوب: {pieces}.",
+      "one": "الأسطر: {count}، المطلوب: {pieces}.",
+      "two": "الأسطر: {count}، المطلوب: {pieces}.",
+      "few": "الأسطر: {count}، المطلوب: {pieces}.",
+      "many": "الأسطر: {count}، المطلوب: {pieces}.",
+      "other": "الأسطر: {count}، المطلوب: {pieces}."
+    },
     "missingTotal": {
       "zero": "تنقص {count} قطعة",
-      "one": "تنقص {count} قطعة",
-      "two": "تنقص {count} قطعة",
-      "few": "تنقص {count} قطعة",
+      "one": "تنقص قطعة واحدة",
+      "two": "تنقص قطعتان",
+      "few": "تنقص {count} قطع",
       "many": "تنقص {count} قطعة",
       "other": "تنقص {count} قطعة"
     },
@@ -651,9 +673,9 @@
     "misfiled": "يبدو في غير مكانه",
     "mergeTotal": {
       "zero": "المجموع {count} قطعة",
-      "one": "المجموع {count} قطعة",
-      "two": "المجموع {count} قطعة",
-      "few": "المجموع {count} قطعة",
+      "one": "المجموع قطعة واحدة",
+      "two": "المجموع قطعتان",
+      "few": "المجموع {count} قطع",
       "many": "المجموع {count} قطعة",
       "other": "المجموع {count} قطعة"
     },
@@ -962,7 +984,14 @@
     },
     "replaceConfirm": "استبدال",
     "doneTitle": "تم الاستيراد",
-    "doneBody": "قطع جديدة: {created}، محدّثة: {updated}، المجموع: {pieces} قطعة.",
+    "doneBody": {
+      "zero": "قطع جديدة: {count}، محدّثة: {updated}، المجموع: {pieces}.",
+      "one": "قطع جديدة: {count}، محدّثة: {updated}، المجموع: {pieces}.",
+      "two": "قطع جديدة: {count}، محدّثة: {updated}، المجموع: {pieces}.",
+      "few": "قطع جديدة: {count}، محدّثة: {updated}، المجموع: {pieces}.",
+      "many": "قطع جديدة: {count}، محدّثة: {updated}، المجموع: {pieces}.",
+      "other": "قطع جديدة: {count}، محدّثة: {updated}، المجموع: {pieces}."
+    },
     "doneUndoneTitle": "أُلغي الاستيراد",
     "doneUndoneBody": "عاد مخزونك كما كان من قبل.",
     "showInventory": "عرض المخزون",
@@ -992,7 +1021,7 @@
       "source": "المصدر",
       "mode": "الطريقة",
       "result": "النتيجة",
-      "counts": "جديدة {created}، محدّثة {updated}، {pieces} قطعة",
+      "counts": "جديدة {created}، محدّثة {updated}، {pieces}",
       "undone": "أُلغي"
     },
     "linkQueued": "توجد قائمة أخرى من الإضافة في الانتظار. ستُفتح عند إنهاء هذه المراجعة."
@@ -1432,7 +1461,7 @@
       "many": "وضع القطع ({count}) في مكان تخزين",
       "other": "وضع القطع ({count}) في مكان تخزين"
     },
-    "moveHint": "اختر مكانًا أو اكتب اسمًا جديدًا (صندوق، درج، رف). اتركه فارغًا لإخراج القطع من أي مكان.",
+    "moveHint": "اختر مكانًا أو اكتب اسمًا جديدًا (صندوق، درج، رف). اتركه فارغًا لإزالة مكان التخزين من القطع.",
     "move": "نقل",
     "renameTitle": "إعادة تسمية {name}",
     "joinNote": "{name} موجود بالفعل؛ ستنضم القطع إليه.",

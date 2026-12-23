@@ -81,7 +81,9 @@
     "editPart": "编辑 {code}",
     "deletePart": "删除 {code}",
     "lowStockTitle": "库存不足",
-    "usageTitle": "用于 {count} 个项目，共需 {required} 件",
+    "usageTitle": {
+      "other": "用于 {count} 个项目，共需 {pieces}"
+    },
     "usage": {
       "other": "{count} 个项目"
     }
@@ -204,7 +206,7 @@
     "newCategoryName": "新分类名称",
     "rulesKnow": "已知型号",
     "fillEmpty": "填充空字段",
-    "filledFrom": "已从{source}填充空字段。",
+    "filledFrom": "已填充空字段。来源：{source}。",
     "autoDescription": "生成描述",
     "guessCategory": "根据描述推测分类",
     "noCategoryGuess": "无法从描述判断分类。",
@@ -277,12 +279,15 @@
     "saved": "标签已保存到 {path}",
     "previewAlt": "{code} 的标签预览",
     "summary": {
-      "other": "{count} 个标签，{pages} 页"
+      "other": "{count} 个标签，{pages}"
     },
     "sheets": {
       "a4-2x7": "A4，2 x 7（95 x 38 毫米）",
       "a4-3x8": "A4，3 x 8（63.5 x 33.9 毫米）",
       "roll-50x25": "标签打印机卷纸，50 x 25 毫米"
+    },
+    "pages": {
+      "other": "{count} 页"
     }
   },
   "export": {
@@ -371,7 +376,9 @@
       "other": "项目及其 {count} 行将被删除。你的元件保留。删除后可以立即撤销。"
     },
     "deleted": "已删除{name}。",
-    "summary": "{lines} 行，共需 {pieces} 件。",
+    "summary": {
+      "other": "{count} 行，共需 {pieces}。"
+    },
     "missingTotal": {
       "other": "缺 {count} 件"
     },
@@ -565,7 +572,7 @@
         "no-items": "文件中没有元件。",
         "no-valid-items": "文件中的行都无法读取。"
       },
-      "linkFailed": "错误：无法打开扩展程序发来的清单（{error}）。请在扩展面板中选择“另存为文件”，然后将文件拖到这里。"
+      "linkFailed": "错误：无法打开扩展发来的清单（{error}）。请在扩展面板中选择“另存为文件”，然后将文件拖到这里。"
     },
     "linkReceived": {
       "other": "来自 {shop} 的 {count} 行已准备好审核。"
@@ -603,8 +610,8 @@
       "checkTab": "待检查",
       "status": "状态",
       "name": "来源中的名称",
-      "units": "单位数",
-      "pack": "每单位",
+      "units": "订购份数",
+      "pack": "每份件数",
       "pieces": "件数",
       "stock": "库存",
       "new": "新",
@@ -623,14 +630,14 @@
       "plain": {
         "other": "{count} 件"
       },
-      "pack": "{units} 单位 x 每包 {pack} 件 = {pieces} 件",
+      "pack": "{units} 份 x 每包 {pack} 件 = {pieces} 件",
       "unknown": "无法读取数量。"
     },
     "reason": {
       "readFrom": "数量取自 {column} 列。",
       "packRule": "名称以“- {size} Adet”结尾：商店按每包 {size} 件出售。",
       "packExtension": "扩展识别出每包 {size} 件。",
-      "packEdited": "你设定了每单位 {size} 件。",
+      "packEdited": "你设定了每份 {size} 件。",
       "perPiece": "每单位一件。"
     },
     "issue": {
@@ -672,7 +679,9 @@
     },
     "replaceConfirm": "替换",
     "doneTitle": "已导入",
-    "doneBody": "新元件 {created} 种，更新 {updated} 种，共 {pieces} 件。",
+    "doneBody": {
+      "other": "新元件 {count} 种，更新 {updated} 种，共 {pieces}。"
+    },
     "doneUndoneTitle": "已撤销导入",
     "doneUndoneBody": "库存已恢复到导入前的状态。",
     "showInventory": "查看库存",
@@ -697,10 +706,10 @@
       "source": "来源",
       "mode": "方式",
       "result": "结果",
-      "counts": "新增 {created}，更新 {updated}，{pieces} 件",
+      "counts": "新增 {created}，更新 {updated}，{pieces}",
       "undone": "已撤销"
     },
-    "linkQueued": "扩展程序发来的另一份清单正在等待，完成本次核对后将自动打开。"
+    "linkQueued": "扩展发来的另一份清单正在等待，完成本次审核后将自动打开。"
   },
   "settings": {
     "range": "请输入 {min} 到 {max} 之间的整数。",
@@ -756,9 +765,9 @@
       "lastSync": "最后写入 {time}",
       "syncNow": "立即写入",
       "other": {
-        "other": "此文件夹中已有一份库存，共 {count} 种元件，写入于 {time}。它不是由本应用写入的，而是来自另一台电脑或之前的安装。在您选择之前不会写入任何内容。"
+        "other": "此文件夹中已有一份库存，共 {count} 种元件，写入于 {time}。它不是由本应用写入的，而是来自另一台电脑或之前的安装。在你选择之前不会写入任何内容。"
       },
-      "otherUnreadable": "此文件夹中已有名为 {name} 的文件，但无法作为库存读取；它可能仍在下载。在您选择之前不会写入任何内容。",
+      "otherUnreadable": "此文件夹中已有名为 {name} 的文件，但无法作为库存读取；它可能仍在下载。在你选择之前不会写入任何内容。",
       "load": "使用那份库存",
       "loadTitle": "使用 Drive 文件夹中的库存？",
       "loadBody": {
@@ -879,7 +888,7 @@
     "not_found": "它已不存在，可能已被删除。列表已刷新。",
     "invalid_input": "不允许此值。",
     "invalid_row": "其中一行无法导入。未导入任何内容。",
-    "bad_backup": "无法恢复此备份。您的库存没有变化。",
+    "bad_backup": "无法恢复此备份。你的库存没有变化。",
     "duplicate_part_code": "另一个元件已使用此型号。",
     "newer_schema": "数据库由更新版本的应用写入。",
     "conflict": "期间数据已变化。请重试。",
@@ -1086,7 +1095,7 @@
     "TCXO": "TCXO",
     "Resonator": "谐振器",
     "Tactile": "轻触",
-    "Toggle": "拨动",
+    "Toggle": "钮子",
     "Encoder": "编码器",
     "DIP": "拨码",
     "Rocker": "船型",
@@ -1117,7 +1126,7 @@
     "moveTitle": {
       "other": "将 {count} 个零件放入存放位置"
     },
-    "moveHint": "选择一个位置或输入新名称（盒子、抽屉、货架）。留空则将零件移出任何位置。",
+    "moveHint": "选择一个位置或输入新名称（盒子、抽屉、货架）。留空则清除这些元件的存放位置。",
     "move": "移动",
     "renameTitle": "重命名 {name}",
     "joinNote": "{name} 已存在；零件将并入其中。",
