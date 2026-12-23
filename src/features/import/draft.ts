@@ -6,7 +6,7 @@
 import { packFromName, shopLabel, SHOPS, type CleanPayload } from '@cinv/core';
 import type { ImportMode, ImportRow, Json, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
-import { lookupComponent } from '../../domain/classify/datasheetDb';
+import { lookupCanonical, lookupComponent } from '../../domain/classify/datasheetDb';
 import { applyColumnMap, columnsOf, countColumns, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
@@ -342,7 +342,10 @@ function edited(r: DraftRow, e: Edit): DraftRow {
   }
   if (e.part_code !== undefined) {
     out.part_code = e.part_code;
-    out.issues = out.issues.filter((i) => !(e.part_code && CODE_ISSUES.has(i.code)));
+    // What was suggested for the wrong code goes with it.
+    for (const f of FROM_CODE) if (out.suggested.includes(f)) (out as Record<typeof f, string | number | null>)[f] = f === 'voltage_max' || f === 'current_max' ? null : '';
+    out.suggested = out.suggested.filter((f) => !(FROM_CODE as readonly string[]).includes(f));
+    out.issues = out.issues.filter((i) => i.code !== 'filled-library' && !(e.part_code && CODE_ISSUES.has(i.code)));
   }
   return out;
 }
@@ -397,45 +400,58 @@ export function markDuplicates(rows: DraftRow[]): DraftRow[] {
   });
 }
 
+/** A number as the library compares it. */
+const bare = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** LM317LZ is a variant of LM317, 74LS107 is another part than 74LS10. */
+function isVariant(a: string, b: string): boolean {
+  const [short, long] = [bare(a), bare(b)].sort((x, y) => x.length - y.length) as [string, string];
+  return short.length > 2 && long.startsWith(short) && !/^\d/.test(long.slice(short.length));
+}
+
+type Hint = Partial<Pick<LibraryPart, 'mpn' | 'category' | 'subcategory' | 'package' | 'manufacturer' | 'description' | 'datasheet_url' | 'voltage_max' | 'current_max'>>;
+
+/**
+ * What the library or the rules know about a code. The same number says everything about the part; a
+ * variant of it says only what kind of part it is, because it is made in another package, by another
+ * maker or for other limits.
+ */
+function hintFor(code: string, lib: LibraryPart | null): { hint: Hint; source: 'library' | 'rules' } | null {
+  if (lib && [lib.part_code, lib.mpn].some((n) => n && bare(n) === bare(code))) return { hint: lib, source: 'library' };
+  const rule = lookupCanonical(code);
+  if (rule?.match === 'exact') return { hint: rule.data, source: 'rules' };
+  if (lib && isVariant(lib.part_code, code)) return { hint: { category: lib.category, subcategory: lib.subcategory }, source: 'library' };
+  if (!rule || (rule.canonical && !isVariant(rule.canonical, code))) return null;
+  // The size in the number of a resistor ("RC0805FR-0710KL") is read from the code itself.
+  const size = (rule.canonical ? '' : lookupComponent(code)?.package) ?? '';
+  return { hint: { category: rule.data.category, subcategory: rule.data.subcategory, package: /^\d{4}$/.test(size) ? size : '' }, source: 'rules' };
+}
+
+/** Fields that a suggestion for the code can fill; they go when the code changes. */
+const FROM_CODE = ['category', 'subcategory', 'package', 'manufacturer', 'mpn', 'description', 'datasheet_url', 'voltage_max', 'current_max'] as const;
+
 /** Fills empty fields from the parts library (by code) and the built-in rules, as suggestions. */
 export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): DraftRow[] {
   return rows.map((r, i) => {
-    const lib = library[i] ?? null;
-    const rule = lib ? null : lookupComponent(r.part_code);
-    const hint = lib ?? rule;
-    if (!hint) return guessCategory(r);
-    const out = { ...r, issues: r.issues.slice() };
-    let filled = false;
-    const fill = (k: 'subcategory' | 'package' | 'manufacturer' | 'datasheet_url', v: string | undefined) => {
-      if (v && !out[k]) {
-        out[k] = v;
-        filled = true;
+    const known = hintFor(r.part_code, library[i] ?? null);
+    const out = { ...r, suggested: r.suggested.slice() };
+    const fill = (hint: Hint) => {
+      for (const f of FROM_CODE) {
+        const v = f === 'category' && hint.category ? normalizeCategory(hint.category) : hint[f];
+        if (v === undefined || v === null || v === '' || (out[f] !== '' && out[f] !== null)) continue;
+        (out as Record<typeof f, string | number | null>)[f] = v;
+        out.suggested.push(f);
       }
     };
-    if (hint.category && !out.category) {
-      out.category = normalizeCategory(hint.category);
-      filled = true;
-    }
-    fill('subcategory', hint.subcategory);
-    fill('package', hint.package);
-    fill('manufacturer', hint.manufacturer);
-    fill('datasheet_url', hint.datasheet_url);
-    if (lib?.mpn && !out.mpn) out.mpn = lib.mpn;
-    if (hint.description && !out.description) out.description = hint.description;
-    if (out.voltage_max === null && hint.voltage_max != null) out.voltage_max = hint.voltage_max;
-    if (out.current_max === null && hint.current_max != null) out.current_max = hint.current_max;
-    if (filled) out.issues.push({ code: 'filled-library', source: lib ? 'library' : 'rules' });
-    return out.category ? out : guessCategory(out);
+    if (known) fill(known.hint);
+    // A category from the name when nothing else knew it ("91K 603 SMD Direnç" is an SMD resistor).
+    const guess = out.category ? null : heuristicClassify({ id: 0, part_code: '', category: '', subcategory: '', description: `${r.part_code} ${r.name || r.description}`,
+      manufacturer: out.manufacturer, package: out.package, notes: '', datasheet_url: '', quantity: 0 });
+    if (guess) fill({ category: guess.category, subcategory: guess.subcategory });
+    if (out.suggested.length === r.suggested.length) return r;
+    out.issues = [...r.issues, { code: 'filled-library', source: known?.source ?? 'rules' }];
+    return out;
   });
-}
-
-/** A category from the name when nothing else knew it ("91K 603 SMD Direnç" is an SMD resistor). */
-function guessCategory(r: DraftRow): DraftRow {
-  if (r.category) return r;
-  const h = heuristicClassify({ id: 0, part_code: r.part_code, category: '', subcategory: '', description: r.name || r.description, manufacturer: r.manufacturer,
-    package: r.package, notes: '', datasheet_url: '', quantity: 0 });
-  if (!h) return r;
-  return { ...r, category: normalizeCategory(h.category), subcategory: r.subcategory || h.subcategory, issues: [...r.issues, { code: 'filled-library', source: 'rules' }] };
 }
 
 /**
@@ -450,7 +466,7 @@ export function toImportRows(rows: DraftRow[]): ImportRow[] {
       quantity: r.units! * r.pack,
       category: r.category, subcategory: r.subcategory, package: r.package, manufacturer: r.manufacturer, mpn: r.mpn, location: r.location,
       preferred_supplier: r.preferred_supplier, description: r.description, datasheet_url: r.datasheet_url, notes: r.notes, resistance: r.resistance, tolerance: r.tolerance,
-      voltage_max: r.voltage_max, current_max: r.current_max, power_rating: r.power_rating, unit_price: r.unit_price,
+      voltage_max: r.voltage_max, current_max: r.current_max, power_rating: r.power_rating, unit_price: r.unit_price, suggested: r.suggested,
     }));
 }
 
