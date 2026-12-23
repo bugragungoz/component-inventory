@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const DIST = path.join(ROOT, 'dist');
+/** CINV_DIST: another build of the interface, for example one from before a change, to see a check fail on it. */
+const DIST = path.resolve(process.env.CINV_DIST ?? path.join(ROOT, 'dist'));
 const EXE = process.platform === 'win32' ? '.exe' : '';
 
 /** Where Playwright keeps its browsers, and where the program lies in a build (the names changed over time). */
@@ -188,6 +189,9 @@ export async function startHarness(opts = {}) {
   const bridge = startBridge(dataDir, opts.library ?? false);
   const { server, origin } = await serve();
   const browser = await chromium.launch({ executablePath: chromiumPath(), args: ['--font-render-hinting=none'] });
+  // A check sets these: fail.set('save_component', { code: 'database', detail: '' }), delay.set('get_component', 300).
+  const fail = new Map();
+  const delay = new Map();
   const context = await browser.newContext({
     viewport: opts.viewport ?? { width: 1440, height: 900 },
     locale: opts.locale ?? 'en-US',
@@ -208,6 +212,8 @@ export async function startHarness(opts = {}) {
   await context.exposeBinding('__harnessInvoke', async (_src, cmd, args) => {
     state.calls.push(cmd);
     try {
+      if (delay.has(cmd)) await new Promise((r) => setTimeout(r, delay.get(cmd)));
+      if (fail.has(cmd)) throw fail.get(cmd);
       if (DESKTOP[cmd]) {
         const v = await DESKTOP[cmd](args, state);
         if (cmd === 'read_image' || cmd === 'read_schematic') return { ok: true, bytes: Array.from(v) };
@@ -224,7 +230,7 @@ export async function startHarness(opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error') state.errors.push(m.text()); });
 
   return {
-    page, context, browser, state, origin, bridge,
+    page, context, browser, state, origin, bridge, fail, delay,
     async open(hash = '', timeout = 20_000) {
       await page.goto(`${origin}/${hash}`);
       await page.waitForSelector('.app, .startup-error', { timeout });
