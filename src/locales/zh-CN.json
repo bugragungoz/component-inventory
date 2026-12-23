@@ -432,9 +432,9 @@
       "short": "不足",
       "extra": "有库存但不在清单中",
       "unknown": "不在库存中",
-      "unassigned": "无值",
-      "power": "电源"
-    }
+      "excluded": "不计入"
+    },
+    "kicadBroken": "无法读取这个原理图：文件已损坏或不完整。请在 KiCad 中重新保存。"
   },
   "bulk": {
     "title": "自动分类",

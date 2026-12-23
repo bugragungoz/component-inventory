@@ -192,7 +192,7 @@ function BomTable({ rows, onChange }: { rows: BomRow[]; onChange: () => void }) 
 }
 
 function SchematicBomDialog({ project, text, onClose, onDone }: { project: Project; text: string; onClose: () => void; onDone: () => void }) {
-  const { matches, unmatched } = useMemo(() => bomFromSchematic(text, components.value), [text]);
+  const { matches, unmatched } = useMemo(() => bomFromSchematic(text, components.value)!, [text]);
   const [chosen, setChosen] = useState<Set<number>>(new Set(matches.map((m) => m.component_id)));
   const [busy, setBusy] = useState(false);
   const apply = async () => {
@@ -234,7 +234,7 @@ function SchematicBomDialog({ project, text, onClose, onDone }: { project: Proje
       {unmatched.length ? (
         <details class="details">
           <summary>{t('projects.unmatched', { count: unmatched.length })}</summary>
-          <p class="mono muted">{unmatched.map((p) => `${p.reference} ${p.value}`).join(', ')}</p>
+          <p class="mono muted">{unmatched.map((p) => `${p.refs.join(', ')} ${p.value}`).join('; ')}</p>
         </details>
       ) : null}
     </Dialog>

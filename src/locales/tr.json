@@ -471,9 +471,9 @@
       "short": "Yetersiz",
       "extra": "Envanterde var, listede yok",
       "unknown": "Envanterde yok",
-      "unassigned": "Değeri yok",
-      "power": "Besleme"
-    }
+      "excluded": "Sayılmıyor"
+    },
+    "kicadBroken": "Bu şema okunamadı: dosya bozuk ya da yarıda kesilmiş. KiCad'de yeniden kaydedin."
   },
   "bulk": {
     "title": "Otomatik kategorile",

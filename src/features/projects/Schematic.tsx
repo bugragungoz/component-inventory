@@ -9,7 +9,7 @@ import type { BomRow, Project } from '../../api/types';
 import { Button } from '../../components/Button';
 import { EmptyState, Spinner } from '../../components/Misc';
 import { IconButton } from '../../components/IconButton';
-import { buildOverlayModel, normalizePartKey, type OverlayModel, type PlacementStatus } from '../../domain/kicad';
+import { buildOverlayModel, isReadable, type OverlayModel, type PlacementStatus } from '../../domain/kicad';
 import { t } from '../../i18n';
 import { components } from '../../state/inventory';
 import { toast } from '../../state/toasts';
@@ -34,7 +34,7 @@ export function classifySchematic(path: string, bytes: Uint8Array): Loaded {
   return { kind: 'text', text: text.slice(0, 50_000) };
 }
 
-const STATUS_ORDER: PlacementStatus[] = ['ok', 'short', 'extra', 'unknown'];
+const STATUS_ORDER: PlacementStatus[] = ['ok', 'short', 'extra', 'unknown', 'excluded'];
 
 function KicadView({ model }: { model: OverlayModel }) {
   const [view, setView] = useState({ x: 0, y: 0, w: model.width, h: model.height });
@@ -87,6 +87,14 @@ function KicadView({ model }: { model: OverlayModel }) {
           onPointerUp={() => { drag.current = null; }}
           onDblClick={reset}
         >
+          <g class="sch-sheets">
+            {model.sheets.map((s, i) => (
+              <g key={`p${i}`}>
+                <rect x={s.x} y={s.y} width={s.width} height={s.height} />
+                <text x={s.x} y={s.y - 4} font-size={model.refSize}>{s.name}</text>
+              </g>
+            ))}
+          </g>
           <g class="sch-wires">{model.wires.map((w, i) => <line key={`w${i}`} x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} />)}</g>
           <g class="sch-symbols">{model.symbols.map((w, i) => <line key={`s${i}`} x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} />)}</g>
           <g class="sch-markers">
@@ -130,10 +138,7 @@ export function Schematic({ project, bom, onImportBom }: { project: Project; bom
 
   const model = useMemo(() => {
     if (loaded?.kind !== 'kicad') return null;
-    const byKey = new Map<string, { required: number; stock: number }>();
-    for (const r of bom) byKey.set(normalizePartKey(r.part_code), { required: r.required_qty, stock: r.stock });
-    const inv = new Set(components.value.map((c) => normalizePartKey(c.part_code)));
-    return buildOverlayModel(loaded.text, byKey, inv);
+    return buildOverlayModel(loaded.text, components.value, new Map(bom.map((r) => [r.component_id, r])));
   }, [loaded, bom, components.value]);
 
   const pick = async () => {
@@ -167,14 +172,14 @@ export function Schematic({ project, bom, onImportBom }: { project: Project; bom
       <div class="schematic-head">
         <span class="mono truncate muted" title={project.schematic_path}>{project.schematic_path.split(/[\\/]/).pop()}</span>
         <span class="grow" />
-        {loaded?.kind === 'kicad' ? <Button size="sm" icon="import" onClick={() => onImportBom(loaded.text)}>{t('schematic.importBom')}</Button> : null}
+        {loaded?.kind === 'kicad' && model ? <Button size="sm" icon="import" onClick={() => onImportBom(loaded.text)}>{t('schematic.importBom')}</Button> : null}
         <Button size="sm" variant="quiet" icon="folder" onClick={() => void pick()} disabled={busy}>{t('schematic.change')}</Button>
         <Button size="sm" variant="quiet" onClick={() => void remove()}>{t('schematic.remove')}</Button>
       </div>
       {error ? <p class="muted">{t('schematic.readError', { error })}</p> : !loaded ? <Spinner label={t('common.loading')} /> : null}
       {loaded?.kind === 'pdf' ? <PdfViewer bytes={loaded.bytes} /> : null}
       {loaded?.kind === 'image' ? <div class="viewer-stage"><img class="schematic-image" src={loaded.url} alt={t('schematic.imageAlt', { name: project.name })} /></div> : null}
-      {loaded?.kind === 'kicad' ? (model ? <KicadView model={model} /> : <p class="muted">{t('schematic.kicadEmpty')}</p>) : null}
+      {loaded?.kind === 'kicad' ? (model ? <KicadView model={model} /> : <p class="muted">{t(isReadable(loaded.text) ? 'schematic.kicadEmpty' : 'schematic.kicadBroken')}</p>) : null}
       {loaded?.kind === 'text' ? <pre class="schematic-text">{loaded.text}</pre> : null}
     </div>
   );

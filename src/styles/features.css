@@ -139,6 +139,8 @@
 .kicad-stage { padding: 0; place-items: stretch; }
 .kicad { width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
 .kicad:active { cursor: grabbing; }
+.sch-sheets rect { fill: none; stroke: var(--info); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.sch-sheets text { fill: var(--info); }
 .sch-wires line { stroke: var(--muted); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sch-symbols line { stroke: var(--ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .sch-marker circle { stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -146,7 +148,9 @@
 .sch-ok circle, .legend-dot.sch-ok { fill: var(--ok); background: var(--ok); }
 .sch-short circle, .legend-dot.sch-short { fill: var(--warn); background: var(--warn); }
 .sch-extra circle, .legend-dot.sch-extra { fill: var(--info); background: var(--info); }
-.sch-unknown circle, .legend-dot.sch-unknown, .sch-unassigned circle { fill: var(--muted); background: var(--muted); }
+.sch-unknown circle, .legend-dot.sch-unknown { fill: var(--muted); background: var(--muted); }
+.sch-excluded circle { fill: var(--bg); stroke: var(--muted); }
+.legend-dot.sch-excluded { border: 1.5px solid var(--muted); }
 .legend { display: flex; gap: 12px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
