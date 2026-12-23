@@ -39,6 +39,13 @@ fn configure(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Everything in the one database file. Version 0.3.1 kept new data in a write-ahead log next to it,
+/// where a copy of the file alone misses it. While another program has the database open the log
+/// stays, which is safe; the next start tries again.
+pub fn use_single_file(conn: &Connection) {
+    let _ = conn.query_row("PRAGMA journal_mode = DELETE", [], |r| r.get::<_, String>(0));
+}
+
 pub fn user_version(conn: &Connection) -> Result<i64> {
     Ok(conn.query_row("PRAGMA user_version", [], |r| r.get(0))?)
 }

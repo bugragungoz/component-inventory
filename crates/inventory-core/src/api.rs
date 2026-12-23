@@ -8,13 +8,13 @@ use serde_json::{Map, Value};
 use crate::components::{self, ComponentPatch, MergeGroup};
 use crate::core::{Backed, Core};
 use crate::custom_columns::{self, CustomColumnInput};
-use crate::error::{CoreError, Result};
+use crate::error::Result;
 use crate::imports::{self, ImportBatch, ImportBatchDetail, ImportRequest, ImportResult, UndoResult};
 use crate::model::*;
 use crate::projects::{self, BomLineInput, BomLinePatch, ProjectPatch};
 use crate::settings::{self, AppSettings};
-use crate::sync::SyncStatus;
-use crate::{backup, diff, movements, schema};
+use crate::sync::{Outcome, SyncStatus};
+use crate::{backup, diff, movements};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -237,6 +237,8 @@ macro_rules! for_each_command {
             search_library(SearchArgs) -> Vec<LibraryPart>,
             lookup_library(CodesArgs) -> Vec<Option<LibraryPart>>,
             sync_status(NoArgs) -> SyncStatus,
+            replace_drive_copy(NoArgs) -> SyncStatus,
+            load_drive_copy(NoArgs) -> RestoreBackupResult,
             sync_now(NoArgs) -> SyncStatus
         }
     };
@@ -310,10 +312,8 @@ pub fn apply_bulk(core: &Core, a: BulkArgs) -> Result<CountResult> {
 /// Takes back a bulk change by restoring the backup made right before it. Only while nothing else was
 /// written since: later work is never thrown away without the owner choosing a backup themself.
 pub fn undo_bulk(core: &Core, a: UndoBulkArgs) -> Result<RestoreBackupResult> {
-    if core.generation() != a.generation {
-        return Err(CoreError::Conflict("the inventory changed after this step".into()));
-    }
-    restore_backup(core, FileArgs { file_name: a.backup_file })
+    let (safety_backup, migration) = core.restore(&a.backup_file, Some(a.generation))?;
+    Ok(RestoreBackupResult { safety_backup, migration })
 }
 
 pub fn list_movements(core: &Core, a: MovementArgs) -> Result<Vec<Movement>> {
@@ -433,14 +433,8 @@ pub fn list_backups(core: &Core, _: NoArgs) -> Result<Vec<BackupEntry>> {
 }
 
 pub fn restore_backup(core: &Core, a: FileArgs) -> Result<RestoreBackupResult> {
-    let path = backup::resolve(&core.paths.backups_dir, &a.file_name)?;
-    backup::check_is_inventory(&path)?;
-    let safety = core.backup("pre-restore")?;
-    let migration = core.write(|c| {
-        backup::restore_into(c, &path)?;
-        schema::migrate(c)
-    })?;
-    Ok(RestoreBackupResult { safety_backup: safety, migration })
+    let (safety_backup, migration) = core.restore(&a.file_name, None)?;
+    Ok(RestoreBackupResult { safety_backup, migration })
 }
 
 pub fn diff_backup(core: &Core, a: FileArgs) -> Result<BackupDiff> {
@@ -480,6 +474,29 @@ pub fn sync_status(core: &Core, _: NoArgs) -> Result<SyncStatus> {
 
 /// Writes the Drive snapshot now (when Drive sync is on). Errors are reported in the status,
 /// not thrown, so a missing Drive folder never blocks a save.
+fn drive_copy_path(core: &Core) -> Result<std::path::PathBuf> {
+    let s = core.read(settings::get)?;
+    let folder = s.drive_folder.ok_or_else(|| crate::error::invalid("no Drive folder chosen"))?;
+    Ok(crate::sync::copy_path(&folder, &s.drive_base_name))
+}
+
+/// Writes this inventory over the copy another one left in the folder. That copy stays there under a
+/// name of its own.
+pub fn replace_drive_copy(core: &Core, a: NoArgs) -> Result<SyncStatus> {
+    crate::sync::keep_beside(&drive_copy_path(core)?)?;
+    sync_now(core, a)
+}
+
+/// Goes over to the inventory in the Drive folder: a new computer, or the other one of two. The
+/// inventory that was here is a backup afterwards.
+pub fn load_drive_copy(core: &Core, _: NoArgs) -> Result<RestoreBackupResult> {
+    let path = drive_copy_path(core)?;
+    let copy = backup::take_in(&path, &core.paths.backups_dir, "drive")?;
+    let (safety_backup, migration) = core.restore(&copy.file_name, None)?;
+    crate::sync::adopt(core, std::path::Path::new(&copy.path))?;
+    Ok(RestoreBackupResult { safety_backup, migration })
+}
+
 pub fn sync_now(core: &Core, _: NoArgs) -> Result<SyncStatus> {
     let s = core.read(settings::get)?;
     let (Some(folder), true) = (s.drive_folder.clone(), s.drive_enabled) else {
@@ -487,17 +504,25 @@ pub fn sync_now(core: &Core, _: NoArgs) -> Result<SyncStatus> {
         *st = SyncStatus { state: "off".into(), ..Default::default() };
         return Ok(st.clone());
     };
-    let generation = core.generation();
-    let result = core.read(|c| crate::sync::write_snapshot(c, &folder, &s.drive_base_name));
+    let _turn = core.syncing.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (generation, result) = crate::sync::write_snapshot(core, &folder, &s.drive_base_name);
     let mut st = core.sync.lock().map_err(|_| crate::error::invalid("sync lock poisoned"))?;
+    st.folder = Some(folder);
+    st.last_error = None;
+    st.other = None;
     match result {
-        Ok(files) => {
+        Ok(Outcome::Written(files)) => {
             core.mark_synced(generation);
-            *st = SyncStatus { state: "ok".into(), folder: Some(folder), last_sync_at: Some(crate::db::now()), last_error: None, files };
+            st.state = "ok".into();
+            st.last_sync_at = Some(crate::db::now());
+            st.files = files;
+        }
+        Ok(Outcome::Other(other)) => {
+            st.state = "other".into();
+            st.other = Some(other);
         }
         Err(e) => {
             st.state = "error".into();
-            st.folder = Some(folder);
             st.last_error = Some(e.to_string());
         }
     }

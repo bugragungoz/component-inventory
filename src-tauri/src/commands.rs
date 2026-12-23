@@ -45,7 +45,9 @@ macro_rules! make_handler {
             crate::desktop::take_deep_links,
             crate::desktop::check_update,
             crate::desktop::fetch_shop_page,
-            crate::desktop::startup_status
+            crate::desktop::startup_status,
+            crate::desktop::retry_startup,
+            crate::desktop::restore_at_startup
         ]
     };
 }

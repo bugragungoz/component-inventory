@@ -6,31 +6,41 @@ mod deeplink;
 mod desktop;
 mod timers;
 
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
-use inventory_core::{ApiError, Core};
-use tauri::Manager;
+use inventory_core::{ApiError, Core, CoreError};
+use tauri::{AppHandle, Manager};
 
 pub struct AppState {
-    core: Option<Arc<Core>>,
-    startup_error: Option<ApiError>,
+    /// The open database, or why it could not be opened.
+    core: RwLock<Result<Arc<Core>, ApiError>>,
     pub(crate) deep_links: Mutex<Vec<String>>,
 }
 
 impl AppState {
     pub fn core(&self) -> Result<Arc<Core>, ApiError> {
-        match (&self.core, &self.startup_error) {
-            (Some(c), _) => Ok(Arc::clone(c)),
-            (None, Some(e)) => Err(e.clone()),
-            (None, None) => Err(ApiError::new("startup", "the database is not open")),
+        self.core.read().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Opens the database with `open` (given the data folder and the parts library) and starts the
+    /// timers. Does nothing while a database is open. The error stays for `core()` to tell.
+    pub(crate) fn open(&self, app: &AppHandle, open: impl FnOnce(&Path, Option<PathBuf>) -> Result<Core, CoreError>) -> tauri::Result<()> {
+        let data_dir = app.path().app_data_dir()?;
+        let mut current = self.core.write().unwrap_or_else(PoisonError::into_inner);
+        if current.is_err() {
+            *current = open(&data_dir, library_path(app)).map(Arc::new).map_err(ApiError::from);
+            if let Ok(core) = &*current {
+                timers::start(app.clone(), Arc::clone(core));
+            }
         }
+        Ok(())
     }
 }
 
 /// Where the bundled reference library ends up: next to the resources in an installed app, in
 /// `target/` during `tauri dev`, or at the repository root.
-fn library_path(app: &tauri::App) -> Option<PathBuf> {
+fn library_path(app: &AppHandle) -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Ok(res) = app.path().resource_dir() {
         candidates.push(res.join("patched.db"));
@@ -74,22 +84,23 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            let library = library_path(app);
-            let (core, startup_error) = match Core::open(&data_dir, library) {
-                Ok(c) => (Some(Arc::new(c)), None),
-                Err(e) => (None, Some(ApiError::from(e))),
-            };
-            app.manage(AppState { core: core.clone(), startup_error, deep_links: Mutex::new(Vec::new()) });
+            let closed = ApiError::new("startup", "the database is not open");
+            app.manage(AppState { core: RwLock::new(Err(closed)), deep_links: Mutex::new(Vec::new()) });
+            app.state::<AppState>().open(app.handle(), Core::open)?;
             deeplink::setup(app);
-            if let Some(core) = core {
-                timers::start(app.handle().clone(), core);
-            }
             // After the state is managed: the page calls commands as soon as it loads.
             open_main_window(app)?;
             Ok(())
         })
         .invoke_handler(commands::handler())
-        .run(tauri::generate_context!())
-        .expect("error while running Component Inventory");
+        .build(tauri::generate_context!())
+        .expect("error while starting Component Inventory")
+        .run(|app, event| {
+            // The window is gone by now; the last changes still go into a backup and the Drive copy.
+            if let tauri::RunEvent::Exit = event {
+                if let Ok(core) = app.state::<AppState>().core() {
+                    core.finish();
+                }
+            }
+        });
 }
