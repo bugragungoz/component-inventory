@@ -692,7 +692,56 @@
     "saveFailed": "لم يُحفظ ما كتبته بعد: {error}",
     "listFailed": "تعذّرت قراءة قائمة القطع",
     "loadFailed": "تعذّرت قراءة المشاريع",
-    "times": "x {boards} = {total}"
+    "times": "x {boards} = {total}",
+    "boards": "عدد اللوحات",
+    "boardsInvalid": "اكتب عدد اللوحات التي ستصنعها: عدد صحيح من 1 إلى {max}. لم يتغير العدد.",
+    "boardCount": {
+      "zero": "{count} لوحة",
+      "one": "لوحة واحدة ({count})",
+      "two": "لوحتين ({count})",
+      "few": "{count} لوحات",
+      "many": "{count} لوحة",
+      "other": "{count} لوحة"
+    },
+    "summaryBoards": {
+      "zero": "الأسطر: {count}، المطلوب: {pieces} لعدد {boards}.",
+      "one": "الأسطر: {count}، المطلوب: {pieces} لعدد {boards}.",
+      "two": "الأسطر: {count}، المطلوب: {pieces} لعدد {boards}.",
+      "few": "الأسطر: {count}، المطلوب: {pieces} لعدد {boards}.",
+      "many": "الأسطر: {count}، المطلوب: {pieces} لعدد {boards}.",
+      "other": "الأسطر: {count}، المطلوب: {pieces} لعدد {boards}."
+    },
+    "takeTitle": "خصم القطع من المخزون",
+    "takeBody": "ستنقص أعدادك بمقدار ما يحتاجه مشروع {name} لعدد {boards}. يمكنك التراجع عن ذلك مباشرة بعده.",
+    "takeShort": {
+      "zero": "قطع غير كافية: {count}",
+      "one": "قطع غير كافية: {count}",
+      "two": "قطع غير كافية: {count}",
+      "few": "قطع غير كافية: {count}",
+      "many": "قطع غير كافية: {count}",
+      "other": "قطع غير كافية: {count}"
+    },
+    "takeShortLeft": "عددها غير كافٍ، لذلك لن يُخصم منها شيء.",
+    "takeShortPartly": "يُخصم الموجود منها ويصبح عددها 0.",
+    "takePartly": "اخصم الموجود من القطع غير الكافية أيضًا",
+    "takeCount": "يُخصم",
+    "takeLeft": "المتبقي",
+    "takeConfirm": {
+      "zero": "خصم القطع ({count})",
+      "one": "خصم القطع ({count})",
+      "two": "خصم القطع ({count})",
+      "few": "خصم القطع ({count})",
+      "many": "خصم القطع ({count})",
+      "other": "خصم القطع ({count})"
+    },
+    "taken": {
+      "zero": "خُصمت من المخزون لمشروع {name} قطع عددها {count}.",
+      "one": "خُصمت من المخزون لمشروع {name} قطع عددها {count}.",
+      "two": "خُصمت من المخزون لمشروع {name} قطع عددها {count}.",
+      "few": "خُصمت من المخزون لمشروع {name} قطع عددها {count}.",
+      "many": "خُصمت من المخزون لمشروع {name} قطع عددها {count}.",
+      "other": "خُصمت من المخزون لمشروع {name} قطع عددها {count}."
+    }
   },
   "schematic": {
     "emptyTitle": "لا يوجد مخطط",

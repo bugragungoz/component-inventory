@@ -500,7 +500,36 @@
     "saveFailed": "What you typed is not saved yet: {error}",
     "listFailed": "The parts list could not be read",
     "loadFailed": "The projects could not be read",
-    "times": "x {boards} = {total}"
+    "times": "x {boards} = {total}",
+    "boards": "Boards",
+    "boardsInvalid": "Type how many boards you build: a whole number from 1 to {max}. The number was not changed.",
+    "boardCount": {
+      "one": "{count} board",
+      "other": "{count} boards"
+    },
+    "summaryBoards": {
+      "one": "{count} line, {pieces} needed for {boards}.",
+      "other": "{count} lines, {pieces} needed for {boards}."
+    },
+    "takeTitle": "Take the parts out of stock",
+    "takeBody": "Your counts go down by what {boards} of {name} need. You can undo this right after.",
+    "takeShort": {
+      "one": "{count} part is short",
+      "other": "{count} parts are short"
+    },
+    "takeShortLeft": "There are too few of them, so nothing is taken from them.",
+    "takeShortPartly": "What is there is taken, and their counts become 0.",
+    "takePartly": "Take what is there of the short parts too",
+    "takeCount": "Taken",
+    "takeLeft": "Left after this",
+    "takeConfirm": {
+      "one": "Take {count} piece",
+      "other": "Take {count} pieces"
+    },
+    "taken": {
+      "one": "{count} piece taken out of stock for {name}.",
+      "other": "{count} pieces taken out of stock for {name}."
+    }
   },
   "schematic": {
     "emptyTitle": "No schematic",

@@ -596,7 +596,46 @@
     "saveFailed": "Введённый текст ещё не сохранён: {error}",
     "listFailed": "Не удалось прочитать список деталей",
     "loadFailed": "Не удалось прочитать проекты",
-    "times": "x {boards} = {total}"
+    "times": "x {boards} = {total}",
+    "boards": "Количество плат",
+    "boardsInvalid": "Введите, сколько плат вы собираете: целое число от 1 до {max}. Число не изменено.",
+    "boardCount": {
+      "one": "{count} плату",
+      "few": "{count} платы",
+      "many": "{count} плат",
+      "other": "{count} платы"
+    },
+    "summaryBoards": {
+      "one": "{count} строка, на {boards} нужно {pieces}",
+      "few": "{count} строки, на {boards} нужно {pieces}",
+      "many": "{count} строк, на {boards} нужно {pieces}",
+      "other": "{count} строки, на {boards} нужно {pieces}"
+    },
+    "takeTitle": "Списать детали со склада",
+    "takeBody": "Количества уменьшатся на столько, сколько нужно проекту {name} на {boards}. Это можно сразу отменить.",
+    "takeShort": {
+      "one": "Не хватает {count} детали",
+      "few": "Не хватает {count} деталей",
+      "many": "Не хватает {count} деталей",
+      "other": "Не хватает {count} детали"
+    },
+    "takeShortLeft": "Их слишком мало, поэтому они не списываются.",
+    "takeShortPartly": "Списывается всё, что есть, и их количество станет 0.",
+    "takePartly": "Списать и то, что есть из недостающих деталей",
+    "takeCount": "Списать",
+    "takeLeft": "Останется",
+    "takeConfirm": {
+      "one": "Списать {count} шт.",
+      "few": "Списать {count} шт.",
+      "many": "Списать {count} шт.",
+      "other": "Списать {count} шт."
+    },
+    "taken": {
+      "one": "Для проекта {name} списано {count} шт.",
+      "few": "Для проекта {name} списано {count} шт.",
+      "many": "Для проекта {name} списано {count} шт.",
+      "other": "Для проекта {name} списано {count} шт."
+    }
   },
   "schematic": {
     "emptyTitle": "Схемы нет",

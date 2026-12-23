@@ -10,17 +10,20 @@ import { Button } from '../../components/Button';
 import { TextArea, TextField } from '../../components/Field';
 import { IconButton } from '../../components/IconButton';
 import { Badge, EmptyState, Spinner, Tabs } from '../../components/Misc';
-import { t } from '../../i18n';
+import { formatNumber, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, refreshUsage } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { errorMessage } from '../inventory/labels';
 import { LoadFailed } from './LoadFailed';
-import { AddLine, BomTable } from './PartsList';
+import { AddLine, BomTable, CountInput } from './PartsList';
 import { Schematic } from './Schematic';
 import { SchematicBomDialog } from './SchematicBomDialog';
 import { loadProjects, projects, projectsLoaded, selectedProject, toastUndo, upsertProject } from './state';
+import { TakeStockDialog } from './TakeStockDialog';
 import { useAutosave } from './useAutosave';
+
+const MAX_BOARDS = 100_000;
 
 function ProjectList() {
   const [name, setName] = useState('');
@@ -84,6 +87,7 @@ function ProjectDetail({ project }: { project: Project }) {
   const [tab, setTab] = useState<'bom' | 'schematic' | 'notes'>('bom');
   const [texts, setTexts] = useState({ name: project.name, description: project.description, notes: project.notes });
   const [schematicText, setSchematicText] = useState<string | null>(null);
+  const [taking, setTaking] = useState(false);
   const stored = useRef(project);
   stored.current = project;
   const asked = useRef(0);
@@ -148,7 +152,7 @@ function ProjectDetail({ project }: { project: Project }) {
   };
 
   const shortage = bom?.reduce((a, r) => a + r.shortage, 0) ?? 0;
-  const needed = bom?.reduce((a, r) => a + r.needed, 0) ?? 0;
+  const pieces = t('status.pieces', { count: bom?.reduce((a, r) => a + r.needed, 0) ?? 0 });
   return (
     <section class="project-detail" aria-label={project.name}>
       <header class="project-head">
@@ -156,12 +160,25 @@ function ProjectDetail({ project }: { project: Project }) {
           onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value })} onBlur={leaveName} onKeyDown={(e) => { if (e.key === 'Enter') void save.flush(); }} />
         <Button variant="danger" size="sm" icon="trash" onClick={() => void remove()}>{t('projects.delete')}</Button>
       </header>
-      {bom ? (
-        <p class="project-summary muted num">
-          {t('projects.summary', { count: bom.length, pieces: t('status.pieces', { count: needed }) })}{' '}
-          {shortage > 0 ? <Badge tone="warn">{t('projects.missingTotal', { count: shortage })}</Badge> : bom.length ? <Badge tone="ok">{t('projects.allInStock')}</Badge> : null}
-        </p>
-      ) : null}
+      <div class="project-summary num">
+        <label>
+          {t('projects.boards')}
+          <CountInput value={project.boards} max={MAX_BOARDS} label={t('projects.boards')} refused={t('projects.boardsInvalid', { max: formatNumber(MAX_BOARDS) })}
+            onSave={async (boards) => { upsertProject(await api.updateProject({ id: project.id, boards })); void reload(); }} />
+        </label>
+        {bom ? (
+          <>
+            <span class="muted">
+              {project.boards > 1
+                ? t('projects.summaryBoards', { count: bom.length, pieces, boards: t('projects.boardCount', { count: project.boards }) })
+                : t('projects.summary', { count: bom.length, pieces })}
+            </span>
+            {shortage > 0 ? <Badge tone="warn">{t('projects.missingTotal', { count: shortage })}</Badge> : bom.length ? <Badge tone="ok">{t('projects.allInStock')}</Badge> : null}
+          </>
+        ) : null}
+        <span class="grow" />
+        {bom?.length ? <Button size="sm" icon="stock" onClick={() => setTaking(true)}>{t('projects.takeTitle')}</Button> : null}
+      </div>
       <Tabs value={tab} onChange={setTab} label={t('projects.tabs')}
         tabs={[{ value: 'bom', label: t('projects.bom'), count: bom?.length }, { value: 'schematic', label: t('projects.schematic') }, { value: 'notes', label: t('projects.notes') }]} />
       <div class="tab-panel" role="tabpanel">
@@ -184,6 +201,7 @@ function ProjectDetail({ project }: { project: Project }) {
           </div>
         ) : null}
       </div>
+      {taking ? <TakeStockDialog project={project} onClose={() => setTaking(false)} /> : null}
       {schematicText !== null ? <SchematicBomDialog project={project} text={schematicText} onClose={() => setSchematicText(null)} onDone={() => void reload()} /> : null}
     </section>
   );

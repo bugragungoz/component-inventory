@@ -500,7 +500,36 @@
     "saveFailed": "Ihre Eingabe ist noch nicht gespeichert: {error}",
     "listFailed": "Die Stückliste konnte nicht gelesen werden",
     "loadFailed": "Die Projekte konnten nicht gelesen werden",
-    "times": "x {boards} = {total}"
+    "times": "x {boards} = {total}",
+    "boards": "Platinen",
+    "boardsInvalid": "Geben Sie ein, wie viele Platinen Sie bauen: eine ganze Zahl von 1 bis {max}. Die Zahl wurde nicht geändert.",
+    "boardCount": {
+      "one": "{count} Platine",
+      "other": "{count} Platinen"
+    },
+    "summaryBoards": {
+      "one": "{count} Zeile, {pieces} für {boards} benötigt.",
+      "other": "{count} Zeilen, {pieces} für {boards} benötigt."
+    },
+    "takeTitle": "Teile aus dem Bestand nehmen",
+    "takeBody": "Ihre Anzahlen sinken um das, was {name} für {boards} braucht. Sie können das direkt danach rückgängig machen.",
+    "takeShort": {
+      "one": "{count} Teil reicht nicht",
+      "other": "{count} Teile reichen nicht"
+    },
+    "takeShortLeft": "Davon sind zu wenige da, deshalb wird von ihnen nichts genommen.",
+    "takeShortPartly": "Was da ist, wird genommen, und ihre Anzahl wird 0.",
+    "takePartly": "Auch von den knappen Teilen nehmen, was da ist",
+    "takeCount": "Entnahme",
+    "takeLeft": "Danach übrig",
+    "takeConfirm": {
+      "one": "{count} Stück entnehmen",
+      "other": "{count} Stück entnehmen"
+    },
+    "taken": {
+      "one": "{count} Stück für {name} aus dem Bestand genommen.",
+      "other": "{count} Stück für {name} aus dem Bestand genommen."
+    }
   },
   "schematic": {
     "emptyTitle": "Kein Schaltplan",

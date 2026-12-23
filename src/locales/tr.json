@@ -500,7 +500,36 @@
     "saveFailed": "Yazdıklarınız henüz kaydedilmedi: {error}",
     "listFailed": "Parça listesi okunamadı",
     "loadFailed": "Projeler okunamadı",
-    "times": "x {boards} = {total}"
+    "times": "x {boards} = {total}",
+    "boards": "Kart sayısı",
+    "boardsInvalid": "Kaç kart yapacağınızı yazın: 1 ile {max} arasında bir tam sayı. Sayı değiştirilmedi.",
+    "boardCount": {
+      "one": "{count} kart",
+      "other": "{count} kart"
+    },
+    "summaryBoards": {
+      "one": "{count} satır, {boards} için {pieces} gerekli.",
+      "other": "{count} satır, {boards} için {pieces} gerekli."
+    },
+    "takeTitle": "Parçaları stoktan düş",
+    "takeBody": "Adetleriniz, {name} projesinden {boards} için gerekenler kadar azalır. Hemen ardından geri alabilirsiniz.",
+    "takeShort": {
+      "one": "{count} parça yetersiz",
+      "other": "{count} parça yetersiz"
+    },
+    "takeShortLeft": "Bunlardan yeterince yok; bu yüzden onlardan hiçbir şey düşülmez.",
+    "takeShortPartly": "Eldekiler düşülür ve adetleri 0 olur.",
+    "takePartly": "Yetersiz parçalardan eldekileri de düş",
+    "takeCount": "Düşülecek",
+    "takeLeft": "Kalan",
+    "takeConfirm": {
+      "one": "{count} adet düş",
+      "other": "{count} adet düş"
+    },
+    "taken": {
+      "one": "{name} için stoktan {count} adet düşüldü.",
+      "other": "{name} için stoktan {count} adet düşüldü."
+    }
   },
   "schematic": {
     "emptyTitle": "Şema yok",

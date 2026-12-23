@@ -112,7 +112,8 @@
 .title-input { flex: 1; min-width: 0; text-overflow: ellipsis; padding: 4px 8px; margin-inline-start: -8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; font-size: 22px; font-weight: 600; color: var(--ink); }
 .title-input:hover { border-color: var(--line-strong); }
 .title-input:focus-visible { border-color: var(--ink); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.project-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.project-summary { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.project-summary label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
 .tab-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .add-line { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
 .add-line-search { position: relative; flex: 1; min-width: 240px; }
