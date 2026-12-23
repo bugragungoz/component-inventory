@@ -270,8 +270,9 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
       return;
     }
     setBusy(true);
-    await adjustQuantity(existing, n);
+    const added = await adjustQuantity(existing, n);
     setBusy(false);
+    if (!added) return;
     editing.value = null;
     detailId.value = existing.id;
     toast(t('edit.addedToExisting', { count: n, code: existing.part_code }), { tone: 'ok' });

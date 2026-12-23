@@ -84,13 +84,15 @@ export async function savePart(input: ComponentInput): Promise<Component> {
   return saved;
 }
 
-/** Adds (or takes away) pieces; the movement log records it. */
-export async function adjustQuantity(c: Component, delta: number): Promise<void> {
-  if (!delta) return;
+/** Adds (or takes away) pieces; the movement log records it. False, after a notice, when nothing was written. */
+export async function adjustQuantity(c: Component, delta: number): Promise<boolean> {
+  if (!delta) return true;
   try {
     upsertLocal(await api.adjustQuantity(c.id, delta));
+    return true;
   } catch (e) {
     toast(errorMessage(e), { tone: 'warn' });
+    return false;
   }
 }
 

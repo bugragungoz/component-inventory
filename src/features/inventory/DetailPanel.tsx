@@ -36,8 +36,9 @@ function Stepper({ c }: { c: Component }) {
   const [busy, setBusy] = useState(false);
   const run = async (delta: number) => {
     setBusy(true);
-    await adjustQuantity(c, delta);
+    const written = await adjustQuantity(c, delta);
     setBusy(false);
+    return written;
   };
   const setTo = async () => {
     const n = parseUserQuantity(text, locale.value);
@@ -45,8 +46,7 @@ function Stepper({ c }: { c: Component }) {
       toast(t('detail.qtyInvalid'), { tone: 'warn' });
       return;
     }
-    setText('');
-    await run(n - c.quantity);
+    if (await run(n - c.quantity)) setText('');
   };
   return (
     <div class="stepper" role="group" aria-label={t('detail.quantity')}>
