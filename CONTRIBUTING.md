@@ -5,7 +5,7 @@ how to add or review a language.
 
 ## Setup
 
-Node.js 22.5 or newer, Rust stable (1.85 or newer). On Linux the Tauri shell needs
+Node.js 22.5 or newer, Rust stable (1.89 or newer). On Linux the Tauri shell needs
 `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev`.
 
 ```bash
