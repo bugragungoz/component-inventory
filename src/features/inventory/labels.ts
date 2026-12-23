@@ -1,8 +1,9 @@
 /** Translated labels for stored English values (categories, fields, reasons, error codes). */
 import type { AppError } from '../../api/invoke';
 import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
-import { categoryLabelKey, subcategoryLabelKey } from '../../domain/taxonomy';
-import { has, t } from '../../i18n';
+import { fold } from '../../domain/search';
+import { allSubcategoryNames, CANONICAL_CATEGORIES, categoryLabelKey, isCanonicalCategory, normalizeCategory, subcategoriesFor, subcategoryLabelKey } from '../../domain/taxonomy';
+import { has, inEveryLanguage, t } from '../../i18n';
 
 export function categoryLabel(name: string): string {
   const key = categoryLabelKey(name);
@@ -12,6 +13,43 @@ export function categoryLabel(name: string): string {
 export function subcategoryLabel(name: string): string {
   const key = subcategoryLabelKey(name);
   return key ? t(key) : name;
+}
+
+/** Folded labels of `names` in every language, each with the stored name. The first name wins. */
+function byLabel(names: string[], prefix: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const name of names) if (!map.has(fold(name))) map.set(fold(name), name);
+  for (const name of names) {
+    for (const label of inEveryLanguage(`${prefix}.${name}`)) if (!map.has(fold(label))) map.set(fold(label), name);
+  }
+  return map;
+}
+
+let categories: Map<string, string> | null = null;
+const subcategories = new Map<string, Map<string, string>>();
+
+/**
+ * The stored (English) name for a category as the owner types it or a file has it: a label in any of
+ * the app's languages, a usual other name, or a category of the owner's, which stays as it is.
+ */
+export function storedCategory(text: string): string {
+  const known = normalizeCategory(text);
+  if (isCanonicalCategory(known)) return known;
+  categories ??= byLabel(CANONICAL_CATEGORIES, 'category');
+  return categories.get(fold(known)) ?? known;
+}
+
+/** The same for a subcategory. The ones of `category` go first, because some labels stand for two. */
+export function storedSubcategory(text: string, category = ''): string {
+  const name = text.trim();
+  if (!name) return '';
+  for (const scope of [category, '']) {
+    let map = subcategories.get(scope);
+    if (!map) subcategories.set(scope, (map = byLabel(scope ? subcategoriesFor(scope, [], 'en') : allSubcategoryNames(), 'subcategory')));
+    const hit = map.get(fold(name));
+    if (hit) return hit;
+  }
+  return name;
 }
 
 export function fieldLabel(key: string): string {
