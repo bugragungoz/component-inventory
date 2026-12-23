@@ -249,7 +249,11 @@
     "saved": "{code} kaydedildi.",
     "show": "Göster",
     "readAs": "{value} olarak okunur.",
-    "errCategoryName": "Yeni kategori için bir ad yazın ya da listeden birini seçin."
+    "errCategoryName": "Yeni kategori için bir ad yazın ya da listeden birini seçin.",
+    "resistor": "Direnç",
+    "replaceTitle": "Açıklama değiştirilsin mi?",
+    "replaceBody": "“{old}” yerine “{new}” yazılacak.",
+    "replace": "Değiştir"
   },
   "rename": {
     "title": "{name} adını değiştir",

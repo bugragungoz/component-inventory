@@ -249,7 +249,11 @@
     "saved": "{code} gespeichert.",
     "show": "Anzeigen",
     "readAs": "Wird als {value} gelesen.",
-    "errCategoryName": "Geben Sie einen Namen für die neue Kategorie ein oder wählen Sie eine aus der Liste."
+    "errCategoryName": "Geben Sie einen Namen für die neue Kategorie ein oder wählen Sie eine aus der Liste.",
+    "resistor": "Widerstand",
+    "replaceTitle": "Beschreibung ersetzen?",
+    "replaceBody": "Aus „{old}“ wird „{new}“.",
+    "replace": "Ersetzen"
   },
   "rename": {
     "title": "{name} umbenennen",

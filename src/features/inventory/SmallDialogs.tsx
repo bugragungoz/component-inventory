@@ -9,7 +9,6 @@ import { TextField } from '../../components/Field';
 import { IconButton } from '../../components/IconButton';
 import { Kbd, Note } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { normalizeCategory } from '../../domain/taxonomy';
 import { t } from '../../i18n';
 import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, storagePlaces } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
@@ -17,21 +16,23 @@ import { toast } from '../../state/toasts';
 import { columnsOpen, placeTarget, renameTarget, shortcutsOpen } from '../../state/ui';
 import { bulkDone } from './actions';
 import { BASE_COLUMNS, customColumnDefs } from './columns';
-import { categoryLabel, errorMessage, subcategoryLabel } from './labels';
+import { categoryLabel, errorMessage, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
 
 export function RenameDialog({ target }: { target: { category: string; subcategory: string | null } }) {
   const isSub = target.subcategory !== null;
   const from = target.subcategory ?? target.category;
-  const [name, setName] = useState(from);
+  const label = isSub ? subcategoryLabel : categoryLabel;
+  const [name, setName] = useState(label(from));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const count = isSub
-    ? categoryTree.value.find((n) => n.name === target.category)?.subs.find((s) => s.name === from)?.count ?? 0
-    : categoryTree.value.find((n) => n.name === from)?.count ?? 0;
+  const names: Array<{ name: string; count: number }> = isSub ? categoryTree.value.find((n) => n.name === target.category)?.subs ?? [] : categoryTree.value;
+  const count = names.find((n) => n.name === from)?.count ?? 0;
+  // The label of the name itself is no new name, whatever else it could stand for.
+  const to = !name.trim() || name.trim() === label(from) ? from : isSub ? storedSubcategory(name, target.category) : storedCategory(name);
+  const joins = to !== from && names.some((n) => n.name === to);
   const close = () => { renameTarget.value = null; };
   const submit = async (e: Event) => {
     e.preventDefault();
-    const to = isSub ? name.trim() : normalizeCategory(name);
     if (!name.trim()) {
       setError(t('rename.errEmpty'));
       return;
@@ -49,17 +50,16 @@ export function RenameDialog({ target }: { target: { category: string; subcatego
         if (isSub && filterSubcategory.value === from) filterSubcategory.value = to;
       });
       close();
-      bulkDone(t('rename.done', { count: r.count, name: isSub ? subcategoryLabel(to) : categoryLabel(to) }), r);
+      bulkDone(t('rename.done', { count: r.count, name: label(to) }), r);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
   };
-  const existing = !isSub && name.trim() && normalizeCategory(name) !== from && categoryTree.value.some((n) => n.name === normalizeCategory(name));
   return (
     <Dialog
-      title={isSub ? t('rename.subTitle', { name: subcategoryLabel(from) }) : t('rename.title', { name: categoryLabel(from) })}
+      title={t(isSub ? 'rename.subTitle' : 'rename.title', { name: label(from) })}
       onClose={close}
       busy={busy}
       size="question"
@@ -73,7 +73,7 @@ export function RenameDialog({ target }: { target: { category: string; subcatego
       <form id="rename-form" onSubmit={(e) => void submit(e)} class="stack">
         <TextField label={t('rename.newName')} value={name} onValue={(v) => { setName(v); setError(null); }} error={error} data-autofocus
           hint={t('rename.hint', { count })} />
-        {existing ? <Note icon="merge" tone="info">{t('rename.mergeNote', { name: categoryLabel(normalizeCategory(name)) })}</Note> : null}
+        {joins ? <Note icon="merge" tone="info">{t('rename.mergeNote', { name: label(to) })}</Note> : null}
       </form>
     </Dialog>
   );

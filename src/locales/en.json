@@ -249,7 +249,11 @@
     "saved": "{code} saved.",
     "show": "Show",
     "readAs": "Read as {value}.",
-    "errCategoryName": "Type a name for the new category, or pick one from the list."
+    "errCategoryName": "Type a name for the new category, or pick one from the list.",
+    "resistor": "Resistor",
+    "replaceTitle": "Replace the description?",
+    "replaceBody": "“{old}” becomes “{new}”.",
+    "replace": "Replace"
   },
   "rename": {
     "title": "Rename {name}",

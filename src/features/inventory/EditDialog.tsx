@@ -24,7 +24,7 @@ import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { detailId, editing, newPartDraft } from '../../state/ui';
 import { adjustQuantity, blankInput, findByCode, savePart, toInput } from './actions';
-import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, subcategoryLabel } from './labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
 
 type TextKeys = 'part_code' | 'category' | 'subcategory' | 'package' | 'manufacturer' | 'mpn' | 'location' | 'preferred_supplier' | 'resistance' |
@@ -55,9 +55,10 @@ function readAs(text: string): string | undefined {
   return n === null ? undefined : t('edit.readAs', { value: userNumberText(n, locale.value) });
 }
 
+/** The subcategory is typed, so the form holds it by its label; the stored name is English. */
 export function toForm(c: ComponentInput): Form {
   return {
-    part_code: c.part_code, category: c.category === UNCATEGORIZED ? '' : c.category, subcategory: c.subcategory, package: c.package,
+    part_code: c.part_code, category: c.category === UNCATEGORIZED ? '' : c.category, subcategory: subcategoryLabel(c.subcategory), package: c.package,
     manufacturer: c.manufacturer, mpn: c.mpn, location: c.location, preferred_supplier: c.preferred_supplier, resistance: c.resistance,
     tolerance: c.tolerance, description: c.description, datasheet_url: c.datasheet_url, notes: c.notes, image_path: c.image_path,
     quantity: numText(c.quantity), voltage_max: numText(c.voltage_max), current_max: numText(c.current_max), power_rating: numText(c.power_rating),
@@ -88,9 +89,9 @@ export function autoDescription(f: Form): string {
     if (r) parts.push(/[a-zA-ZΩ]/.test(r) ? r : `${r}Ω`);
     if (f.tolerance.trim()) parts.push(f.tolerance.trim().endsWith('%') ? f.tolerance.trim() : `${f.tolerance.trim()}%`);
     if (f.power_rating.trim()) parts.push(`${f.power_rating.trim()}W`);
-    parts.push(sub || 'Resistor');
+    parts.push(sub || (f.category === 'Resistors' ? t('edit.resistor') : categoryLabel(f.category)));
   } else {
-    parts.push(sub || f.category.trim());
+    parts.push(sub || categoryLabel(f.category.trim()));
     if (v) parts.push(`${v}V`);
     if (i && type !== 'capacitor') parts.push(`${i}A`);
   }
@@ -103,7 +104,7 @@ export function fillEmpty(f: Form, hint: Partial<PartHint & LibraryPart>): Form 
   const set = (k: TextKeys, v: string | undefined) => { if (v && !out[k].trim()) out[k] = v; };
   if (hint.category && (!out.category || out.category === UNCATEGORIZED)) out.category = normalizeCategory(hint.category);
   // Only into its own category: a BC547B that the owner filed under diodes is no "BJT NPN" there.
-  if (hint.category && out.category === normalizeCategory(hint.category)) set('subcategory', hint.subcategory);
+  if (hint.category && out.category === normalizeCategory(hint.category)) set('subcategory', subcategoryLabel(hint.subcategory ?? ''));
   set('package', hint.package);
   set('manufacturer', hint.manufacturer);
   set('mpn', hint.mpn);
@@ -175,10 +176,11 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
   const attributes = texts('attributes', 'attr', isNumberParameter, attrLabel);
   const custom = texts('custom_fields', 'cc', isNumberColumn, (key) => customColumns.value.find((cc) => cc.col_key === key)?.col_label ?? key);
   if (Object.keys(errors).length) return { errors };
+  const category = newCategory ? storedCategory(f.category) : normalizeCategory(f.category);
   return {
     errors,
     input: {
-      part_code: f.part_code.trim(), category: newCategory ? storedCategory(f.category) : normalizeCategory(f.category), subcategory: f.subcategory.trim(), quantity: quantity!,
+      part_code: f.part_code.trim(), category, subcategory: f.subcategory === before.subcategory ? source.subcategory : storedSubcategory(f.subcategory, category), quantity: quantity!,
       package: f.package, manufacturer: f.manufacturer, mpn: f.mpn, location: f.location, preferred_supplier: f.preferred_supplier,
       voltage_max: nums.voltage_max ?? null, current_max: nums.current_max ?? null, resistance: f.resistance, tolerance: f.tolerance,
       power_rating: nums.power_rating ?? null, description: f.description, datasheet_url: url, unit_price: nums.unit_price ?? null,
@@ -210,7 +212,7 @@ function Suggestions({ code, onUse }: { code: string; onUse: (hint: Partial<Part
           <Icon name="wand" size={16} />
           <div class="suggest-text">
             <strong>{t('edit.rulesKnow')}</strong>
-            <span class="muted">{[rule.category && categoryLabel(normalizeCategory(rule.category)), rule.subcategory, rule.package, rule.description].filter(Boolean).join(' · ')}</span>
+            <span class="muted">{[rule.category && categoryLabel(normalizeCategory(rule.category)), rule.subcategory && subcategoryLabel(rule.subcategory), rule.package, rule.description].filter(Boolean).join(' · ')}</span>
           </div>
           <Button size="sm" onClick={() => onUse(rule, t('edit.rulesKnow'))}>{t('edit.fillEmpty')}</Button>
         </div>
@@ -274,9 +276,9 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
   const showCustomField = customCategory || (!!form.category && !categories.includes(form.category));
   const subs = useMemo(() => {
     const inUse = categoryTree.value.find((n) => n.name === form.category)?.subs.map((s) => s.name) ?? [];
-    return subcategoriesFor(form.category, inUse, locale.value);
+    return [...new Set(subcategoriesFor(form.category, inUse, locale.value).map(subcategoryLabel))].sort(compareText);
   }, [form.category, categoryTree.value]);
-  const schema = schemaFor(form.category, form.subcategory);
+  const schema = schemaFor(form.category, storedSubcategory(form.subcategory, form.category));
   // Parameters of another category stay with the part; one that is wrong has to be in view.
   const parameters = [...(schema?.fields ?? []), ...Object.values(ATTRIBUTE_FIELDS).filter((f) => errors[`attr.${f.key}`] && !schema?.fields.some((x) => x.key === f.key))];
   const type = typeOf(form.category);
@@ -335,6 +337,16 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     if (filled.category !== form.category) setCustomCategory(false);
     setForm(filled);
     toast(t('edit.filledFrom', { source: label }), { tone: 'ok' });
+  };
+
+  const writeDescription = async () => {
+    const text = autoDescription(form);
+    const old = form.description.trim();
+    if (old && old !== text) {
+      const ok = await confirm({ title: t('edit.replaceTitle'), body: t('edit.replaceBody', { old: old.length > 200 ? `${old.slice(0, 200)}...` : old, new: text }), confirmLabel: t('edit.replace'), cancelLabel: t('common.cancel') });
+      if (!ok) return;
+    }
+    set('description', text);
   };
 
   const setMode = (form_mode: 'simple' | 'detailed') => {
@@ -420,7 +432,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
         <div>
           <TextField label={fieldLabel('subcategory')} value={form.subcategory} onValue={(v) => set('subcategory', v)} list="edit-subs" autoComplete="off" />
           <datalist id="edit-subs">
-            {subs.map((s) => <option value={s} label={subcategoryLabel(s) !== s ? subcategoryLabel(s) : undefined} key={s} />)}
+            {subs.map((s) => <option value={s} key={s} />)}
           </datalist>
         </div>
         <TextField label={fieldLabel('package')} value={form.package} onValue={(v) => set('package', v)} mono autoComplete="off" />
@@ -428,13 +440,13 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
         <div class="span-2">
           <TextArea label={fieldLabel('description')} value={form.description} onValue={(v) => set('description', v)} rows={2} />
           <div class="inline-actions">
-            <Button size="sm" variant="quiet" onClick={() => set('description', autoDescription(form))} disabled={!form.category && !form.subcategory}>{t('edit.autoDescription')}</Button>
+            <Button size="sm" variant="quiet" onClick={() => void writeDescription()} disabled={!form.category && !form.subcategory}>{t('edit.autoDescription')}</Button>
             <Button size="sm" variant="quiet" disabled={!form.description.trim()}
               onClick={() => {
                 const hit = categorizeByDescription(form.description);
                 if (!hit) { toast(t('edit.noCategoryGuess'), { tone: 'info' }); return; }
                 setCustomCategory(false);
-                setForm((f) => ({ ...f, category: normalizeCategory(hit.category), subcategory: hit.subcategory || f.subcategory }));
+                setForm((f) => ({ ...f, category: normalizeCategory(hit.category), subcategory: hit.subcategory ? subcategoryLabel(hit.subcategory) : f.subcategory }));
                 toast(t('edit.categoryGuessed', { category: categoryLabel(normalizeCategory(hit.category)) }), { tone: 'ok' });
               }}>{t('edit.guessCategory')}</Button>
           </div>

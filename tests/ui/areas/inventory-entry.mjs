@@ -178,4 +178,66 @@ await scenario('a mark that can mean two things is never read as something else 
   check('and that is what is stored', c?.quantity === 1000 && c?.voltage_max === 1.25, JSON.stringify([c?.quantity, c?.voltage_max]));
 });
 
+await scenario('subcategories are shown and typed in the language of the screen and stored in English', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('UF4007', { category: 'Diodes', subcategory: 'Fast Recovery' }) });
+  await h.call('save_component', { component: part('C-220UF', { category: 'Capacitors', subcategory: 'Electrolytic' }) });
+  await h.open();
+  const field = page.getByLabel('Alt kategori', { exact: true });
+  const save = async (name) => { await page.getByRole('button', { name, exact: true }).last().click(); await formClosed(h); };
+  await rowFor(h, 'UF4007').click();
+  await page.getByRole('button', { name: 'Düzenle', exact: true }).click();
+  check('the form shows the word that the table shows', (await field.inputValue()) === 'Hızlı toparlanmalı', await field.inputValue());
+  const offered = await page.locator('#edit-subs option').evaluateAll((l) => l.map((o) => o.value));
+  check('and offers the others in Turkish, in order', offered.includes('Doğrultucu') && !offered.includes('Rectifier') && offered.join() === [...offered].sort(new Intl.Collator('tr', { sensitivity: 'base', numeric: true }).compare).join(), offered.slice(0, 5).join(', '));
+  await page.locator('#edit-form textarea').last().fill('çekmece 2');
+  await save('Değişiklikleri kaydet');
+  check('saving something else keeps the stored name', (await all(h)).UF4007.subcategory === 'Fast Recovery', (await all(h)).UF4007.subcategory);
+
+  await page.keyboard.press('Control+n');
+  await page.fill('#edit-part-code', 'C-100UF');
+  await page.getByLabel('Kategori', { exact: true }).selectOption({ label: 'Kondansatörler' });
+  await field.fill('elektrolitik');
+  await save('Parçayı ekle');
+  check('a typed label is stored under the English name', (await all(h))['C-100UF'].subcategory === 'Electrolytic', (await all(h))['C-100UF'].subcategory);
+
+  // The words a description is written with are the owner's too, and a typed one is not replaced without a question.
+  await page.keyboard.press('Control+n');
+  await page.getByRole('button', { name: 'Ayrıntılı', exact: true }).click();
+  await page.fill('#edit-part-code', 'R-10K');
+  await page.getByLabel('Kategori', { exact: true }).selectOption({ label: 'Dirençler' });
+  await page.locator('#edit-form').getByLabel('Değer', { exact: true }).fill('10k');
+  const text = page.locator('#edit-form textarea').first();
+  const write = page.getByRole('button', { name: 'Açıklamayı yaz' });
+  await write.click();
+  check('Write description uses the language of the screen', (await text.inputValue()) === '10k Direnç', await text.inputValue());
+  await text.fill('Eski radyodan çıkan');
+  await write.click();
+  await page.waitForTimeout(200);
+  check('it asks before it replaces a typed description', await page.locator('.bg-dialog-question').isVisible());
+  await page.locator('.bg-dialog-question [data-cancel]').click({ timeout: 3000 }).catch(() => {});
+  check('Cancel keeps the typed one', (await text.inputValue()) === 'Eski radyodan çıkan', await text.inputValue());
+});
+
+await scenario('a category is renamed by the name the screen shows', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('BT136', { category: 'Thyristors', subcategory: 'TRIAC' }) });
+  await h.call('save_component', { component: part('BC547B', { category: 'Transistors' }) });
+  await h.open();
+  await page.locator('.tree-line', { hasText: 'Tristörler' }).hover();
+  await page.getByRole('button', { name: 'Tristörler adını değiştir' }).click();
+  const name = page.getByRole('dialog').getByLabel('Yeni ad', { exact: true });
+  check('the field holds the Turkish name', (await name.inputValue()) === 'Tristörler', await name.inputValue());
+  await page.getByRole('dialog').getByRole('button', { name: 'Adını değiştir', exact: true }).click();
+  await page.waitForTimeout(300);
+  check('leaving it as it is changes nothing', (await all(h)).BT136.category === 'Thyristors', (await all(h)).BT136.category);
+  await page.locator('.tree-line', { hasText: 'Tristörler' }).hover();
+  await page.getByRole('button', { name: 'Tristörler adını değiştir' }).click({ timeout: 3000 });
+  await name.fill('transistörler');
+  check('the dialog says that the category exists', await page.getByRole('dialog').getByText('Transistörler zaten var').isVisible());
+  await page.getByRole('dialog').getByRole('button', { name: 'Adını değiştir', exact: true }).click();
+  await page.locator('.bg-snackbar').first().waitFor({ timeout: 8000 });
+  check('the parts join it', (await all(h)).BT136.category === 'Transistors', (await all(h)).BT136.category);
+});
+
 finish('inventory-entry');

@@ -230,7 +230,11 @@
     "saved": "已保存 {code}。",
     "show": "显示",
     "readAs": "将读作 {value}。",
-    "errCategoryName": "请输入新分类的名称，或从列表中选择一个。"
+    "errCategoryName": "请输入新分类的名称，或从列表中选择一个。",
+    "resistor": "电阻",
+    "replaceTitle": "替换描述？",
+    "replaceBody": "“{old}”将改为“{new}”。",
+    "replace": "替换"
   },
   "rename": {
     "title": "重命名{name}",

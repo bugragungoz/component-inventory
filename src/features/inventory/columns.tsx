@@ -59,7 +59,7 @@ export const BASE_COLUMNS: ColumnDef[] = [
     ),
   },
   { key: 'category', label: () => fieldLabel('category'), width: 'minmax(140px, 0.8fr)', sortable: true, defaultVisible: true, text: (c) => categoryLabel(categoryOf(c)), extra: 26, render: (c) => <Badge title={categoryLabel(categoryOf(c))}>{categoryLabel(categoryOf(c))}</Badge> },
-  { key: 'subcategory', label: () => fieldLabel('subcategory'), width: 'minmax(150px, 1fr)', sortable: true, defaultVisible: true, text: (c) => (c.subcategory ? subcategoryLabel(c.subcategory) : ''), render: (c) => (c.subcategory ? <span class="truncate muted" title={c.subcategory}>{subcategoryLabel(c.subcategory)}</span> : null) },
+  { key: 'subcategory', label: () => fieldLabel('subcategory'), width: 'minmax(150px, 1fr)', sortable: true, defaultVisible: true, text: (c) => (c.subcategory ? subcategoryLabel(c.subcategory) : ''), render: (c) => (c.subcategory ? <span class="truncate muted" title={subcategoryLabel(c.subcategory)}>{subcategoryLabel(c.subcategory)}</span> : null) },
   { key: 'quantity', label: () => fieldLabel('quantity'), width: '112px', align: 'end', sortable: true, defaultVisible: true, fixed: true, render: quantityCell },
   { key: 'description', label: () => fieldLabel('description'), width: 'minmax(220px, 2.4fr)', sortable: true, defaultVisible: true, text: (c) => c.description, render: (c) => <span class="truncate muted" title={c.description}>{c.description}</span> },
   { key: 'package', label: () => fieldLabel('package'), width: '110px', sortable: true, mono: true, defaultVisible: true, text: (c) => c.package, render: (c) => text(c.package) },

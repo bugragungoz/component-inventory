@@ -325,7 +325,11 @@
     "saved": "حُفظ {code}.",
     "show": "عرض",
     "readAs": "تُقرأ على أنها {value}.",
-    "errCategoryName": "اكتب اسمًا للفئة الجديدة أو اختر فئة من القائمة."
+    "errCategoryName": "اكتب اسمًا للفئة الجديدة أو اختر فئة من القائمة.",
+    "resistor": "مقاومة",
+    "replaceTitle": "استبدال الوصف؟",
+    "replaceBody": "سيُكتب «{new}» بدلًا من «{old}».",
+    "replace": "استبدال"
   },
   "rename": {
     "title": "إعادة تسمية {name}",
