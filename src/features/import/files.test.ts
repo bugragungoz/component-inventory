@@ -33,3 +33,20 @@ describe('column names', () => {
     expect(totals((await csv('Part Code;Quantity;Value\nR-10K;5;10k\n')).rows)).toMatchObject({ lines: 1, pieces: 5 });
   });
 });
+
+describe('the count column', () => {
+  it('is what was ordered, never the stock of the shop or the money', async () => {
+    expect(written(await csv('Ürün Kodu;Stok Miktarı;Sipariş Adedi\nLM358;25000;5\nNE555;;10\n'))).toEqual(['LM358=5', 'NE555=10']);
+    expect(written(await csv('Part Code,Amount,Qty\nLM358,12.50,5\nNE555,40.00,10\n'))).toEqual(['LM358=5', 'NE555=10']);
+  });
+
+  it('is one column for the whole list: an empty count is not filled from another column', async () => {
+    const d = await csv('Ürün Kodu;Stok Miktarı;Sipariş Adedi\nLM358;25000;\nNE555;30;10\n');
+    expect(d.rows.map((r) => r.units)).toEqual([null, 10]);
+    expect(d.rows[1]!.why).toContainEqual({ code: 'read-from', column: 'Sipariş Adedi' });
+  });
+
+  it('is not a column without a single value', async () => {
+    expect(written(await csv('Ürün Kodu;Sipariş Adedi;Stok Adedi\nLM358;;12\nNE555;;7\n'))).toEqual(['LM358=12', 'NE555=7']);
+  });
+});

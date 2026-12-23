@@ -7,7 +7,7 @@ import { packFromName, shopLabel, SHOPS, type CleanPayload } from '@cinv/core';
 import type { ImportRow, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupComponent } from '../../domain/classify/datasheetDb';
-import { applyColumnMap, type ColumnMap, type RawRow } from '../../domain/importCore';
+import { applyColumnMap, columnsOf, type ColumnMap, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { normalizeCategory } from '../../domain/taxonomy';
@@ -100,10 +100,9 @@ export function needsLook(r: DraftRow): boolean {
 
 /** Rows from a table (CSV, Excel, a PDF table) through the column map. */
 export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, label: string, site?: string): Draft {
-  const columns = [...new Set(raw.flatMap((r) => Object.keys(r)))];
-  const qtyColumn = Object.keys(map).find((k) => map[k] === 'quantity') ?? null;
+  const columns = columnsOf(raw);
   const rows: DraftRow[] = [];
-  for (const m of applyColumnMap(raw, map)) {
+  for (const { values: m, from } of applyColumnMap(raw, map)) {
     const r = blankRow();
     r.part_code = (m.part_code ?? '').trim();
     r.name = (m.description ?? '').trim();
@@ -125,7 +124,7 @@ export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, 
     r.power_rating = parseLocaleNumber(m.power_rating);
     const rawQty = (m.quantity ?? '').trim();
     const q = rawQty ? parseQuantity(rawQty) : null;
-    if (!qtyColumn) {
+    if (!from.quantity) {
       r.units = 1;
       r.why.push({ code: 'per-piece' });
       r.issues.push({ code: 'no-quantity', raw: '' });
@@ -137,7 +136,7 @@ export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, 
       r.issues.push({ code: 'not-whole', raw: rawQty });
     } else {
       r.units = q;
-      r.why.push({ code: 'read-from', column: qtyColumn });
+      r.why.push({ code: 'read-from', column: from.quantity });
     }
     const rule = site ? packFromName(site, r.name) : null;
     if (rule) {

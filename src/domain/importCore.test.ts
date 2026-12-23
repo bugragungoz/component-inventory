@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RawRow } from './importCore';
-import { applyColumnMap, cropPdfTableRows, detectDelimiter, guessColumnMap, IMPORT_FIELDS, isSummaryRow, normalizeHeader, tableToRows } from './importCore';
+import { applyColumnMap, chooseField, cropPdfTableRows, detectDelimiter, guessColumnMap, IMPORT_FIELDS, isSummaryRow, normalizeHeader, tableToRows } from './importCore';
 import { extractMpnFromText, isDiscardableImportRow, isPlaceholderPartCode, resolvePartCodeFromRow } from './importFixup';
 import { lookupComponent } from './classify/datasheetDb';
 import { inEveryLanguage } from '../i18n';
@@ -46,12 +46,31 @@ describe('header mapping', () => {
   it('merges sheets with different header names', () => {
     const raw: RawRow[] = [{ 'Parca Kodu': 'LM7805', Adet: '3' }, { 'Part Code': 'NE555P', Qty: '2' }];
     const rows = applyColumnMap(raw, guessColumnMap(raw));
-    expect(rows.map((r) => [r.part_code, r.quantity])).toEqual([['LM7805', '3'], ['NE555P', '2']]);
+    expect(rows.map((r) => [r.values.part_code, r.values.quantity])).toEqual([['LM7805', '3'], ['NE555P', '2']]);
+    expect(rows.map((r) => r.from.quantity)).toEqual(['Adet', 'Qty']);
+  });
+  it('lets one column of a sheet feed the count, the best one', () => {
+    const count = (...headers: string[]) => {
+      const map = guessColumnMap([Object.fromEntries(headers.map((h) => [h, '1']))]);
+      return headers.filter((h) => map[h] === 'quantity');
+    };
+    expect(count('Stok Miktarı', 'Sipariş Adedi')).toEqual(['Sipariş Adedi']);
+    expect(count('Amount', 'Qty')).toEqual(['Qty']);
+    expect(count('Toplam Adet', 'Adet')).toEqual(['Adet']);
+    expect(count('Kalan Adet', 'Talep Miktarı')).toEqual(['Talep Miktarı']);
+    expect(count('Bestand', 'Anzahl')).toEqual(['Anzahl']);
+    expect(count('Stock')).toEqual(['Stock']);
+  });
+  it('gives the count to another column when the owner says so', () => {
+    const rows: RawRow[] = [{ Kod: 'LM358', Adet: '5', Koli: '2' }, { Code: 'NE555', Qty: '3' }];
+    const map = chooseField(rows, guessColumnMap(rows), 'Koli', 'quantity');
+    expect(map).toMatchObject({ Koli: 'quantity', Adet: null, Qty: 'quantity' });
+    expect(chooseField(rows, map, 'Koli', null)).toMatchObject({ Koli: null, Adet: null, Qty: 'quantity' });
   });
   it('a second column for the same field does not overwrite the first', () => {
     const raw: RawRow[] = [{ Code: 'A1', 'Stok Kodu': 'X', Qty: '1' }, { Code: '', 'Stok Kodu': 'B2', Qty: '1' }];
     const rows = applyColumnMap(raw, guessColumnMap(raw));
-    expect(rows.map((r) => r.part_code)).toEqual(['A1', 'B2']);
+    expect(rows.map((r) => r.values.part_code)).toEqual(['A1', 'B2']);
   });
   it('finds the header row below a title block', () => {
     const { rows, recognized } = tableToRows([['Özdisan Elektronik'], ['Sipariş', '1234'], ['Ürün Kodu', 'Açıklama', 'Adet'], ['LM358ADT', 'IC-358', '10']]);

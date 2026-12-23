@@ -10,7 +10,7 @@ import { Select } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { Badge, EmptyState, Note, Spinner, Tabs } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { IMPORT_FIELDS, type ColumnMap, type ImportField } from '../../domain/importCore';
+import { chooseField, IMPORT_FIELDS, type ColumnMap, type ImportField } from '../../domain/importCore';
 import { parseUserQuantity } from '../../domain/number';
 import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { formatDateTime, formatNumber, locale, parseDbDate, t } from '../../i18n';
@@ -132,7 +132,7 @@ function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: Colum
               <span class="muted truncate mono small" title={sample(c)}>{sample(c) || '-'}</span>
             </div>
             <Select label={t('import.mapping.fieldFor', { column: c })} hideLabel value={map[c] ?? ''}
-              onValue={(v) => onChange({ ...map, [c]: (v || null) as ImportField | null })}
+              onValue={(v) => onChange(chooseField(raw, map, c, (v || null) as ImportField | null))}
               options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) }))]} />
           </div>
         ))}

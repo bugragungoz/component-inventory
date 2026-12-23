@@ -152,25 +152,84 @@ export function detectDelimiter(text: string): string {
 /** Which source column feeds which field. Built from the headers, editable on the review screen. */
 export type ColumnMap = Record<string, ImportField | null>;
 
+/** Two columns are on one sheet when a row has both. */
+function onOneSheet(rows: RawRow[], a: string, b: string): boolean {
+  return rows.some((r) => a in r && b in r);
+}
+
+/** What was ordered goes before a plain count, then sums, what was asked for, a stock, and last a word that can be money. */
+function countRank(header: string): number {
+  const key = headerKey(header);
+  if (/siparis|order|bestell/.test(key)) return 0;
+  if (/amount/.test(key)) return 5;
+  if (/stok|stock|hand|available|mevcut|elde|kalan|bestand/.test(key)) return 4;
+  if (/talep/.test(key)) return 3;
+  return /toplam|total|gesamt|net/.test(key) ? 2 : 1;
+}
+
+/** The columns that can be the count, the best one first. A column without a single value goes last. */
+export function countColumns(rows: RawRow[], headers: string[]): string[] {
+  const empty = (h: string) => !rows.some((r) => String(r[h] ?? '').trim());
+  return headers.filter((h) => normalizeHeader(h) === 'quantity')
+    .map((h) => ({ h, rank: countRank(h) + (empty(h) ? 10 : 0) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map((c) => c.h);
+}
+
+/** The columns by their headers. One column of a sheet feeds the count: two would mix the shop's stock with what was ordered. */
 export function guessColumnMap(rows: RawRow[]): ColumnMap {
-  const headers = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const headers = columnsOf(rows);
   const map: ColumnMap = {};
   for (const h of headers) map[h] = normalizeHeader(h);
+  const taken: string[] = [];
+  for (const h of countColumns(rows, headers)) {
+    if (taken.some((t) => onOneSheet(rows, t, h))) map[h] = null;
+    else taken.push(h);
+  }
   return map;
+}
+
+/** The map after the owner chose a field for a column. A new count column takes over from the one beside it. */
+export function chooseField(rows: RawRow[], map: ColumnMap, column: string, field: ImportField | null): ColumnMap {
+  const next: ColumnMap = { ...map, [column]: field };
+  if (field === 'quantity') {
+    for (const h of Object.keys(next)) if (h !== column && next[h] === 'quantity' && onOneSheet(rows, h, column)) next[h] = null;
+  }
+  return next;
+}
+
+/** Every column of the rows, in order (sheets can have different ones). */
+export function columnsOf(rows: RawRow[]): string[] {
+  const names = new Set<string>();
+  for (const r of rows) for (const h of Object.keys(r)) names.add(h);
+  return [...names];
+}
+
+/** A line of a table as fields, with the column each value came from. */
+export interface MappedLine {
+  /** Its position in the rows. */
+  index: number;
+  values: MappedRow;
+  from: Partial<Record<ImportField, string>>;
 }
 
 /** Applies a column map. Several columns may feed one field (sheets with different headers); the
  *  first non-empty one, in column order, wins. Rows without any mapped value are dropped. */
-export function applyColumnMap(rows: RawRow[], map: ColumnMap): MappedRow[] {
+export function applyColumnMap(rows: RawRow[], map: ColumnMap): MappedLine[] {
   const mappedKeys = Object.keys(map).filter((k) => map[k]);
   const hasPartCode = Object.values(map).includes('part_code');
-  const out: MappedRow[] = [];
-  rows.forEach((row) => {
+  const out: MappedLine[] = [];
+  rows.forEach((row, index) => {
     const r: MappedRow = {};
+    const from: MappedLine['from'] = {};
     for (const k of mappedKeys) {
+      if (!(k in row)) continue;
       const f = map[k]!;
       const v = String(row[k] ?? '').trim();
-      if (!r[f]) r[f] = v;
+      if (!r[f]) {
+        r[f] = v;
+        from[f] = k;
+      }
     }
     const resolved = resolvePartCodeFromRow(r, row, mappedKeys);
     if (resolved) r.part_code = resolved;
@@ -178,7 +237,7 @@ export function applyColumnMap(rows: RawRow[], map: ColumnMap): MappedRow[] {
     if (r.mpn && isPlaceholderPartCode(r.part_code ?? '') && !isPlaceholderPartCode(r.mpn)) r.part_code = r.mpn;
     if (Object.values(r).every((v) => !v)) return;
     if (isDiscardableImportRow(r)) return;
-    out.push(r);
+    out.push({ index, values: r, from });
   });
   return out;
 }
