@@ -8,6 +8,7 @@ import { api } from '../api/commands';
 import type { Component, CustomColumn, UsageSummary } from '../api/types';
 import { fold, matchesAll } from '../domain/search';
 import { UNCATEGORIZED } from '../domain/taxonomy';
+import { categoryLabel, subcategoryLabel } from '../features/inventory/labels';
 import { compareText } from '../i18n';
 import { settings } from './settings';
 
@@ -46,6 +47,8 @@ const haystacks = computed(() => {
 });
 
 function value(c: Component, column: string): unknown {
+  if (column === 'category') return categoryLabel(categoryOf(c));
+  if (column === 'subcategory') return c.subcategory && subcategoryLabel(c.subcategory);
   if (column.startsWith('cc_')) return c.custom_fields[column];
   if (column.startsWith('attr:')) return c.attributes[column.slice(5)];
   return (c as unknown as Record<string, unknown>)[column];
@@ -114,9 +117,9 @@ export const categoryTree = computed<CategoryNode[]>(() => {
     .map(([name, subs]) => ({
       name,
       count: [...subs.values()].reduce((a, b) => a + b, 0),
-      subs: [...subs.entries()].filter(([s]) => s).map(([s, count]) => ({ name: s, count })).sort((a, b) => compareText(a.name, b.name)),
+      subs: [...subs.entries()].filter(([s]) => s).map(([s, count]) => ({ name: s, count })).sort((a, b) => compareText(subcategoryLabel(a.name), subcategoryLabel(b.name))),
     }))
-    .sort((a, b) => (a.name === UNCATEGORIZED ? 1 : b.name === UNCATEGORIZED ? -1 : compareText(a.name, b.name)));
+    .sort((a, b) => (a.name === UNCATEGORIZED ? 1 : b.name === UNCATEGORIZED ? -1 : compareText(categoryLabel(a.name), categoryLabel(b.name))));
 });
 
 export const storagePlaces = computed(() => {

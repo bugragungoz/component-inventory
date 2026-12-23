@@ -4,17 +4,30 @@ import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
 import { storedNumber } from '../../domain/number';
 import { fold } from '../../domain/search';
 import { allSubcategoryNames, CANONICAL_CATEGORIES, categoryLabelKey, isCanonicalCategory, normalizeCategory, subcategoriesFor, subcategoryLabelKey } from '../../domain/taxonomy';
-import { formatValue, has, inEveryLanguage, t } from '../../i18n';
+import { formatValue, has, inEveryLanguage, locale, t } from '../../i18n';
 
-export function categoryLabel(name: string): string {
+/** Looks a label up once per name and language: sorting and searching ask for every part. */
+function remembered(find: (name: string) => string): (name: string) => string {
+  const labels = new Map<string, string>();
+  let language = '';
+  return (name) => {
+    if (language !== locale.value) labels.clear();
+    language = locale.value;
+    let label = labels.get(name);
+    if (label === undefined) labels.set(name, (label = find(name)));
+    return label;
+  };
+}
+
+export const categoryLabel = remembered((name) => {
   const key = categoryLabelKey(name);
   return key ? t(key) : name;
-}
+});
 
-export function subcategoryLabel(name: string): string {
+export const subcategoryLabel = remembered((name) => {
   const key = subcategoryLabelKey(name);
   return key ? t(key) : name;
-}
+});
 
 /** Folded labels of `names` in every language, each with the stored name. The first name wins. */
 function byLabel(names: string[], prefix: string): Map<string, string> {
