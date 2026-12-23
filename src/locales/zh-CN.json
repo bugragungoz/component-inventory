@@ -338,7 +338,8 @@
     "done": {
       "other": "已将 {count} 种元件加入{name}。"
     },
-    "open": "打开项目"
+    "open": "打开项目",
+    "qtyHintBoards": "一块板的数量。如果元件已在清单中，则增加该行数量。"
   },
   "projects": {
     "list": "项目",
@@ -358,7 +359,6 @@
     "matches": "匹配的元件",
     "required": "需要",
     "add": "添加",
-    "addInvalid": "请选择元件并输入需要的数量。",
     "stock": "库存",
     "status": "状态",
     "missing": {
@@ -444,7 +444,7 @@
     },
     "note": "备注",
     "noteFor": "{code} 的备注",
-    "countInvalid": "请输入需要多少件：1 或更大的整数。数量没有改动。",
+    "countInvalid": "请输入需要多少件：1 或更大的整数。",
     "moreMatches": {
       "other": "还有 {count} 种元件符合。继续输入可缩小范围。"
     },
@@ -454,7 +454,7 @@
     "loadFailed": "无法读取项目",
     "times": "x {boards} = {total}",
     "boards": "板数",
-    "boardsInvalid": "请输入你要做几块板：1 到 {max} 的整数。数字没有改动。",
+    "boardsInvalid": "请输入你要做几块板：1 到 {max} 的整数。",
     "boardCount": {
       "other": "{count} 块板"
     },

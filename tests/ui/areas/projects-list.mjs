@@ -1,6 +1,6 @@
 // The projects screen when things go wrong or fast: texts that store themselves, refused numbers,
 // a core that fails or is slow, notes of the lines, and adding a part without the mouse.
-import { check, finish, part, scenario, toastText } from '../scenario.mjs';
+import { check, finish, part, rowFor, scenario, toastText } from '../scenario.mjs';
 
 /** The Projects view with one project; `window.__fail` names the calls that fail, `__slow` the ones that take 300 ms. */
 async function openProjects(h, { parts = [part('NE555P', { category: 'ICs', quantity: 7, description: 'Timer' })], lines = [], view = true } = {}) {
@@ -190,6 +190,51 @@ await scenario('pressing twice while the core is busy does it once', { locale: '
   await page.keyboard.press('Enter');
   await page.waitForTimeout(900);
   check('one project', (await h.call('list_projects', {})).filter((p) => p.name === 'Robot arm').length === 1);
+});
+
+await scenario('"Add to project" when something fails or is missing', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  const { fail, list } = await openProjects(h, { view: false });
+  await rowFor(h, 'NE555P').locator('.code-cell').click();
+  const open = async () => {
+    await page.getByRole('button', { name: 'Add to project' }).last().click();
+    return page.getByRole('dialog');
+  };
+  const add = (dialog) => dialog.getByRole('button', { name: 'Add', exact: true });
+  await fail('list_projects');
+  let dialog = await open();
+  check('projects that cannot be read are said, and there is nothing to press', await visible(dialog.getByText('The projects could not be read')) && await add(dialog).isDisabled());
+  await fail();
+  await dialog.getByRole('button', { name: 'Try again' }).click().catch(() => {});
+  check('"Try again" shows them', await visible(dialog.getByLabel('Project')));
+
+  await dialog.getByLabel('Project').selectOption({ label: 'New project...' });
+  await add(dialog).click();
+  const name = dialog.getByLabel('Project name');
+  const count = dialog.getByLabel('Pieces needed per part');
+  check('a missing name is said at the name, not at the count', (await name.getAttribute('aria-invalid')) === 'true' && (await count.getAttribute('aria-invalid')) === null);
+  await name.fill('Robot arm');
+  await count.fill('0');
+  await add(dialog).click();
+  check('a wrong count at the count', (await name.getAttribute('aria-invalid')) === null && (await count.getAttribute('aria-invalid')) === 'true' && await dialog.getByText('a whole number from 1 up').isVisible().catch(() => false));
+
+  await count.fill('3');
+  await fail('add_bom_lines');
+  await add(dialog).click();
+  await page.waitForTimeout(300);
+  await fail();
+  await add(dialog).click();
+  await dialog.waitFor({ state: 'detached' }).catch(() => {});
+  const arms = (await h.call('list_projects', {})).filter((p) => p.name === 'Robot arm');
+  check('when the parts could not be added, the next try fills the same project', arms.length === 1 && arms[0].line_count === 1, JSON.stringify(arms.map((p) => p.line_count)));
+
+  await h.call('update_project', { patch: { id: (await h.call('list_projects', {})).find((p) => p.name === 'Weather station').id, boards: 4 } });
+  dialog = await open();
+  await dialog.getByLabel('Project').selectOption({ label: 'Weather station' });
+  check('for a project with several boards it says that the count is for one', await visible(dialog.getByText('For one board.')));
+  await add(dialog).click();
+  await dialog.waitFor({ state: 'detached' }).catch(() => {});
+  check('and the count goes on the list as typed', (await list()) === 'NE555P 1', await list());
 });
 
 finish('projects-list');

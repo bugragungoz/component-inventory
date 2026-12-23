@@ -367,7 +367,8 @@
       "one": "{count} Teil zu {name} hinzugefügt.",
       "other": "{count} Teile zu {name} hinzugefügt."
     },
-    "open": "Projekt öffnen"
+    "open": "Projekt öffnen",
+    "qtyHintBoards": "Für eine Platine. Steht das Teil schon auf der Liste, wird die Zeile erhöht."
   },
   "projects": {
     "list": "Projekte",
@@ -389,7 +390,6 @@
     "matches": "Passende Teile",
     "required": "Benötigt",
     "add": "Hinzufügen",
-    "addInvalid": "Wählen Sie ein Teil und geben Sie ein, wie viele Stück es braucht.",
     "stock": "Auf Lager",
     "status": "Status",
     "missing": {
@@ -491,7 +491,7 @@
     },
     "note": "Notiz",
     "noteFor": "Notiz zu {code}",
-    "countInvalid": "Geben Sie ein, wie viele Stück benötigt werden: eine ganze Zahl ab 1. Die Anzahl wurde nicht geändert.",
+    "countInvalid": "Geben Sie ein, wie viele Stück benötigt werden: eine ganze Zahl ab 1.",
     "moreMatches": {
       "one": "{count} weiteres Teil passt. Tippen Sie weiter, um es zu sehen.",
       "other": "{count} weitere Teile passen. Tippen Sie weiter, um die Auswahl einzugrenzen."
@@ -502,7 +502,7 @@
     "loadFailed": "Die Projekte konnten nicht gelesen werden",
     "times": "x {boards} = {total}",
     "boards": "Platinen",
-    "boardsInvalid": "Geben Sie ein, wie viele Platinen Sie bauen: eine ganze Zahl von 1 bis {max}. Die Zahl wurde nicht geändert.",
+    "boardsInvalid": "Geben Sie ein, wie viele Platinen Sie bauen: eine ganze Zahl von 1 bis {max}.",
     "boardCount": {
       "one": "{count} Platine",
       "other": "{count} Platinen"

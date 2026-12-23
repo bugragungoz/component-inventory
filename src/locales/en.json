@@ -367,7 +367,8 @@
       "one": "{count} part added to {name}.",
       "other": "{count} parts added to {name}."
     },
-    "open": "Open project"
+    "open": "Open project",
+    "qtyHintBoards": "For one board. Added to the line if the part is already on the list."
   },
   "projects": {
     "list": "Projects",
@@ -389,7 +390,6 @@
     "matches": "Matching parts",
     "required": "Needed",
     "add": "Add",
-    "addInvalid": "Pick a part and type how many pieces it needs.",
     "stock": "In stock",
     "status": "Status",
     "missing": {
@@ -491,7 +491,7 @@
     },
     "note": "Note",
     "noteFor": "Note for {code}",
-    "countInvalid": "Type how many pieces are needed: a whole number from 1 up. The count was not changed.",
+    "countInvalid": "Type how many pieces are needed: a whole number from 1 up.",
     "moreMatches": {
       "one": "{count} more part matches. Type more to see it.",
       "other": "{count} more parts match. Type more to see fewer."
@@ -502,7 +502,7 @@
     "loadFailed": "The projects could not be read",
     "times": "x {boards} = {total}",
     "boards": "Boards",
-    "boardsInvalid": "Type how many boards you build: a whole number from 1 to {max}. The number was not changed.",
+    "boardsInvalid": "Type how many boards you build: a whole number from 1 to {max}.",
     "boardCount": {
       "one": "{count} board",
       "other": "{count} boards"

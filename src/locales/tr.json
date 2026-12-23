@@ -367,7 +367,8 @@
       "one": "{count} parça {name} projesine eklendi.",
       "other": "{count} parça {name} projesine eklendi."
     },
-    "open": "Projeyi aç"
+    "open": "Projeyi aç",
+    "qtyHintBoards": "Bir kart için. Parça listede zaten varsa satıra eklenir."
   },
   "projects": {
     "list": "Projeler",
@@ -389,7 +390,6 @@
     "matches": "Eşleşen parçalar",
     "required": "Gereken",
     "add": "Ekle",
-    "addInvalid": "Bir parça seçin ve kaç adet gerektiğini yazın.",
     "stock": "Stokta",
     "status": "Durum",
     "missing": {
@@ -491,7 +491,7 @@
     },
     "note": "Not",
     "noteFor": "{code} için not",
-    "countInvalid": "Kaç adet gerektiğini yazın: 1 ya da daha büyük bir tam sayı. Adet değiştirilmedi.",
+    "countInvalid": "Kaç adet gerektiğini yazın: 1 ya da daha büyük bir tam sayı.",
     "moreMatches": {
       "one": "{count} parça daha eşleşiyor. Görmek için yazmaya devam edin.",
       "other": "{count} parça daha eşleşiyor. Daraltmak için yazmaya devam edin."
@@ -502,7 +502,7 @@
     "loadFailed": "Projeler okunamadı",
     "times": "x {boards} = {total}",
     "boards": "Kart sayısı",
-    "boardsInvalid": "Kaç kart yapacağınızı yazın: 1 ile {max} arasında bir tam sayı. Sayı değiştirilmedi.",
+    "boardsInvalid": "Kaç kart yapacağınızı yazın: 1 ile {max} arasında bir tam sayı.",
     "boardCount": {
       "one": "{count} kart",
       "other": "{count} kart"
