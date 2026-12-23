@@ -13,7 +13,7 @@ import { IconButton } from '../../components/IconButton';
 import { schemaFor } from '../../domain/attributes';
 import { parseUserQuantity } from '../../domain/number';
 import { subcategoryIcon } from '../../domain/taxonomy';
-import { formatDateTime, formatNumber, locale, parseDbDate, t } from '../../i18n';
+import { formatDateTime, formatNumber, formatValue, locale, parseDbDate, t } from '../../i18n';
 import { categoryOf, components, customColumns, isLowStock } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { assignTo, detailId, editing, labelsFor, view } from '../../state/ui';
@@ -109,10 +109,10 @@ export function DetailPanel({ id }: { id: number }) {
     ['preferred_supplier', c.preferred_supplier || null],
     ['resistance', c.resistance || null, true],
     ['tolerance', c.tolerance || null, true],
-    ['power_rating', c.power_rating === null ? null : `${formatNumber(c.power_rating)} W`, true],
-    ['voltage_max', c.voltage_max === null ? null : `${formatNumber(c.voltage_max)} V`, true],
-    ['current_max', c.current_max === null ? null : `${formatNumber(c.current_max)} A`, true],
-    ['unit_price', c.unit_price === null ? null : formatNumber(c.unit_price, undefined, { maximumFractionDigits: 4 }), true],
+    ['power_rating', c.power_rating === null ? null : `${formatValue(c.power_rating)} W`, true],
+    ['voltage_max', c.voltage_max === null ? null : `${formatValue(c.voltage_max)} V`, true],
+    ['current_max', c.current_max === null ? null : `${formatValue(c.current_max)} A`, true],
+    ['unit_price', c.unit_price === null ? null : formatValue(c.unit_price), true],
   ];
 
   return (

@@ -9,7 +9,7 @@ import { Badge } from '../../components/Misc';
 import { Icon } from '../../components/Icon';
 import { detectSchemaKey, ATTRIBUTE_SCHEMAS } from '../../domain/attributes';
 import { subcategoryIcon } from '../../domain/taxonomy';
-import { formatDateTime, formatNumber, parseDbDate, t } from '../../i18n';
+import { formatDateTime, formatNumber, formatValue, parseDbDate, t } from '../../i18n';
 import { categoryOf, isLowStock, usage } from '../../state/inventory';
 import { attrLabel, categoryLabel, fieldLabel, subcategoryLabel, valueText } from './labels';
 
@@ -31,7 +31,7 @@ export interface ColumnDef {
   extra?: number;
 }
 
-const num = (v: number | null | undefined, unit: string) => (v === null || v === undefined ? null : `${formatNumber(v)} ${unit}`);
+const num = (v: number | null | undefined, unit: string) => (v === null || v === undefined ? null : `${formatValue(v)} ${unit}`);
 const text = (v: string) => v || null;
 
 function quantityCell(c: Component) {
@@ -72,7 +72,7 @@ export const BASE_COLUMNS: ColumnDef[] = [
   { key: 'voltage_max', label: () => fieldLabel('voltage_max'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => num(c.voltage_max, 'V') },
   { key: 'current_max', label: () => fieldLabel('current_max'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => num(c.current_max, 'A') },
   { key: 'power_rating', label: () => fieldLabel('power_rating'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => num(c.power_rating, 'W') },
-  { key: 'unit_price', label: () => fieldLabel('unit_price'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => (c.unit_price === null ? null : formatNumber(c.unit_price, undefined, { maximumFractionDigits: 4 })) },
+  { key: 'unit_price', label: () => fieldLabel('unit_price'), width: '96px', align: 'end', sortable: true, mono: true, defaultVisible: false, render: (c) => (c.unit_price === null ? null : formatValue(c.unit_price)) },
   { key: 'updated_at', label: () => fieldLabel('updated_at'), width: '150px', sortable: true, defaultVisible: false, render: (c) => <span class="muted">{formatDateTime(parseDbDate(c.updated_at))}</span> },
 ];
 

@@ -18,4 +18,16 @@ await scenario('columns with values are sorted by size', { locale: 'tr-TR' }, as
   check('a parameter, with the part that has none at the end', (await sortBy(h, 'V_F')) === 'R-4k7, R-150k, R-220, R-10k, R-5m', await codes(h));
 });
 
+await scenario('small numbers are shown as they are stored', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('RC0201', { power_rating: 0.0625, current_max: 0.0004, voltage_max: 0.7, unit_price: 0.00385 }) });
+  await h.call('update_settings', { patch: { table_columns: ['part_code', 'power_rating', 'current_max', 'voltage_max', 'unit_price'].map((key) => ({ key, visible: true })) } });
+  await h.open();
+  const row = (await page.locator('.tr').first().innerText()).replace(/\s+/g, ' ');
+  check('in the table', ['0,0625 W', '0,0004 A', '0,7 V', '0,00385'].every((v) => row.includes(v)), row);
+  await page.locator('.tr .code-cell').first().click();
+  const facts = (await page.locator('.detail-panel .kv-list').first().innerText()).replace(/\s+/g, ' ');
+  check('and in the detail panel', ['0,0625 W', '0,0004 A', '0,7 V', '0,00385'].every((v) => facts.includes(v)), facts);
+});
+
 finish('inventory-table');
