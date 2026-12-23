@@ -15,14 +15,25 @@ export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)
 const DIST = path.join(ROOT, 'dist');
 const EXE = process.platform === 'win32' ? '.exe' : '';
 
+/** Where Playwright keeps its browsers, and where the program lies in a build (the names changed over time). */
+const BROWSER_FOLDERS = [
+  process.env.PLAYWRIGHT_BROWSERS_PATH, '/opt/pw-browsers', path.join(process.env.LOCALAPPDATA ?? os.homedir(), 'ms-playwright'),
+  path.join(os.homedir(), '.cache', 'ms-playwright'), path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'),
+];
+const BROWSER_PROGRAMS = [
+  'chrome-linux/chrome', 'chrome-linux64/chrome', 'chrome-win/chrome.exe', 'chrome-win64/chrome.exe',
+  'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+];
+
+/** CHROMIUM_PATH, or the newest Chromium Playwright installed; undefined leaves the choice to Playwright. */
 export function chromiumPath() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  if (fs.existsSync(base)) {
-    for (const d of fs.readdirSync(base).sort().reverse()) {
-      for (const rel of ['chrome-linux/chrome', 'chrome-win/chrome.exe', 'chrome-mac/Chromium.app/Contents/MacOS/Chromium']) {
+  for (const base of BROWSER_FOLDERS) {
+    if (!base || !fs.existsSync(base)) continue;
+    for (const d of fs.readdirSync(base).filter((n) => n.startsWith('chromium-')).sort().reverse()) {
+      for (const rel of BROWSER_PROGRAMS) {
         const p = path.join(base, d, rel);
-        if (d.startsWith('chromium-') && fs.existsSync(p)) return p;
+        if (fs.existsSync(p)) return p;
       }
     }
   }
