@@ -41,11 +41,12 @@
   "startup": {
     "title": "无法打开库存",
     "newerSchema": "此数据库由更新版本的 Component Inventory 写入。请安装最新版本；本版本不会修改该文件。",
-    "failed": "无法打开数据库：{error}",
     "nothingChanged": "没有做任何更改。你的数据仍在此文件夹中：",
     "openFolder": "打开数据文件夹",
     "migrated": "库存已升级为新格式。升级前已保存旧文件的副本。",
-    "migratedAction": "查看备份"
+    "migratedAction": "查看备份",
+    "backupsTitle": "恢复到某个备份",
+    "backupsBody": "无法打开的文件不会被删除，它会以其他名称保留在文件夹中。"
   },
   "status": {
     "syncOff": "Drive 同步已关闭",
@@ -62,7 +63,9 @@
       "other": "{count} 种库存不足"
     },
     "lastBackup": "备份 {time}",
-    "syncOn": "Drive 同步已开启"
+    "syncOn": "Drive 同步已开启",
+    "syncOther": "Drive 文件夹中有另一份库存",
+    "backupFailed": "备份失败"
   },
   "update": {
     "available": "{version} 版本已发布。",
@@ -479,9 +482,6 @@
     "create": "立即备份",
     "created": "已创建备份。",
     "openFolder": "打开备份文件夹",
-    "policy": {
-      "other": "有变动时每 {minutes} 分钟自动备份一次；保留最新的 {count} 个。手动备份和更新前的备份永不删除。"
-    },
     "emptyTitle": "还没有备份",
     "emptyBody": "现在创建一个；应用在每次导入和恢复前也会备份。",
     "when": "时间",
@@ -516,8 +516,19 @@
       "pre-restore": "恢复前",
       "pre-delete": "删除前",
       "pre-migration": "更新前",
-      "legacy": "旧版应用"
-    }
+      "legacy": "旧版应用",
+      "drive": "来自 Drive 文件夹"
+    },
+    "policyEvery": {
+      "other": "有变动时，应用每 {count} 分钟以及关闭时自动备份。"
+    },
+    "policyOff": "自动备份已关闭。每次导入、批量更改和恢复之前仍会备份。",
+    "policyKeep": {
+      "other": "保留最新的 {count} 个，以及过去 14 天中每天的最后一个。"
+    },
+    "policyKeepAll": "全部保留。",
+    "policyNever": "手动备份和更新前的备份永不删除。",
+    "failed": "无法进行自动备份。{error}"
   },
   "import": {
     "dropTitle": "将文件拖到这里",
@@ -727,7 +738,7 @@
       "interval": "自动备份间隔（分钟）",
       "intervalHint": "0 表示关闭自动备份。",
       "retention": "保留的自动备份数量",
-      "retentionHint": "更早的会被删除。手动备份始终保留。",
+      "retentionHint": "更早的会被删除，但过去 14 天中每天的最后一个会保留。手动备份始终保留。",
       "openData": "打开数据文件夹"
     },
     "export": {
@@ -743,7 +754,22 @@
       "baseName": "文件名",
       "baseNameHint": "文件名为 {name}.xlsx、{name}.json 和 {name}.db。",
       "lastSync": "最后写入 {time}",
-      "syncNow": "立即写入"
+      "syncNow": "立即写入",
+      "other": {
+        "other": "此文件夹中已有一份库存，共 {count} 种元件，写入于 {time}。它不是由本应用写入的，而是来自另一台电脑或之前的安装。在您选择之前不会写入任何内容。"
+      },
+      "otherUnreadable": "此文件夹中已有名为 {name} 的文件，但无法作为库存读取；它可能仍在下载。在您选择之前不会写入任何内容。",
+      "load": "使用那份库存",
+      "loadTitle": "使用 Drive 文件夹中的库存？",
+      "loadBody": {
+        "other": "它将取代本应用中的库存（{count} 种元件）。会先为当前库存创建备份，因此可以撤销。"
+      },
+      "loaded": {
+        "other": "已从 Drive 文件夹载入库存：{count} 种元件。"
+      },
+      "replace": "用本应用的库存替换",
+      "replaceTitle": "替换 Drive 文件夹中的副本？",
+      "replaceBody": "本应用的库存将写入该文件夹。另一份副本会以新名称保留在那里，不会丢失任何内容。"
     },
     "columns": {
       "title": "自定义列",

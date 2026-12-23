@@ -148,7 +148,7 @@ export interface UsageSummary {
   total_required: number;
 }
 
-export type BackupKind = 'auto' | 'manual' | 'pre-import' | 'pre-undo' | 'pre-bulk' | 'pre-restore' | 'pre-delete' | 'pre-migration' | 'legacy';
+export type BackupKind = 'auto' | 'manual' | 'pre-import' | 'pre-undo' | 'pre-bulk' | 'pre-restore' | 'pre-delete' | 'pre-migration' | 'drive' | 'legacy';
 
 export interface BackupEntry {
   file_name: string;
@@ -364,11 +364,14 @@ export interface RestoreBackupResult {
 }
 
 export interface SyncStatus {
-  state: 'off' | 'ok' | 'error' | 'pending';
+  /** other: the folder holds a copy this inventory did not write; nothing is written until the owner decides. */
+  state: 'off' | 'ok' | 'error' | 'pending' | 'other';
   folder: string | null;
   last_sync_at: string | null;
   last_error: string | null;
   files: string[];
+  /** For "other". `parts` is null when the file cannot be read as an inventory. */
+  other: { parts: number | null; written_at: string } | null;
 }
 
 export interface UpdateCheck {

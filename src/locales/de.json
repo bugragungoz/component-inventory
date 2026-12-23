@@ -41,11 +41,12 @@
   "startup": {
     "title": "Der Bestand konnte nicht geöffnet werden",
     "newerSchema": "Diese Datenbank wurde von einer neueren Version von Component Inventory geschrieben. Installieren Sie die neueste Version; diese ändert die Datei nicht.",
-    "failed": "Die Datenbank konnte nicht geöffnet werden: {error}",
     "nothingChanged": "Es wurde nichts verändert. Ihre Daten liegen weiterhin in diesem Ordner:",
     "openFolder": "Datenordner öffnen",
     "migrated": "Ihr Bestand wurde in das neue Format übernommen. Vorher wurde eine Kopie der alten Datei gesichert.",
-    "migratedAction": "Sicherungen ansehen"
+    "migratedAction": "Sicherungen ansehen",
+    "backupsTitle": "Zu einer Sicherung zurückkehren",
+    "backupsBody": "Die Datei, die sich nicht öffnen lässt, wird nicht gelöscht; sie bleibt unter einem anderen Namen im Ordner."
   },
   "status": {
     "syncOff": "Drive-Abgleich aus",
@@ -65,7 +66,9 @@
       "other": "{count} mit wenig Bestand"
     },
     "lastBackup": "Sicherung {time}",
-    "syncOn": "Drive-Abgleich an"
+    "syncOn": "Drive-Abgleich an",
+    "syncOther": "Drive-Ordner: ein anderer Bestand",
+    "backupFailed": "Sicherung fehlgeschlagen"
   },
   "update": {
     "available": "Version {version} ist verfügbar.",
@@ -522,10 +525,6 @@
     "create": "Jetzt sichern",
     "created": "Sicherung erstellt.",
     "openFolder": "Sicherungsordner öffnen",
-    "policy": {
-      "one": "Wenn sich etwas geändert hat, wird alle {minutes} Minuten automatisch gesichert; die neuesten {count} bleiben erhalten. Manuelle Sicherungen und die vor einem Update werden nie entfernt.",
-      "other": "Wenn sich etwas geändert hat, wird alle {minutes} Minuten automatisch gesichert; die neuesten {count} bleiben erhalten. Manuelle Sicherungen und die vor einem Update werden nie entfernt."
-    },
     "emptyTitle": "Noch keine Sicherungen",
     "emptyBody": "Erstellen Sie jetzt eine; die App sichert außerdem vor jedem Import und jeder Wiederherstellung.",
     "when": "Wann",
@@ -560,8 +559,21 @@
       "pre-restore": "Vor der Wiederherstellung",
       "pre-delete": "Vor dem Löschen",
       "pre-migration": "Vor dem Update",
-      "legacy": "Alte App"
-    }
+      "legacy": "Alte App",
+      "drive": "Aus dem Drive-Ordner"
+    },
+    "policyEvery": {
+      "one": "Wenn sich etwas geändert hat, sichert die App jede Minute und beim Schließen.",
+      "other": "Wenn sich etwas geändert hat, sichert die App alle {count} Minuten und beim Schließen."
+    },
+    "policyOff": "Automatische Sicherungen sind aus. Vor jedem Import, jeder Sammeländerung und jeder Wiederherstellung wird trotzdem gesichert.",
+    "policyKeep": {
+      "one": "Behalten werden die neueste und die jeweils letzte der vergangenen 14 Tage.",
+      "other": "Behalten werden die neuesten {count} und die jeweils letzte der vergangenen 14 Tage."
+    },
+    "policyKeepAll": "Alle werden behalten.",
+    "policyNever": "Manuelle Sicherungen und die vor einem Update werden nie entfernt.",
+    "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}"
   },
   "import": {
     "dropTitle": "Datei hier ablegen",
@@ -785,7 +797,7 @@
       "interval": "Automatische Sicherung alle (Minuten)",
       "intervalHint": "0 schaltet automatische Sicherungen ab.",
       "retention": "Aufzubewahrende automatische Sicherungen",
-      "retentionHint": "Ältere werden entfernt. Manuelle Sicherungen bleiben immer erhalten.",
+      "retentionHint": "Ältere werden entfernt, die jeweils letzte der vergangenen 14 Tage bleibt. Manuelle Sicherungen bleiben immer erhalten.",
       "openData": "Datenordner öffnen"
     },
     "export": {
@@ -801,7 +813,25 @@
       "baseName": "Dateiname",
       "baseNameHint": "Die Dateien heißen {name}.xlsx, {name}.json und {name}.db.",
       "lastSync": "Zuletzt geschrieben {time}",
-      "syncNow": "Jetzt schreiben"
+      "syncNow": "Jetzt schreiben",
+      "other": {
+        "one": "In diesem Ordner liegt bereits ein Bestand mit {count} Teil, geschrieben {time}. Diese App hat ihn nicht geschrieben: Er stammt von einem anderen Computer oder einer früheren Installation. Es wird nichts geschrieben, bis Sie wählen.",
+        "other": "In diesem Ordner liegt bereits ein Bestand mit {count} Teilen, geschrieben {time}. Diese App hat ihn nicht geschrieben: Er stammt von einem anderen Computer oder einer früheren Installation. Es wird nichts geschrieben, bis Sie wählen."
+      },
+      "otherUnreadable": "In diesem Ordner liegt bereits eine Datei namens {name}, die sich nicht als Bestand lesen lässt; vielleicht wird sie noch heruntergeladen. Es wird nichts geschrieben, bis Sie wählen.",
+      "load": "Diesen Bestand verwenden",
+      "loadTitle": "Den Bestand aus dem Drive-Ordner verwenden?",
+      "loadBody": {
+        "one": "Er ersetzt den Bestand in dieser App ({count} Teil). Davon wird zuerst eine Sicherung gemacht, sodass Sie das rückgängig machen können.",
+        "other": "Er ersetzt den Bestand in dieser App ({count} Teile). Davon wird zuerst eine Sicherung gemacht, sodass Sie das rückgängig machen können."
+      },
+      "loaded": {
+        "one": "Bestand aus dem Drive-Ordner geladen: {count} Teil.",
+        "other": "Bestand aus dem Drive-Ordner geladen: {count} Teile."
+      },
+      "replace": "Durch diesen ersetzen",
+      "replaceTitle": "Die Kopie im Drive-Ordner ersetzen?",
+      "replaceBody": "Der Bestand dieser App wird in den Ordner geschrieben. Die andere Kopie bleibt dort unter einem neuen Namen, es geht also nichts verloren."
     },
     "columns": {
       "title": "Eigene Spalten",

@@ -41,11 +41,12 @@
   "startup": {
     "title": "Envanter açılamadı",
     "newerSchema": "Bu veritabanı Component Inventory'nin daha yeni bir sürümüyle yazılmış. En yeni sürümü kurun; bu sürüm dosyaya dokunmaz.",
-    "failed": "Veritabanı açılamadı: {error}",
     "nothingChanged": "Hiçbir şey değiştirilmedi. Verileriniz hâlâ bu klasörde:",
     "openFolder": "Veri klasörünü aç",
     "migrated": "Envanteriniz yeni biçime güncellendi. Önce eski dosyanın bir kopyası alındı.",
-    "migratedAction": "Yedekleri gör"
+    "migratedAction": "Yedekleri gör",
+    "backupsTitle": "Bir yedeğe dön",
+    "backupsBody": "Açılmayan dosya silinmez; başka bir adla klasörde kalır."
   },
   "status": {
     "syncOff": "Drive eşitleme kapalı",
@@ -65,7 +66,9 @@
       "other": "{count} parçanın stoku azaldı"
     },
     "lastBackup": "Yedek {time}",
-    "syncOn": "Drive eşitleme açık"
+    "syncOn": "Drive eşitleme açık",
+    "syncOther": "Drive klasöründe başka bir envanter var",
+    "backupFailed": "Yedek alınamadı"
   },
   "update": {
     "available": "{version} sürümü çıktı.",
@@ -522,10 +525,6 @@
     "create": "Şimdi yedekle",
     "created": "Yedek alındı.",
     "openFolder": "Yedek klasörünü aç",
-    "policy": {
-      "one": "Bir şey değiştiyse her {minutes} dakikada otomatik yedek alınır; en yeni {count} tanesi saklanır. Elle alınan yedekler ve güncellemeden önce alınanlar hiç silinmez.",
-      "other": "Bir şey değiştiyse her {minutes} dakikada otomatik yedek alınır; en yeni {count} tanesi saklanır. Elle alınan yedekler ve güncellemeden önce alınanlar hiç silinmez."
-    },
     "emptyTitle": "Henüz yedek yok",
     "emptyBody": "Şimdi bir tane alın; uygulama her içe aktarmadan ve geri yüklemeden önce de yedek alır.",
     "when": "Zaman",
@@ -560,8 +559,21 @@
       "pre-restore": "Geri yükleme öncesi",
       "pre-delete": "Silme öncesi",
       "pre-migration": "Güncelleme öncesi",
-      "legacy": "Eski uygulama"
-    }
+      "legacy": "Eski uygulama",
+      "drive": "Drive klasöründen"
+    },
+    "policyEvery": {
+      "one": "Bir şey değiştiyse uygulama her dakika ve kapanırken yedek alır.",
+      "other": "Bir şey değiştiyse uygulama her {count} dakikada bir ve kapanırken yedek alır."
+    },
+    "policyOff": "Otomatik yedekleme kapalı. Uygulama yine de her içe aktarmadan, toplu değişiklikten ve geri yüklemeden önce yedek alır.",
+    "policyKeep": {
+      "one": "En yeni {count} yedeği ve son 14 günün her birinden son yedeği saklar.",
+      "other": "En yeni {count} yedeği ve son 14 günün her birinden son yedeği saklar."
+    },
+    "policyKeepAll": "Hepsini saklar.",
+    "policyNever": "Elle alınan yedekler ve güncellemeden önce alınanlar hiç silinmez.",
+    "failed": "Otomatik yedek alınamadı. {error}"
   },
   "import": {
     "dropTitle": "Dosyayı buraya bırakın",
@@ -785,7 +797,7 @@
       "interval": "Otomatik yedek sıklığı (dakika)",
       "intervalHint": "0 otomatik yedeği kapatır.",
       "retention": "Saklanacak otomatik yedek sayısı",
-      "retentionHint": "Daha eskileri silinir. Elle alınan yedekler her zaman saklanır.",
+      "retentionHint": "Daha eskileri silinir, ama son 14 günün her birinden son yedek kalır. Elle alınan yedekler her zaman saklanır.",
       "openData": "Veri klasörünü aç"
     },
     "export": {
@@ -801,7 +813,25 @@
       "baseName": "Dosya adı",
       "baseNameHint": "Dosyalar {name}.xlsx, {name}.json ve {name}.db olarak adlanır.",
       "lastSync": "Son yazma {time}",
-      "syncNow": "Şimdi yaz"
+      "syncNow": "Şimdi yaz",
+      "other": {
+        "one": "Bu klasörde zaten {count} parçalık bir envanter var, yazılma zamanı {time}. Onu bu uygulama yazmadı: başka bir bilgisayardan ya da önceki bir kurulumdan geliyor. Siz seçene kadar hiçbir şey yazılmaz.",
+        "other": "Bu klasörde zaten {count} parçalık bir envanter var, yazılma zamanı {time}. Onu bu uygulama yazmadı: başka bir bilgisayardan ya da önceki bir kurulumdan geliyor. Siz seçene kadar hiçbir şey yazılmaz."
+      },
+      "otherUnreadable": "Bu klasörde zaten {name} adlı bir dosya var, ama envanter olarak okunamıyor; henüz iniyor olabilir. Siz seçene kadar hiçbir şey yazılmaz.",
+      "load": "O envanteri kullan",
+      "loadTitle": "Drive klasöründeki envanter kullanılsın mı?",
+      "loadBody": {
+        "one": "Bu uygulamadaki envanterin ({count} parça) yerine geçer. Önce onun bir yedeği alınır; bu işlemi geri alabilirsiniz.",
+        "other": "Bu uygulamadaki envanterin ({count} parça) yerine geçer. Önce onun bir yedeği alınır; bu işlemi geri alabilirsiniz."
+      },
+      "loaded": {
+        "one": "Envanter Drive klasöründen yüklendi: {count} parça.",
+        "other": "Envanter Drive klasöründen yüklendi: {count} parça."
+      },
+      "replace": "Yerine bunu yaz",
+      "replaceTitle": "Drive klasöründeki kopyanın yerine yazılsın mı?",
+      "replaceBody": "Bu uygulamadaki envanter klasöre yazılır. Diğer kopya yeni bir adla orada kalır; hiçbir şey kaybolmaz."
     },
     "columns": {
       "title": "Sizin sütunlarınız",

@@ -13,7 +13,7 @@ import { Badge, EmptyState, Note, Spinner, Tabs } from '../../components/Misc';
 import { formatBytes, formatDateTime, formatNumber, parseLocalDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { loadInventory } from '../../state/inventory';
-import { loadSettings, settings } from '../../state/settings';
+import { settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { errorMessage, fieldLabel } from '../inventory/labels';
 import { lastBackup } from '../shell/StatusBar';
@@ -77,6 +77,23 @@ function DiffDialog({ entry, onClose }: { entry: BackupEntry; onClose: () => voi
   );
 }
 
+/** Says that another inventory is in place now and offers Undo: back to the copy made right before. */
+export function restoredFrom(safetyCopy: string, message: string, onDone?: () => void): void {
+  toast(message, {
+    tone: 'ok', duration: 12000, actionLabel: t('common.undo'),
+    onAction: async () => {
+      try {
+        await api.restoreBackup(safetyCopy);
+        await loadInventory();
+        onDone?.();
+        toast(t('backups.restoreUndone'), { tone: 'ok' });
+      } catch (e) {
+        toast(errorMessage(e), { tone: 'warn' });
+      }
+    },
+  });
+}
+
 export async function restoreBackup(entry: BackupEntry, onDone?: () => void): Promise<void> {
   const ok = await confirm({
     title: t('backups.restoreTitle'),
@@ -88,26 +105,23 @@ export async function restoreBackup(entry: BackupEntry, onDone?: () => void): Pr
   if (!ok) return;
   try {
     const r = await api.restoreBackup(entry.file_name);
-    await loadSettings();
     await loadInventory();
     onDone?.();
-    toast(t('backups.restored'), {
-      tone: 'ok', duration: 12000, actionLabel: t('common.undo'),
-      onAction: async () => {
-        try {
-          await api.restoreBackup(r.safety_backup.file_name);
-          await loadSettings();
-          await loadInventory();
-          onDone?.();
-          toast(t('backups.restoreUndone'), { tone: 'ok' });
-        } catch (e) {
-          toast(errorMessage(e), { tone: 'warn' });
-        }
-      },
-    });
+    restoredFrom(r.safety_backup.file_name, t('backups.restored'), onDone);
   } catch (e) {
     toast(errorMessage(e), { tone: 'warn' });
   }
+}
+
+/** What the app does by itself, as the settings say now (0 minutes: never; 0 kept: all). */
+function policy(): string {
+  const minutes = settings.value?.backup_interval_minutes ?? 0;
+  const kept = settings.value?.backup_retention ?? 0;
+  return [
+    minutes > 0 ? t('backups.policyEvery', { count: minutes }) : t('backups.policyOff'),
+    kept > 0 ? t('backups.policyKeep', { count: kept }) : t('backups.policyKeepAll'),
+    t('backups.policyNever'),
+  ].join(' ');
 }
 
 export function BackupsView() {
@@ -140,7 +154,7 @@ export function BackupsView() {
         <Button variant="primary" icon="backup" onClick={() => void create()} disabled={busy}>{t('backups.create')}</Button>
       </header>
       <div class="view-body">
-        <Note icon="info">{t('backups.policy', { minutes: settings.value?.backup_interval_minutes ?? 0, count: settings.value?.backup_retention ?? 0 })}</Note>
+        <Note icon="info">{policy()}</Note>
         {!list ? <Spinner label={t('common.loading')} /> : list.length === 0 ? (
           <EmptyState icon="backup" title={t('backups.emptyTitle')} actions={<Button variant="primary" onClick={() => void create()}>{t('backups.create')}</Button>}>{t('backups.emptyBody')}</EmptyState>
         ) : (

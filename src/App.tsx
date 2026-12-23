@@ -1,6 +1,7 @@
+import { batch } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from './api/commands';
-import { onBackupCreated, onDeepLinkPending, onSyncStatus, onWindowClosing } from './api/events';
+import { onBackupCreated, onBackupFailed, onDeepLinkPending, onSyncStatus, onWindowClosing } from './api/events';
 import type { StartupStatus } from './api/types';
 import { ConfirmHost } from './components/ConfirmHost';
 import { Snackbars } from './components/Snackbars';
@@ -9,12 +10,13 @@ import { BackupsView } from './features/backups/BackupsView';
 import { ImportView } from './features/import/ImportView';
 import { openDeepLinks } from './features/import/sources';
 import { InventoryView } from './features/inventory/InventoryView';
+import { errorMessage } from './features/inventory/labels';
 import { DialogsHost } from './features/inventory/DialogsHost';
 import { ProjectsView } from './features/projects/ProjectsView';
 import { SettingsView } from './features/settings/SettingsView';
 import { Sidebar } from './features/shell/Sidebar';
 import { StartupError } from './features/shell/StartupError';
-import { StatusBar, lastBackup, syncStatus } from './features/shell/StatusBar';
+import { StatusBar, backupFailed, lastBackup, syncStatus } from './features/shell/StatusBar';
 import { useShortcuts } from './features/shell/shortcuts';
 import { checkForUpdate } from './features/shell/update';
 import { setLocale, systemLocale, t } from './i18n';
@@ -54,7 +56,11 @@ export function App() {
       }
       syncStatus.value = await api.syncStatus().catch(() => null);
       unlisten.push(await onSyncStatus((s) => { syncStatus.value = s; }));
-      unlisten.push(await onBackupCreated((b) => { lastBackup.value = b; }));
+      unlisten.push(await onBackupCreated((b) => { batch(() => { lastBackup.value = b; backupFailed.value = false; }); }));
+      unlisten.push(await onBackupFailed((e) => {
+        backupFailed.value = true;
+        toast(t('backups.failed', { error: errorMessage(e) }), { tone: 'warn' });
+      }));
       unlisten.push(await onDeepLinkPending(() => { void openDeepLinks(); }));
       unlisten.push(await onWindowClosing(() => flushAll()));
       void openDeepLinks();

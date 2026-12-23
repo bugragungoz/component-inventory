@@ -41,11 +41,12 @@
   "startup": {
     "title": "The inventory could not be opened",
     "newerSchema": "This database was written by a newer version of Component Inventory. Install the newest version; this one will not change the file.",
-    "failed": "Opening the database failed: {error}",
     "nothingChanged": "Nothing was changed. Your data is still in this folder:",
     "openFolder": "Open the data folder",
     "migrated": "Your inventory was updated to the new format. A copy of the old file was saved first.",
-    "migratedAction": "See backups"
+    "migratedAction": "See backups",
+    "backupsTitle": "Go back to a backup",
+    "backupsBody": "The file that does not open is not deleted; it stays in the folder under another name."
   },
   "status": {
     "syncOff": "Drive sync off",
@@ -65,7 +66,9 @@
       "other": "{count} low on stock"
     },
     "lastBackup": "Backup {time}",
-    "syncOn": "Drive sync on"
+    "syncOn": "Drive sync on",
+    "syncOther": "Drive folder: another inventory",
+    "backupFailed": "Backup failed"
   },
   "update": {
     "available": "Version {version} is available.",
@@ -522,10 +525,6 @@
     "create": "Back up now",
     "created": "Backup made.",
     "openFolder": "Open backups folder",
-    "policy": {
-      "one": "An automatic backup is made every {minutes} minutes when something changed; the newest {count} are kept. Manual backups and the ones made before an update are never removed.",
-      "other": "An automatic backup is made every {minutes} minutes when something changed; the newest {count} are kept. Manual backups and the ones made before an update are never removed."
-    },
     "emptyTitle": "No backups yet",
     "emptyBody": "Make one now; the app also makes them before every import and restore.",
     "when": "When",
@@ -560,8 +559,21 @@
       "pre-restore": "Before restore",
       "pre-delete": "Before delete",
       "pre-migration": "Before update",
-      "legacy": "Old app"
-    }
+      "legacy": "Old app",
+      "drive": "From the Drive folder"
+    },
+    "policyEvery": {
+      "one": "When something changed, the app makes a backup every minute and when it closes.",
+      "other": "When something changed, the app makes a backup every {count} minutes and when it closes."
+    },
+    "policyOff": "Automatic backups are off. The app still makes one before every import, bulk change and restore.",
+    "policyKeep": {
+      "one": "It keeps the newest one and the last one of each of the past 14 days.",
+      "other": "It keeps the newest {count} and the last one of each of the past 14 days."
+    },
+    "policyKeepAll": "All of them are kept.",
+    "policyNever": "Manual backups and the ones made before an update are never removed.",
+    "failed": "The automatic backup could not be made. {error}"
   },
   "import": {
     "dropTitle": "Drop a file here",
@@ -785,7 +797,7 @@
       "interval": "Automatic backup every (minutes)",
       "intervalHint": "0 turns automatic backups off.",
       "retention": "Automatic backups to keep",
-      "retentionHint": "Older ones are removed. Manual backups are always kept.",
+      "retentionHint": "Older ones are removed, but the last one of each of the past 14 days stays. Manual backups are always kept.",
       "openData": "Open the data folder"
     },
     "export": {
@@ -801,7 +813,25 @@
       "baseName": "File name",
       "baseNameHint": "Files are named {name}.xlsx, {name}.json and {name}.db.",
       "lastSync": "Last written {time}",
-      "syncNow": "Write now"
+      "syncNow": "Write now",
+      "other": {
+        "one": "This folder already holds an inventory with {count} part, written {time}. This app did not write it: it comes from another computer or an earlier installation. Nothing is written until you choose.",
+        "other": "This folder already holds an inventory with {count} parts, written {time}. This app did not write it: it comes from another computer or an earlier installation. Nothing is written until you choose."
+      },
+      "otherUnreadable": "This folder already holds a file named {name} that cannot be read as an inventory; it may still be downloading. Nothing is written until you choose.",
+      "load": "Use that inventory",
+      "loadTitle": "Use the inventory from the Drive folder?",
+      "loadBody": {
+        "one": "It takes the place of the inventory in this app ({count} part). A backup of that one is made first, so you can undo this.",
+        "other": "It takes the place of the inventory in this app ({count} parts). A backup of that one is made first, so you can undo this."
+      },
+      "loaded": {
+        "one": "Inventory loaded from the Drive folder: {count} part.",
+        "other": "Inventory loaded from the Drive folder: {count} parts."
+      },
+      "replace": "Replace it with this one",
+      "replaceTitle": "Replace the copy in the Drive folder?",
+      "replaceBody": "The inventory of this app is written to the folder. The other copy stays there under a new name, so nothing is lost."
     },
     "columns": {
       "title": "Your columns",

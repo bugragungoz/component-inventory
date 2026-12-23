@@ -46,6 +46,10 @@ export const api = {
   lookupLibrary: async (codes: string[]) => (await call<Array<T.LibraryPart | null>>('lookup_library', { codes })).map((p) => (p ? withTaxonomy(p) : null)),
   syncStatus: () => call<T.SyncStatus>('sync_status'),
   syncNow: () => call<T.SyncStatus>('sync_now'),
+  /** Writes over another inventory's copy; that copy stays in the folder under a new name. */
+  replaceDriveCopy: () => call<T.SyncStatus>('replace_drive_copy'),
+  /** Goes over to the inventory in the Drive folder, after a backup of the one here. */
+  loadDriveCopy: () => call<T.RestoreBackupResult>('load_drive_copy'),
 
   // Desktop only (native dialogs, links, files the owner picked).
   startupStatus: () => callDesktop<T.StartupStatus>('startup_status'),

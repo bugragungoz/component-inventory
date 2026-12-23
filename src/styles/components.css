@@ -176,6 +176,7 @@
 .bg-note p { margin: 0; font-size: 13px; color: var(--muted); }
 .bg-note p strong { display: block; color: var(--ink); font-size: 14px; font-weight: 600; margin-bottom: 2px; }
 .bg-note .icon { margin-top: 2px; }
+.note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
 /* ---- Badge (added) ---- */
 .badge {
