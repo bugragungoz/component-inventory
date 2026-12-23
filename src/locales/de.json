@@ -590,7 +590,11 @@
     },
     "policyKeepAll": "Alle werden behalten.",
     "policyNever": "Manuelle Sicherungen und die vor einem Update werden nie entfernt.",
-    "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}"
+    "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}",
+    "project": "Projekt",
+    "noneProjects": "Kein Projekt wurde geändert.",
+    "boards": "Anzahl der Platinen",
+    "bomLine": "{code} auf der Stückliste"
   },
   "import": {
     "dropTitle": "Datei hier ablegen",

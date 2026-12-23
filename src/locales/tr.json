@@ -590,7 +590,11 @@
     },
     "policyKeepAll": "Hepsini saklar.",
     "policyNever": "Elle alınan yedekler ve güncellemeden önce alınanlar hiç silinmez.",
-    "failed": "Otomatik yedek alınamadı. {error}"
+    "failed": "Otomatik yedek alınamadı. {error}",
+    "project": "Proje",
+    "noneProjects": "Değişen proje yok.",
+    "boards": "Kart sayısı",
+    "bomLine": "Parça listesinde {code}"
   },
   "import": {
     "dropTitle": "Dosyayı buraya bırakın",

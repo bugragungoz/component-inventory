@@ -542,7 +542,11 @@
     },
     "policyKeepAll": "全部保留。",
     "policyNever": "手动备份和更新前的备份永不删除。",
-    "failed": "无法进行自动备份。{error}"
+    "failed": "无法进行自动备份。{error}",
+    "project": "项目",
+    "noneProjects": "没有项目发生更改。",
+    "boards": "电路板数量",
+    "bomLine": "元件清单中的 {code}"
   },
   "import": {
     "dropTitle": "将文件拖到这里",

@@ -82,7 +82,8 @@ export function isNumberParameter(key: string): boolean {
 /** A parameter or a value in a column of the owner, which are stored as text also when they are numbers. */
 export function valueText(v: unknown, isNumber: boolean): string {
   const n = isNumber ? storedNumber(v) : null;
-  return n === null ? String(v ?? '') : formatValue(n);
+  if (n !== null) return formatValue(n);
+  return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '');
 }
 
 export function reasonLabel(reason: string): string {

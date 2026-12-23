@@ -5,31 +5,77 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
-import type { BackupDiff, BackupEntry } from '../../api/types';
+import type { BackupDiff, BackupEntry, FieldChange } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { IconButton } from '../../components/IconButton';
 import { Badge, EmptyState, Note, Spinner, Tabs } from '../../components/Misc';
-import { formatBytes, formatDateTime, formatNumber, parseLocalDate, t } from '../../i18n';
+import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
+import { formatBytes, formatDateTime, formatNumber, formatValue, parseLocalDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
-import { loadInventory } from '../../state/inventory';
+import { customColumns, loadInventory } from '../../state/inventory';
 import { settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
-import { errorMessage, fieldLabel } from '../inventory/labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, subcategoryLabel, valueText } from '../inventory/labels';
 import { lastBackup } from '../shell/StatusBar';
 
 function show(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '-';
-  if (typeof v === 'number') return formatNumber(v);
+  if (typeof v === 'number') return formatValue(v);
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
+}
+
+/**
+ * The label of a changed field and how its values are written. Parameters come as "attributes.<key>",
+ * columns of the owner as "custom_fields.<key>", lines of a project's parts list as "bom.<part code>".
+ */
+function described(field: string): { label: string; write: (v: unknown) => string } {
+  const at = field.indexOf('.');
+  const key = field.slice(at + 1);
+  switch (at < 0 ? field : field.slice(0, at)) {
+    case 'category': return { label: fieldLabel(field), write: (v) => categoryLabel(String(v)) };
+    case 'subcategory': return { label: fieldLabel(field), write: (v) => subcategoryLabel(String(v)) };
+    case 'image_path': return { label: fieldLabel(field), write: (v) => String(v).split(/[\\/]/).pop()! };
+    case 'attributes': {
+      const unit = ATTRIBUTE_FIELDS[key]?.unit;
+      return { label: unit ? `${attrLabel(key)} (${unit})` : attrLabel(key), write: (v) => valueText(v, isNumberParameter(key)) };
+    }
+    case 'custom_fields': {
+      const column = customColumns.value.find((c) => c.col_key === key);
+      return { label: column?.col_label ?? key, write: (v) => valueText(v, column?.col_type === 'number') };
+    }
+    case 'bom': return { label: t('backups.bomLine', { code: key }), write: show };
+    case 'boards': return { label: t('backups.boards'), write: show };
+    case 'parts_list': return { label: t('projects.bom'), write: show };
+    case 'schematic_path': return { label: t('projects.schematic'), write: show };
+    default: return { label: fieldLabel(field), write: show };
+  }
+}
+
+/** Field, then, now. A project's field may come as its name alone: then only the change is known. */
+function ChangeCells({ change }: { change: string | FieldChange }) {
+  const { field, before, after } = typeof change === 'string' ? { field: change, before: undefined, after: undefined } : change;
+  const { label, write } = described(field);
+  const text = (v: unknown) => (v === null || v === undefined || v === '' ? '-' : write(v));
+  return (
+    <>
+      <td>{label}</td>
+      {typeof change === 'string' ? <td class="muted" colSpan={2}>{t('backups.changed')}</td> : (
+        <>
+          <td class="muted"><del>{text(before)}</del></td>
+          <td><ins>{text(after)}</ins></td>
+        </>
+      )}
+    </>
+  );
 }
 
 function DiffDialog({ entry, onClose }: { entry: BackupEntry; onClose: () => void }) {
   const [diff, setDiff] = useState<BackupDiff | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'changed' | 'added' | 'removed'>('changed');
+  const [tab, setTab] = useState<'changed' | 'added' | 'removed' | 'projects'>('changed');
   useEffect(() => { api.diffBackup(entry.file_name).then(setDiff, (e) => setError(errorMessage(e))); }, [entry.file_name]);
+  const head = (first: string) => <thead><tr><th scope="col">{first}</th><th scope="col">{t('backups.field')}</th><th scope="col">{t('backups.then')}</th><th scope="col">{t('backups.now')}</th></tr></thead>;
   return (
     <Dialog title={t('backups.diffTitle', { time: formatDateTime(parseLocalDate(entry.created_at)) })} onClose={onClose} size="wide">
       {error ? <Note tone="warn" icon="alert">{error}</Note> : !diff ? <Spinner label={t('common.loading')} /> : (
@@ -39,26 +85,40 @@ function DiffDialog({ entry, onClose }: { entry: BackupEntry; onClose: () => voi
             { value: 'changed', label: t('backups.changed'), count: diff.changed.length },
             { value: 'added', label: t('backups.added'), count: diff.added.length },
             { value: 'removed', label: t('backups.removed'), count: diff.removed.length },
+            { value: 'projects', label: t('nav.projects'), count: diff.projects.length },
           ]} />
           <div class="tab-panel diff-panel" role="tabpanel">
             {tab === 'changed' ? (
               diff.changed.length ? (
                 <table class="data-table">
-                  <thead><tr><th scope="col">{fieldLabel('part_code')}</th><th scope="col">{t('backups.field')}</th><th scope="col">{t('backups.then')}</th><th scope="col">{t('backups.now')}</th></tr></thead>
+                  {head(fieldLabel('part_code'))}
                   <tbody>
                     {diff.changed.flatMap((c) => c.fields.map((f, i) => (
                       <tr key={`${c.part_code}-${f.field}`}>
                         <td class="mono">{i === 0 ? c.part_code : ''}</td>
-                        <td>{fieldLabel(f.field)}</td>
-                        <td class="muted"><del>{show(f.before)}</del></td>
-                        <td><ins>{show(f.after)}</ins></td>
+                        <ChangeCells change={f} />
                       </tr>
                     )))}
                   </tbody>
                 </table>
               ) : <p class="muted">{t('backups.noneChanged')}</p>
             ) : null}
-            {tab !== 'changed' ? (
+            {tab === 'projects' ? (
+              diff.projects.length ? (
+                <table class="data-table">
+                  {head(t('backups.project'))}
+                  <tbody>
+                    {diff.projects.flatMap((p) => (p.change === 'changed' ? (p.fields as Array<string | FieldChange>).map((f, i) => (
+                      <tr key={`${p.name}-${i}`}>
+                        <td>{i === 0 ? p.name : ''}</td>
+                        <ChangeCells change={f} />
+                      </tr>
+                    )) : [<tr key={`${p.name}-${p.change}`}><td>{p.name}</td><td colSpan={3}><Badge>{t(`backups.${p.change}`)}</Badge></td></tr>]))}
+                  </tbody>
+                </table>
+              ) : <p class="muted">{t('backups.noneProjects')}</p>
+            ) : null}
+            {tab === 'added' || tab === 'removed' ? (
               (tab === 'added' ? diff.added : diff.removed).length ? (
                 <table class="data-table">
                   <thead><tr><th scope="col">{fieldLabel('part_code')}</th><th scope="col" class="is-end">{fieldLabel('quantity')}</th><th scope="col">{fieldLabel('description')}</th></tr></thead>

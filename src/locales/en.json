@@ -590,7 +590,11 @@
     },
     "policyKeepAll": "All of them are kept.",
     "policyNever": "Manual backups and the ones made before an update are never removed.",
-    "failed": "The automatic backup could not be made. {error}"
+    "failed": "The automatic backup could not be made. {error}",
+    "project": "Project",
+    "noneProjects": "No project changed.",
+    "boards": "Number of boards",
+    "bomLine": "{code} on the parts list"
   },
   "import": {
     "dropTitle": "Drop a file here",
