@@ -4,7 +4,7 @@ import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
 import { storedNumber } from '../../domain/number';
 import { fold } from '../../domain/search';
 import { allSubcategoryNames, CANONICAL_CATEGORIES, categoryLabelKey, isCanonicalCategory, normalizeCategory, subcategoriesFor, subcategoryLabelKey } from '../../domain/taxonomy';
-import { formatValue, has, inEveryLanguage, locale, t } from '../../i18n';
+import { formatList, formatValue, has, inEveryLanguage, locale, t } from '../../i18n';
 
 /** Looks a label up once per name and language: sorting and searching ask for every part. */
 function remembered(find: (name: string) => string): (name: string) => string {
@@ -84,6 +84,12 @@ export function valueText(v: unknown, isNumber: boolean): string {
   const n = isNumber ? storedNumber(v) : null;
   if (n !== null) return formatValue(n);
   return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '');
+}
+
+/** The first codes of a list of parts, and how many more there are. */
+export function codesOf(parts: Array<{ part_code: string }>, max = 3): string {
+  const codes = parts.slice(0, parts.length > max + 1 ? max : parts.length).map((c) => c.part_code);
+  return formatList(parts.length > codes.length ? [...codes, t('common.more', { count: parts.length - codes.length })] : codes);
 }
 
 export function reasonLabel(reason: string): string {

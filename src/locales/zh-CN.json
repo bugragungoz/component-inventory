@@ -15,7 +15,10 @@
     "undo": "撤销",
     "retry": "重试",
     "loading": "加载中",
-    "errorPrefix": "错误："
+    "errorPrefix": "错误：",
+    "more": {
+      "other": "另外 {count} 种"
+    }
   },
   "nav": {
     "inventory": "库存",
@@ -127,26 +130,30 @@
     "autoCategorize": "自动分类",
     "delete": "删除",
     "clear": "取消选择",
-    "moveToPlace": "移到存放位置"
+    "moveToPlace": "移到存放位置",
+    "hidden": {
+      "other": "其中 {count} 种不在当前列表中"
+    },
+    "hiddenCodes": {
+      "other": "其中 {count} 种不在当前列表中：{codes}。"
+    }
   },
   "delete": {
     "title": {
       "other": "删除 {count} 种元件？"
     },
     "bodyOne": "{code} 及其库存记录将被删除。",
-    "bodyMany": {
-      "other": "{count} 种元件及其库存记录将被删除。"
-    },
+    "bodyMany": "以下元件及其库存记录将被删除：{codes}。",
     "bodyUsed": {
       "other": "其中 {count} 种在项目清单中；这些行也会删除。"
     },
     "bodyUndo": "删除后可以立即撤销。",
     "confirm": "删除",
     "done": {
-      "other": "已删除 {count} 种元件。"
+      "other": "已删除 {count} 种元件：{codes}。"
     },
     "restored": {
-      "other": "已恢复 {count} 种元件。"
+      "other": "已恢复 {count} 种元件：{codes}。"
     },
     "restoredSkipped": {
       "other": "{count} 种元件无法恢复：型号已被其他元件使用。"

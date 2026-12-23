@@ -15,7 +15,11 @@
     "undo": "Rückgängig",
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
-    "errorPrefix": "Fehler:"
+    "errorPrefix": "Fehler:",
+    "more": {
+      "one": "{count} weiteres",
+      "other": "{count} weitere"
+    }
   },
   "nav": {
     "inventory": "Bestand",
@@ -136,7 +140,15 @@
     "autoCategorize": "Automatisch einordnen",
     "delete": "Löschen",
     "clear": "Auswahl aufheben",
-    "moveToPlace": "In Lagerort verschieben"
+    "moveToPlace": "In Lagerort verschieben",
+    "hidden": {
+      "one": "{count} davon ist nicht in der aktuellen Liste",
+      "other": "{count} davon sind nicht in der aktuellen Liste"
+    },
+    "hiddenCodes": {
+      "one": "{count} davon ist nicht in der aktuellen Liste: {codes}.",
+      "other": "{count} davon sind nicht in der aktuellen Liste: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -144,10 +156,7 @@
       "other": "{count} Teile löschen?"
     },
     "bodyOne": "{code} und sein Bestandsverlauf werden entfernt.",
-    "bodyMany": {
-      "one": "{count} Teil und sein Bestandsverlauf werden entfernt.",
-      "other": "{count} Teile und ihr Bestandsverlauf werden entfernt."
-    },
+    "bodyMany": "Diese Teile und ihr Bestandsverlauf werden entfernt: {codes}.",
     "bodyUsed": {
       "one": "{count} davon steht auf einer Projektliste; diese Zeilen werden mit entfernt.",
       "other": "{count} davon stehen auf Projektlisten; diese Zeilen werden mit entfernt."
@@ -155,12 +164,12 @@
     "bodyUndo": "Sie können das direkt danach rückgängig machen.",
     "confirm": "Löschen",
     "done": {
-      "one": "Teil gelöscht.",
-      "other": "{count} Teile gelöscht."
+      "one": "{codes} gelöscht.",
+      "other": "{count} Teile gelöscht: {codes}."
     },
     "restored": {
-      "one": "Teil wiederhergestellt.",
-      "other": "{count} Teile wiederhergestellt."
+      "one": "{codes} wiederhergestellt.",
+      "other": "{count} Teile wiederhergestellt: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} Teil konnte nicht wiederhergestellt werden: sein Code gehört jetzt einem anderen Teil.",

@@ -10,13 +10,13 @@ import { IconButton } from '../../components/IconButton';
 import { Kbd, Note } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
 import { t } from '../../i18n';
-import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, storagePlaces } from '../../state/inventory';
+import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, selectedElsewhere, storagePlaces } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { columnsOpen, placeTarget, renameTarget, shortcutsOpen } from '../../state/ui';
 import { bulkDone } from './actions';
 import { BASE_COLUMNS, customColumnDefs } from './columns';
-import { categoryLabel, errorMessage, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
+import { categoryLabel, codesOf, errorMessage, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
 
 export function RenameDialog({ target }: { target: { category: string; subcategory: string | null } }) {
   const isSub = target.subcategory !== null;
@@ -88,6 +88,7 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
   const isRename = target.kind === 'rename';
   const from = isRename ? target.from : '';
   const parts = isRename ? partsIn(from) : target.parts;
+  const hidden = isRename ? [] : selectedElsewhere.value;
   const [name, setName] = useState(from);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,6 +135,7 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
         <TextField label={isRename ? t('rename.newName') : t('field.location')} value={name} onValue={(v) => { setName(v); setError(null); }} error={error} data-autofocus
           list="place-options" autoComplete="off" hint={isRename ? t('rename.hint', { count: parts.length }) : t('place.moveHint')} />
         <datalist id="place-options">{storagePlaces.value.map((p) => <option value={p.name} key={p.name} />)}</datalist>
+        {hidden.length ? <Note icon="info" tone="info">{t('selection.hiddenCodes', { count: hidden.length, codes: codesOf(hidden, 5) })}</Note> : null}
         {joins ? <Note icon="merge" tone="info">{t('place.joinNote', { name: to })}</Note> : null}
       </form>
     </Dialog>

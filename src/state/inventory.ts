@@ -137,6 +137,14 @@ export const filtered = computed(() => {
   return groups.flat();
 });
 
+/** Ticked parts that the current search or filter leaves out. Actions on the selection take them too, so the owner is told. */
+export const selectedElsewhere = computed<Component[]>(() => {
+  const ids = selection.value;
+  if (!ids.size) return [];
+  const here = new Set(filtered.value.map((c) => c.id));
+  return components.value.filter((c) => ids.has(c.id) && !here.has(c.id));
+});
+
 /** The searched text is right, a filter hides the part. Only asked when the table is empty. */
 export const foundWithoutFilters = computed(() => {
   const fits = searching(search.value);

@@ -13,12 +13,12 @@ import { Menu } from '../../components/Menu';
 import { DidYouMean, EmptyState, Kbd } from '../../components/Misc';
 import { t } from '../../i18n';
 import {
-  clearFilters, components, filterCategory, filterLocation, filterSubcategory, filtered, foundWithoutFilters, lowStockOnly, search, selection, stats, suggestions,
+  clearFilters, components, filterCategory, filterLocation, filterSubcategory, filtered, foundWithoutFilters, lowStockOnly, search, selectedElsewhere, selection, stats, suggestions,
 } from '../../state/inventory';
 import { assignTo, bulkOpen, columnsOpen, detailId, editing, exportOpen, labelsFor, placeTarget, view } from '../../state/ui';
 import { askDelete } from './actions';
 import { DetailPanel } from './DetailPanel';
-import { categoryLabel, subcategoryLabel } from './labels';
+import { categoryLabel, codesOf, subcategoryLabel } from './labels';
 import { Table } from './Table';
 
 const focusSearch = () => document.getElementById('inventory-search')?.focus();
@@ -100,9 +100,11 @@ function SelectionBar() {
   const ids = selection.value;
   if (!ids.size) return null;
   const chosen = components.value.filter((c) => ids.has(c.id));
+  const hidden = selectedElsewhere.value;
   return (
     <div class="selection-bar" role="region" aria-label={t('selection.label')} ref={box}>
       <strong class="num">{t('selection.count', { count: chosen.length })}</strong>
+      {hidden.length ? <span class="selection-hidden" title={codesOf(hidden, 20)}>{t('selection.hidden', { count: hidden.length })}</span> : null}
       <Button size="sm" variant="quiet" icon="projects" onClick={() => { assignTo.value = chosen; }}>{t('selection.assign')}</Button>
       <Button size="sm" variant="quiet" icon="label" onClick={() => { labelsFor.value = chosen; }}>{t('selection.labels')}</Button>
       <Button size="sm" variant="quiet" icon="storage" onClick={() => { placeTarget.value = { kind: 'move', parts: chosen }; }}>{t('selection.moveToPlace')}</Button>

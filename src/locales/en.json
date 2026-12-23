@@ -15,7 +15,11 @@
     "undo": "Undo",
     "retry": "Try again",
     "loading": "Loading",
-    "errorPrefix": "Error:"
+    "errorPrefix": "Error:",
+    "more": {
+      "one": "{count} more",
+      "other": "{count} more"
+    }
   },
   "nav": {
     "inventory": "Inventory",
@@ -136,7 +140,15 @@
     "autoCategorize": "Auto-categorize",
     "delete": "Delete",
     "clear": "Clear selection",
-    "moveToPlace": "Move to storage place"
+    "moveToPlace": "Move to storage place",
+    "hidden": {
+      "one": "{count} of them is not in the current list",
+      "other": "{count} of them are not in the current list"
+    },
+    "hiddenCodes": {
+      "one": "{count} of them is not in the current list: {codes}.",
+      "other": "{count} of them are not in the current list: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -144,10 +156,7 @@
       "other": "Delete {count} parts?"
     },
     "bodyOne": "{code} and its stock history will be removed.",
-    "bodyMany": {
-      "one": "{count} part and its stock history will be removed.",
-      "other": "{count} parts and their stock history will be removed."
-    },
+    "bodyMany": "These parts and their stock history will be removed: {codes}.",
     "bodyUsed": {
       "one": "{count} of them is on a project parts list; those lines go too.",
       "other": "{count} of them are on project parts lists; those lines go too."
@@ -155,12 +164,12 @@
     "bodyUndo": "You can undo this right after.",
     "confirm": "Delete",
     "done": {
-      "one": "Part deleted.",
-      "other": "{count} parts deleted."
+      "one": "{codes} deleted.",
+      "other": "{count} parts deleted: {codes}."
     },
     "restored": {
-      "one": "Part restored.",
-      "other": "{count} parts restored."
+      "one": "{codes} restored.",
+      "other": "{count} parts restored: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} part could not be restored: its code is used by another part now.",

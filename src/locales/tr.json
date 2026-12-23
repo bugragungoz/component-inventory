@@ -15,7 +15,11 @@
     "undo": "Geri al",
     "retry": "Yeniden dene",
     "loading": "Yükleniyor",
-    "errorPrefix": "Hata:"
+    "errorPrefix": "Hata:",
+    "more": {
+      "one": "{count} parça daha",
+      "other": "{count} parça daha"
+    }
   },
   "nav": {
     "inventory": "Envanter",
@@ -136,7 +140,15 @@
     "autoCategorize": "Otomatik kategorile",
     "delete": "Sil",
     "clear": "Seçimi kaldır",
-    "moveToPlace": "Saklama yerine taşı"
+    "moveToPlace": "Saklama yerine taşı",
+    "hidden": {
+      "one": "{count} tanesi şu anki listede değil",
+      "other": "{count} tanesi şu anki listede değil"
+    },
+    "hiddenCodes": {
+      "one": "{count} tanesi şu anki listede değil: {codes}.",
+      "other": "{count} tanesi şu anki listede değil: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -144,10 +156,7 @@
       "other": "{count} parça silinsin mi?"
     },
     "bodyOne": "{code} ve stok geçmişi silinecek.",
-    "bodyMany": {
-      "one": "{count} parça ve stok geçmişleri silinecek.",
-      "other": "{count} parça ve stok geçmişleri silinecek."
-    },
+    "bodyMany": "Şu parçalar ve stok geçmişleri silinecek: {codes}.",
     "bodyUsed": {
       "one": "{count} tanesi bir projenin parça listesinde; o satırlar da silinir.",
       "other": "{count} tanesi bir projenin parça listesinde; o satırlar da silinir."
@@ -155,12 +164,12 @@
     "bodyUndo": "Hemen ardından geri alabilirsiniz.",
     "confirm": "Sil",
     "done": {
-      "one": "Parça silindi.",
-      "other": "{count} parça silindi."
+      "one": "{codes} silindi.",
+      "other": "{count} parça silindi: {codes}."
     },
     "restored": {
-      "one": "Parça geri getirildi.",
-      "other": "{count} parça geri getirildi."
+      "one": "{codes} geri getirildi.",
+      "other": "{count} parça geri getirildi: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} parça geri getirilemedi: kodu artık başka bir parçada.",

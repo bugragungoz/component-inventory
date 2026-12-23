@@ -105,6 +105,7 @@
   padding: 6px var(--space-5); background: var(--accent-quiet); border-bottom: 1px solid var(--line);
 }
 .selection-bar strong { color: var(--accent-ink); margin-inline-end: 8px; }
+.selection-hidden { font-size: 13px; margin-inline-end: 8px; }
 
 .inventory-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .inventory-body.has-panel { grid-template-columns: minmax(0, 1fr) min(var(--panel-w), 46%); }
