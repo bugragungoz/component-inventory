@@ -68,7 +68,7 @@ check:locales` and open a pull request. Details: [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Development
 
-Node.js 22.5+, Rust stable, and WebView2 on Windows.
+Node.js 22.22.2+, Rust stable, and WebView2 on Windows.
 
 ```bash
 npm ci                 # dependencies

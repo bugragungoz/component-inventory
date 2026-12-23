@@ -74,7 +74,7 @@ check:locales` ile denetleyin ve bir pull request açın. Ayrıntılar:
 
 ## Geliştirme
 
-Node.js 22.5+, Rust stable ve Windows'ta WebView2 gerekir.
+Node.js 22.22.2+, Rust stable ve Windows'ta WebView2 gerekir.
 
 ```bash
 npm ci                 # bağımlılıklar
