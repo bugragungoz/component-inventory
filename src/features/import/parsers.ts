@@ -1,8 +1,10 @@
 /**
  * File readers for the import: CSV (UTF-8, UTF-16 or the Turkish Windows code page), Excel (every
- * sheet with recognizable headers) and a plain JSON list of parts. PDF files: `pdf.ts`.
+ * sheet) and a plain JSON list of parts. PDF files: `pdf.ts`.
  */
-import { detectDelimiter, tableToRows, type RawRow, type TableRows } from '../../domain/importCore';
+import type { CellObject, WorkSheet } from 'xlsx';
+import { columnsOf, detectDelimiter, lineText, NumberCell, plainNumber, tableToRows, type RawNumbers, type RawRow } from '../../domain/importCore';
+import { sourceTable, type SourceTable } from './draft';
 
 export const MAX_FILE_BYTES = 30 * 1024 * 1024;
 
@@ -69,10 +71,11 @@ const JSON_LIST_KEYS = ['components', 'items', 'parts', 'rows', 'inventory', 'da
 /**
  * A plain JSON list of parts: this app's own JSON export and Drive copy, the old app's export, or any
  * array of objects (also one held under `components`, `items`, `parts`...). Each object becomes a row
- * keyed by its field names, read like a spreadsheet; nested values (attributes) are left out.
+ * keyed by its field names, read like a spreadsheet. The values of the owner's own columns stand
+ * beside them under their column key; the parameters are kept as they are.
  * Returns null when the text is not such a list.
  */
-export function rowsFromJson(text: string): RawRow[] | null {
+export function tableFromJson(text: string): SourceTable | null {
   let data: unknown;
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -85,41 +88,92 @@ export function rowsFromJson(text: string): RawRow[] | null {
       ? JSON_LIST_KEYS.map((k) => (data as Record<string, unknown>)[k]).find(Array.isArray) ?? null
       : null;
   if (!list) return null;
-  const rows: RawRow[] = [];
+  const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const table = sourceTable([]);
   for (const item of list) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    if (!isObject(item)) continue;
     const row: RawRow = {};
-    for (const [k, v] of Object.entries(item as Record<string, unknown>)) {
+    const numbers: RawNumbers = {};
+    for (const [k, v] of [...Object.entries(item), ...(isObject(item.custom_fields) ? Object.entries(item.custom_fields) : [])]) {
       if (v === null || v === undefined) row[k] = '';
-      else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') row[k] = String(v);
+      else if (typeof v === 'string' || typeof v === 'boolean') row[k] = String(v);
+      else if (typeof v === 'number') {
+        row[k] = plainNumber(v);
+        numbers[k] = v;
+      }
     }
-    if (Object.keys(row).length) rows.push(row);
+    if (!Object.keys(row).length) continue;
+    table.rows.push(row);
+    table.numbers.push(numbers);
+    table.attributes.push(isObject(item.attributes) ? item.attributes : {});
   }
-  return rows;
+  return table;
 }
 
 /** The apostrophe the app's CSV export puts before a text that a spreadsheet would run as a formula. */
 const unprotected = (cell: string) => cell.replace(/^'(?=[=+\-@])/, '');
 
-export function rowsFromCsv(bytes: Uint8Array): TableRows {
-  return tableToRows(parseCsv(decodeText(bytes)).map((r) => r.map(unprotected)));
+export function tableFromCsv(bytes: Uint8Array): SourceTable {
+  return sourceTable(tableToRows(parseCsv(decodeText(bytes)).map((r) => r.map(unprotected))));
 }
 
-/** Every sheet whose header row has at least one known column; rows keep their sheet's headers. */
-export async function rowsFromXlsx(bytes: Uint8Array): Promise<{ rows: RawRow[]; sheets: string[] }> {
+/** A number the sheet shows as digits only, or as "8.68E+12"; with leading zeros or a word it is a code. */
+const DIGITS_RE = /^-?(?!0\d)[\d.,\s]+$|^-?\d(?:\.\d+)?E[+-]?\d+$/i;
+
+/**
+ * A cell of a sheet. A number is its value, because the format may show 5 as "5.000" and a barcode as
+ * "8.68E+12". A date and a percentage are numbers inside too, but no count: they stay as shown.
+ */
+function cellValue(c: CellObject | undefined, isDate: (format: string) => boolean): unknown {
+  if (!c) return '';
+  const shown = (c.w ?? '').trim();
+  if (c.t === 's') return c.v;
+  const format = String(c.z ?? '');
+  if (c.t !== 'n' || typeof c.v !== 'number' || format.includes('%') || isDate(format)) return shown;
+  const plain = plainNumber(c.v);
+  return new NumberCell(Number(plain), !shown || DIGITS_RE.test(shown) ? plain : shown);
+}
+
+/** Every sheet that has lines, in the order of the workbook. Hidden ones are there too, switched off. */
+export async function tablesFromXlsx(bytes: Uint8Array): Promise<SourceTable[]> {
   const XLSX = await import('xlsx');
-  const wb = XLSX.read(bytes, { type: 'array', cellDates: false, cellFormula: false, cellHTML: false });
-  const rows: RawRow[] = [];
-  const sheets: string[] = [];
-  for (const name of wb.SheetNames) {
-    const sheet = wb.Sheets[name];
-    if (!sheet) continue;
-    const table = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '', blankrows: false });
-    const parsed = tableToRows(table);
-    if (parsed.recognized > 0 && parsed.rows.length) {
-      rows.push(...parsed.rows);
-      sheets.push(name);
+  const wb = XLSX.read(bytes, { type: 'array', dense: true, cellNF: true, cellDates: false, cellFormula: false, cellHTML: false });
+  const isDate = (format: string): boolean => XLSX.SSF.is_date(format) as boolean;
+  const cells = (sheet: WorkSheet | undefined) => Array.from(sheet?.['!data'] ?? [], (row) => Array.from(row ?? [], (c) => cellValue(c, isDate)));
+  return wb.SheetNames
+    .map((name, i) => sourceTable(tableToRows(cells(wb.Sheets[name])), name, !!wb.Workbook?.Sheets?.[i]?.Hidden))
+    .filter((t) => t.rows.length > 0);
+}
+
+/** The first columns of the sheet that the app's own Excel export starts with. */
+const SUMMARY_COLUMNS = ['Part Code', 'Category', 'Subcategory', 'Quantity', 'Package', 'Manufacturer'];
+
+/**
+ * The app's own export has every part on its first sheet and again on the sheet of its category: only
+ * the first is read, or every count would be doubled. A line that says something else on its other
+ * sheet is pointed out, because the owner changed it there. Null for any other workbook.
+ */
+export function ownExport(tables: SourceTable[]): { tables: SourceTable[]; repeats: string[] } | null {
+  const summary = tables.find((t) => t.name === 'Summary' && SUMMARY_COLUMNS.every((c, i) => columnsOf(t.rows)[i] === c));
+  if (!summary) return null;
+  const at = new Map(summary.rows.map((r, i) => [r['Part Code'], i]));
+  const read: SourceTable = { ...summary, on: true, skipped: summary.skipped.slice(), remarks: new Map() };
+  const others: SourceTable[] = [];
+  const repeats: string[] = [];
+  for (const t of tables) {
+    if (t === summary) continue;
+    const columns = columnsOf(t.rows);
+    if (!columns.includes('Part Code') || !columns.includes('Quantity')) {
+      others.push({ ...t, on: false });
+      continue;
+    }
+    repeats.push(t.name);
+    for (const r of t.rows) {
+      const i = at.get(r['Part Code']!);
+      const count = r.Quantity ?? '';
+      if (i === undefined) read.skipped.push(`${t.name}: ${lineText(Object.values(r))}`);
+      else if (count !== summary.rows[i]!.Quantity) read.remarks.set(i, { code: 'other-count', sheet: t.name, count });
     }
   }
-  return { rows, sheets };
+  return { tables: [read, ...others], repeats };
 }

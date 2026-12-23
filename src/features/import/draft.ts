@@ -4,19 +4,21 @@
  * count is what it is, and anything that needs a look.
  */
 import { packFromName, shopLabel, SHOPS, type CleanPayload } from '@cinv/core';
-import type { ImportRow, LibraryPart } from '../../api/types';
+import type { ImportMode, ImportRow, Json, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupComponent } from '../../domain/classify/datasheetDb';
-import { applyColumnMap, columnsOf, lineText, type ColumnMap, type RawRow } from '../../domain/importCore';
+import { applyColumnMap, columnsOf, countColumns, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { normalizeCategory } from '../../domain/taxonomy';
+import { storedCategory, storedSubcategory } from '../inventory/labels';
 
 export type SourceKind = 'csv' | 'xlsx' | 'json' | 'pdf' | 'cinv' | 'link';
 
 /** Why a number is what it is, or what needs a look. Shown translated (import.reason.<code>). */
 export type Reason =
   | { code: 'read-from'; column: string }
+  | { code: 'count-edited' }
   | { code: 'pack-rule'; size: number }
   | { code: 'pack-extension'; size: number }
   | { code: 'pack-edited'; size: number }
@@ -24,6 +26,10 @@ export type Reason =
   | { code: 'note'; text: string };
 
 export type Issue =
+  /** The list has no count column. */
+  | { code: 'assumed-count' }
+  /** It has one, and this line has nothing in it. */
+  | { code: 'empty-count' }
   | { code: 'no-quantity'; raw: string }
   | { code: 'not-whole'; raw: string }
   | { code: 'no-code' }
@@ -31,11 +37,29 @@ export type Issue =
   | { code: 'code-from-name' }
   | { code: 'code-from-field'; field: 'mpn' | 'notes' }
   | { code: 'shop-code'; code_: string }
+  /** A price or a limit that is no number. */
+  | { code: 'no-number'; field: ImportField; raw: string }
   | { code: 'filled-library'; source: string }
-  | { code: 'duplicate'; count: number };
+  | { code: 'duplicate'; count: number }
+  | { code: 'on-sheets'; sheets: string[] }
+  /** The app's own export has the part on a second sheet, with another count. */
+  | { code: 'other-count'; sheet: string; count: string }
+  /** The reader is not sure of the line (a PDF whose columns run into each other). */
+  | { code: 'unsure' };
+
+/** What the owner changed on a line. Kept apart from the line, so another column mapping keeps it. */
+export interface Edit {
+  include?: boolean;
+  units?: number;
+  pack?: number;
+  part_code?: string;
+}
 
 export interface DraftRow {
+  /** The place of the line in its source ("sheet.row"), the same after another mapping. */
   key: string;
+  /** The sheet it is on, for a workbook. */
+  sheet: string;
   include: boolean;
   part_code: string;
   /** What the source called it (product name, description). */
@@ -58,17 +82,52 @@ export interface DraftRow {
   voltage_max: number | null;
   current_max: number | null;
   power_rating: number | null;
+  attributes: Json;
+  /** Fields that the source does not say: they came from the library, the rules or the shop's name. */
+  suggested: string[];
   url: string;
   why: Reason[];
   issues: Issue[];
 }
 
+/** One table of a source: the only one of a file, or a sheet of a workbook. */
+export interface SourceTable {
+  /** The sheet's name; empty when the file has no sheets. */
+  name: string;
+  /** Read into the review. */
+  on: boolean;
+  /** Hidden in the workbook: the owner does not see it there, so it starts switched off. */
+  hidden: boolean;
+  rows: RawRow[];
+  /** The numbers among the cells, row by row. */
+  numbers: RawNumbers[];
+  /** Parameters that a JSON file has beside its columns, row by row. */
+  attributes: Json[];
+  /** What the reader saw on a line, by row. */
+  remarks: Map<number, Issue>;
+  /** Titles and totals, as text. */
+  skipped: string[];
+}
+
 export interface Draft {
+  id: number;
   label: string;
   kind: SourceKind;
   rows: DraftRow[];
-  /** Table sources keep the raw rows and the column map so the owner can change the mapping. */
-  table?: { raw: RawRow[]; map: ColumnMap; columns: string[] } | undefined;
+  mode: ImportMode;
+  edits: Record<string, Edit>;
+  /** Table sources keep what they read, so the owner can change the mapping and the sheets. */
+  table?: {
+    tables: SourceTable[];
+    map: ColumnMap;
+    columns: string[];
+    /** Columns that could be the count, the best one first. */
+    counts: string[];
+    /** Columns with something in them that feed no field. */
+    unread: string[];
+    /** Sheets of the app's own export that repeat the parts of the first. */
+    repeats: string[];
+  } | undefined;
   /** Lines of the source that gave no part, as text (titles, totals, lines that could not be read): reported, never guessed. */
   skipped: string[];
   /** More such lines, which the extension only counted. */
@@ -77,13 +136,12 @@ export interface Draft {
 }
 
 let seq = 0;
-const nextKey = () => `r${++seq}`;
 
-function blankRow(): DraftRow {
+function blankRow(key: string): DraftRow {
   return {
-    key: nextKey(), include: true, part_code: '', name: '', units: null, pack: 1, category: '', subcategory: '', package: '', manufacturer: '',
+    key, sheet: '', include: true, part_code: '', name: '', units: null, pack: 1, category: '', subcategory: '', package: '', manufacturer: '',
     mpn: '', location: '', preferred_supplier: '', description: '', datasheet_url: '', notes: '', resistance: '', tolerance: '', unit_price: null,
-    voltage_max: null, current_max: null, power_rating: null, url: '', why: [], issues: [],
+    voltage_max: null, current_max: null, power_rating: null, attributes: {}, suggested: [], url: '', why: [], issues: [],
   };
 }
 
@@ -97,100 +155,147 @@ export function pieces(r: DraftRow): number | null {
   return r.units === null ? null : r.units * r.pack;
 }
 
-const LOOK = new Set<Issue['code']>(['no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code']);
+const LOOK = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code', 'on-sheets', 'other-count', 'unsure']);
 
 export function needsLook(r: DraftRow): boolean {
   return r.issues.some((i) => LOOK.has(i.code) || (i.code === 'code-from-field' && i.field !== 'mpn'));
 }
 
-/** Rows from a table (CSV, Excel, a PDF table) through the column map. */
-export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, label: string, site?: string): Draft {
-  const columns = columnsOf(raw);
+export function sourceTable(t: { rows: RawRow[]; numbers?: RawNumbers[]; skipped?: string[] } | RawRow[], name = '', hidden = false): SourceTable {
+  const { rows, numbers = [], skipped = [] } = Array.isArray(t) ? { rows: t } : t;
+  return { name, on: !hidden, hidden, rows, numbers, attributes: [], remarks: new Map(), skipped };
+}
+
+/** A price or a limit, perhaps with its currency or unit ("₺12,50", "35 V"). */
+function amount(text: string): number | null {
+  return parseLocaleNumber(text) ?? parseLocaleNumber(text.replace(/^[₺$€£]\s*|\s*(?:₺|TL|TRY|USD|EUR|\$|€|£|V|A|W)$/gi, ''));
+}
+
+/** Columns that only this app or a database writes; nobody misses them. */
+const BOOKKEEPING = new Set(['id', 'created_at', 'updated_at', 'created at', 'updated at', 'image_path']);
+
+/** The lines of the tables that are on, through the column map. */
+function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: string[]): Draft {
   const rows: DraftRow[] = [];
   const skipped: string[] = [];
-  for (const { index, values: m, from } of applyColumnMap(raw, map)) {
-    if (!m.part_code && !m.mpn && !m.description && !m.notes && !m.quantity) {
-      skipped.push(lineText(Object.values(raw[index]!)));
-      continue;
+  tables.forEach((t, at) => {
+    if (!t.on) return;
+    skipped.push(...t.skipped);
+    for (const { index, values: m, numbers: n, from } of applyColumnMap(t.rows, map, t.numbers)) {
+      if (!m.part_code && !m.mpn && !m.description && !m.notes && !m.quantity) {
+        skipped.push(lineText(Object.values(t.rows[index]!)));
+        continue;
+      }
+      const r = blankRow(`${at}.${index}`);
+      r.sheet = t.name;
+      r.name = m.description ?? '';
+      r.description = r.name;
+      r.category = m.category ? storedCategory(m.category) : '';
+      r.subcategory = m.subcategory ? storedSubcategory(m.subcategory, r.category) : '';
+      r.package = m.package ?? '';
+      r.manufacturer = m.manufacturer ?? '';
+      r.mpn = m.mpn ?? '';
+      r.location = m.location ?? '';
+      r.preferred_supplier = m.preferred_supplier ?? '';
+      r.datasheet_url = /^https?:\/\//i.test(m.datasheet_url ?? '') ? m.datasheet_url! : '';
+      r.notes = m.notes ?? '';
+      r.resistance = m.resistance ?? '';
+      r.tolerance = m.tolerance ?? '';
+      r.attributes = t.attributes[index] ?? {};
+      for (const f of ['unit_price', 'voltage_max', 'current_max', 'power_rating'] as const) {
+        r[f] = n[f] ?? (m[f] ? amount(m[f]) : null);
+        if (m[f] && r[f] === null) r.issues.push({ code: 'no-number', field: f, raw: m[f] });
+      }
+      const rawQty = m.quantity ?? '';
+      const q = n.quantity ?? parseQuantity(rawQty);
+      if (!from.quantity) {
+        r.units = 1;
+        r.why.push({ code: 'per-piece' });
+        r.issues.push({ code: 'assumed-count' });
+      } else if (!rawQty) {
+        r.issues.push({ code: 'empty-count' });
+      } else if (q === null || q < 0) {
+        r.issues.push({ code: 'no-quantity', raw: rawQty });
+      } else {
+        r.units = Math.round(q);
+        r.why.push({ code: 'read-from', column: from.quantity });
+        if (r.units !== q) r.issues.push({ code: 'not-whole', raw: rawQty });
+      }
+      const rule = d.site ? packFromName(d.site, r.name) : null;
+      if (rule) {
+        r.pack = rule.size;
+        r.why.push({ code: 'pack-rule', size: rule.size });
+      }
+      if (d.site && !r.preferred_supplier) {
+        r.preferred_supplier = shopLabel(d.site);
+        r.suggested.push('preferred_supplier');
+      }
+      const code = resolvePartCode(m);
+      if (code) {
+        r.part_code = code.code;
+        if (code.from === 'description') r.issues.push({ code: 'code-from-name' });
+        else if (code.from !== 'part_code') r.issues.push({ code: 'code-from-field', field: code.from });
+      } else if (r.name) {
+        // Without the pack wording, so the next order of another pack size finds the same part.
+        r.part_code = nameAsCode(rule?.base || r.name);
+        r.issues.push({ code: 'name-as-code' });
+      } else r.issues.push({ code: 'no-code' });
+      const remark = t.remarks.get(index);
+      if (remark) r.issues.push(remark);
+      const edit = d.edits[r.key];
+      rows.push(edit ? edited(r, edit) : r);
     }
-    const r = blankRow();
-    r.name = m.description ?? '';
-    r.description = r.name;
-    r.category = m.category ? normalizeCategory(m.category) : '';
-    r.subcategory = m.subcategory ?? '';
-    r.package = m.package ?? '';
-    r.manufacturer = m.manufacturer ?? '';
-    r.mpn = m.mpn ?? '';
-    r.location = m.location ?? '';
-    r.preferred_supplier = m.preferred_supplier ?? '';
-    r.datasheet_url = /^https?:\/\//i.test(m.datasheet_url ?? '') ? m.datasheet_url! : '';
-    r.notes = m.notes ?? '';
-    r.resistance = m.resistance ?? '';
-    r.tolerance = m.tolerance ?? '';
-    r.unit_price = parseLocaleNumber(m.unit_price);
-    r.voltage_max = parseLocaleNumber(m.voltage_max);
-    r.current_max = parseLocaleNumber(m.current_max);
-    r.power_rating = parseLocaleNumber(m.power_rating);
-    const rawQty = (m.quantity ?? '').trim();
-    const q = rawQty ? parseQuantity(rawQty) : null;
-    if (!from.quantity) {
-      r.units = 1;
-      r.why.push({ code: 'per-piece' });
-      r.issues.push({ code: 'no-quantity', raw: '' });
-    } else if (q === null || q < 0) {
-      r.units = null;
-      r.issues.push({ code: 'no-quantity', raw: rawQty });
-    } else if (!Number.isInteger(q)) {
-      r.units = Math.round(q);
-      r.issues.push({ code: 'not-whole', raw: rawQty });
-    } else {
-      r.units = q;
-      r.why.push({ code: 'read-from', column: from.quantity });
-    }
-    const rule = site ? packFromName(site, r.name) : null;
-    if (rule) {
-      r.pack = rule.size;
-      r.why.push({ code: 'pack-rule', size: rule.size });
-    }
-    if (site && !r.preferred_supplier) r.preferred_supplier = shopLabel(site);
-    const code = resolvePartCode(m);
-    if (code) {
-      r.part_code = code.code;
-      if (code.from === 'description') r.issues.push({ code: 'code-from-name' });
-      else if (code.from !== 'part_code') r.issues.push({ code: 'code-from-field', field: code.from });
-    } else if (r.name) {
-      // Without the pack wording, so the next order of another pack size finds the same part.
-      r.part_code = nameAsCode(rule?.base || r.name);
-      r.issues.push({ code: 'name-as-code' });
-    } else r.issues.push({ code: 'no-code' });
-    rows.push(r);
-  }
-  markDuplicates(rows);
-  return { label, kind, rows, table: { raw, map, columns }, skipped, site };
+  });
+  const raw = tables.flatMap((t) => (t.on ? t.rows : []));
+  const columns = columnsOf(raw);
+  const counts = countColumns(raw, columns);
+  const unread = columns.filter((c) => !map[c] && !counts.includes(c) && !BOOKKEEPING.has(c.toLowerCase()) && raw.some((r) => r[c]));
+  return { ...d, rows: markDuplicates(rows), skipped, table: { tables, map, columns, counts, unread, repeats } };
+}
+
+/** The draft of a file with one table or several sheets. */
+export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
+  const { repeats = [], ...rest } = source;
+  return readTables({ id: ++seq, ...rest, rows: [], mode: 'add', edits: {}, skipped: [] }, tables, map, repeats);
+}
+
+/** Rows from one table (CSV, a PDF table) through the column map. */
+export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, label: string, site?: string): Draft {
+  return draftFromTables({ label, kind, site }, [sourceTable(raw)], map);
+}
+
+/** The same draft read again with another mapping or other sheets. The shop and what the owner changed stay. */
+export function redraft(d: Draft, tables: SourceTable[], map: ColumnMap): Draft {
+  return d.table ? readTables(d, tables, map, d.table.repeats) : d;
 }
 
 /** Rows from the extension (a .cinv.json file or a deep link). */
 export function draftFromCinv(p: CleanPayload, kind: 'cinv' | 'link', dropped: number): Draft {
   const shop = SHOPS.find((s) => s.id === p.source.site) ?? null;
-  const rows = p.items.map((item) => {
-    const r = blankRow();
+  const rows = p.items.map((item, i) => {
+    const r = blankRow(`0.${i}`);
     r.name = item.name;
     r.description = item.name;
     r.url = item.url;
     r.units = item.qty;
     r.preferred_supplier = shop ? shop.label : p.source.site ? shopLabel(p.source.site) : '';
-    r.category = item.category ? normalizeCategory(item.category) : '';
+    r.suggested.push('preferred_supplier');
+    r.category = item.category ? storedCategory(item.category) : '';
+    const shopCode = () => {
+      r.notes = `${r.preferred_supplier}: ${item.code}`;
+      r.suggested.push('notes');
+    };
     const fromName = extractMpnFromText(item.name);
     if (item.code && !(shop?.skuIsStockCode ?? false)) {
       r.part_code = item.code;
     } else if (fromName) {
       r.part_code = fromName;
       r.issues.push({ code: 'code-from-name' });
-      if (item.code) r.notes = `${r.preferred_supplier}: ${item.code}`;
+      if (item.code) shopCode();
     } else if (item.name) {
       r.part_code = nameAsCode(packFromName(p.source.site, item.name)?.base || item.name);
       r.issues.push({ code: 'name-as-code' });
-      if (item.code) r.notes = `${r.preferred_supplier}: ${item.code}`;
+      if (item.code) shopCode();
     } else if (item.code) {
       r.part_code = item.code;
       r.issues.push({ code: 'shop-code', code_: item.code });
@@ -212,8 +317,45 @@ export function draftFromCinv(p: CleanPayload, kind: 'cinv' | 'link', dropped: n
     if (item.note) r.why.push({ code: 'note', text: item.note });
     return r;
   });
-  markDuplicates(rows);
-  return { label: p.source.site ? shopLabel(p.source.site) : 'cinv', kind, rows, skipped: [], skippedCount: p.skipped + dropped, site: p.source.site };
+  return {
+    id: ++seq, label: p.source.site ? shopLabel(p.source.site) : 'cinv', kind, rows: markDuplicates(rows), mode: 'add', edits: {},
+    skipped: [], skippedCount: p.skipped + dropped, site: p.source.site,
+  };
+}
+
+/** Questions that a typed count or code answers. */
+const COUNT_ISSUES = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'other-count']);
+const CODE_ISSUES = new Set<Issue['code']>(['no-code', 'name-as-code', 'code-from-name', 'code-from-field', 'shop-code']);
+
+/** A line as the owner changed it. */
+function edited(r: DraftRow, e: Edit): DraftRow {
+  const out = { ...r };
+  if (e.include !== undefined) out.include = e.include;
+  if (e.units !== undefined) {
+    out.units = e.units;
+    out.issues = out.issues.filter((i) => !COUNT_ISSUES.has(i.code));
+    out.why = [{ code: 'count-edited' }, ...out.why.filter((w) => w.code !== 'read-from' && w.code !== 'count-edited')];
+  }
+  if (e.pack !== undefined) {
+    out.pack = e.pack;
+    out.why = [...out.why.filter((w) => !w.code.startsWith('pack-') && w.code !== 'per-piece'), { code: 'pack-edited', size: e.pack }];
+  }
+  if (e.part_code !== undefined) {
+    out.part_code = e.part_code;
+    out.issues = out.issues.filter((i) => !(e.part_code && CODE_ISSUES.has(i.code)));
+  }
+  return out;
+}
+
+/** Changes lines of the draft and remembers what was changed. */
+export function editRows(d: Draft, keys: ReadonlySet<string>, change: Edit): Draft {
+  const edits = { ...d.edits };
+  const rows = d.rows.map((r) => {
+    if (!keys.has(r.key)) return r;
+    edits[r.key] = { ...edits[r.key], ...change };
+    return edited(r, change);
+  });
+  return { ...d, edits, rows: markDuplicates(rows) };
 }
 
 /**
@@ -232,19 +374,27 @@ export function stockLookup(parts: ReadonlyArray<{ id: number; part_code: string
   return (code) => exact.get(code.trim()) ?? folded.get(code.trim().toUpperCase())?.quantity ?? null;
 }
 
-/** The same code twice in one import is summed when written; say so on each line. */
-export function markDuplicates(rows: DraftRow[]): void {
-  const count = new Map<string, number>();
+/**
+ * The same code on several lines is summed when written; each of them says so. On two sheets it may
+ * be the same parts listed twice, so the owner has to look.
+ */
+export function markDuplicates(rows: DraftRow[]): DraftRow[] {
+  const groups = new Map<string, { count: number; sheets: Set<string> }>();
+  const codeOf = (r: DraftRow) => (r.include && r.units !== null ? r.part_code.trim().toUpperCase() : '');
   for (const r of rows) {
-    if (!r.part_code) continue;
-    const k = r.part_code.toUpperCase();
-    count.set(k, (count.get(k) ?? 0) + 1);
+    const k = codeOf(r);
+    if (!k) continue;
+    const g = groups.get(k) ?? { count: 0, sheets: new Set<string>() };
+    g.count++;
+    g.sheets.add(r.sheet);
+    groups.set(k, g);
   }
-  for (const r of rows) {
-    r.issues = r.issues.filter((i) => i.code !== 'duplicate');
-    const n = r.part_code ? count.get(r.part_code.toUpperCase()) ?? 0 : 0;
-    if (n > 1) r.issues.push({ code: 'duplicate', count: n });
-  }
+  return rows.map((r) => {
+    const g = groups.get(codeOf(r));
+    const before = r.issues.filter((i) => i.code !== 'duplicate' && i.code !== 'on-sheets');
+    if (!g || g.count < 2) return before.length === r.issues.length ? r : { ...r, issues: before };
+    return { ...r, issues: [...before, g.sheets.size > 1 ? { code: 'on-sheets', sheets: [...g.sheets] } : { code: 'duplicate', count: g.count }] };
+  });
 }
 
 /** Fills empty fields from the parts library (by code) and the built-in rules, as suggestions. */

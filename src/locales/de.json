@@ -601,13 +601,12 @@
       },
       "table": {
         "title": "Eine Tabelle",
-        "body": "Jedes Blatt mit Spaltennamen wie Teilecode, Menge oder Beschreibung wird gelesen."
+        "body": "CSV oder Excel, mit allen Blättern. Spaltennamen wie Teilecode, Menge oder Beschreibung sind bekannt; für die anderen wählen Sie das Feld."
       }
     },
     "errors": {
       "tooLarge": "Die Datei ist größer als {mb} MB.",
       "empty": "Die Datei enthält keine Zeilen.",
-      "noHeaders": "Kein Blatt hat Spaltennamen, die diese App kennt (etwa Teilecode oder Menge).",
       "pdfNoText": "Dieses PDF hat keine Textebene (es ist ein gescanntes Bild) und kann nicht gelesen werden.",
       "pdfNoRows": "In diesem PDF wurden keine Zeilen mit einer Menge gefunden.",
       "pdfTimeout": "Das PDF konnte nicht innerhalb von {seconds} Sekunden gelesen werden. Drucken Sie die Bestellseite erneut als PDF oder speichern Sie die Bestellung als CSV- oder Excel-Datei.",
@@ -620,7 +619,8 @@
         "no-items": "Die Datei enthält keine Teile.",
         "no-valid-items": "Keine Zeile der Datei konnte gelesen werden."
       },
-      "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher."
+      "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher.",
+      "tooManyLines": "Die Datei hat {lines} Zeilen; auf einmal lassen sich höchstens {max} importieren. Teilen Sie die Datei auf."
     },
     "linkReceived": {
       "one": "{count} Zeile von {shop} ist bereit zur Prüfung.",
@@ -633,7 +633,8 @@
       },
       "body": "Welches Feld jede Spalte der Datei füllt. Auf „Ignorieren“ gesetzte Spalten werden nicht gelesen.",
       "fieldFor": "Feld für Spalte {column}",
-      "ignore": "Ignorieren"
+      "ignore": "Ignorieren",
+      "column": "Spalte {n}"
     },
     "review": {
       "title": "Prüfung: {source}",
@@ -700,7 +701,8 @@
       "packRule": "Der Name endet auf „- {size} Adet“: der Shop verkauft das als {size}er-Packung.",
       "packExtension": "Die Erweiterung hat eine {size}er-Packung erkannt.",
       "packEdited": "Sie haben {size} Stück je Einheit eingegeben.",
-      "perPiece": "Ein Stück je Einheit."
+      "perPiece": "Ein Stück je Einheit.",
+      "countEdited": "Diese Menge haben Sie eingegeben."
     },
     "issue": {
       "noQuantity": "Keine Mengenspalte; ein Stück wird angenommen.",
@@ -716,7 +718,12 @@
         "one": "Dieser Code steht auf {count} Zeile; die Mengen werden addiert.",
         "other": "Dieser Code steht auf {count} Zeilen; die Mengen werden addiert."
       },
-      "codeFromField": "Der Teilecode wurde aus dem Feld „{field}“ übernommen."
+      "codeFromField": "Der Teilecode wurde aus dem Feld „{field}“ übernommen.",
+      "emptyCount": "Die Menge fehlt: geben Sie sie ein oder lassen Sie die Zeile weg.",
+      "onSheets": "Dieser Code steht auf den Blättern {sheets}; die Mengen werden addiert. Sind es dieselben Teile, nehmen Sie bei einem Blatt den Haken weg.",
+      "otherCount": "Auf dem Blatt „{sheet}“ steht eine andere Menge: „{count}“.",
+      "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
+      "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite."
     },
     "mode": {
       "label": "Wie anwenden",
@@ -777,7 +784,14 @@
       "counts": "{created} neu, {updated} aktualisiert, {pieces}",
       "undone": "Rückgängig gemacht"
     },
-    "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen."
+    "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen.",
+    "quoted": "„{name}“",
+    "sheets": {
+      "title": "Blätter",
+      "body": "Nur angekreuzte Blätter werden gelesen.",
+      "hidden": "in der Datei ausgeblendet",
+      "repeats": "Gelesen wurde das Blatt „{sheet}“. Nicht gelesen, weil dort dieselben Teile noch einmal nach Kategorie stehen: {others}."
+    }
   },
   "settings": {
     "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",

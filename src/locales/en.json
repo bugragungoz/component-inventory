@@ -601,13 +601,12 @@
       },
       "table": {
         "title": "A spreadsheet",
-        "body": "Every sheet with column names such as Part code, Quantity or Description is read."
+        "body": "CSV or Excel, every sheet of it. Column names such as Part code, Quantity or Description are known; for the others you choose the field."
       }
     },
     "errors": {
       "tooLarge": "The file is larger than {mb} MB.",
       "empty": "The file has no rows.",
-      "noHeaders": "No sheet has column names this app knows (such as Part code or Quantity).",
       "pdfNoText": "This PDF has no text layer (it is a scanned image), so it cannot be read.",
       "pdfNoRows": "No lines with a quantity were found in this PDF.",
       "pdfTimeout": "The PDF could not be read within {seconds} seconds. Print the order page to PDF again, or save the order as a CSV or Excel file.",
@@ -620,7 +619,8 @@
         "no-items": "The file lists no parts.",
         "no-valid-items": "None of the lines in the file could be read."
       },
-      "linkFailed": "Error: the list from the extension could not be opened ({error}). Use Save as file in the extension panel and drop the file here."
+      "linkFailed": "Error: the list from the extension could not be opened ({error}). Use Save as file in the extension panel and drop the file here.",
+      "tooManyLines": "The file has {lines} lines; at most {max} can be imported at once. Split it into smaller files."
     },
     "linkReceived": {
       "one": "{count} line from {shop} is ready to review.",
@@ -633,7 +633,8 @@
       },
       "body": "Which field each column of the file fills. Columns set to “Ignore” are not read.",
       "fieldFor": "Field for column {column}",
-      "ignore": "Ignore"
+      "ignore": "Ignore",
+      "column": "Column {n}"
     },
     "review": {
       "title": "Review: {source}",
@@ -700,7 +701,8 @@
       "packRule": "The name ends in “- {size} Adet”: the shop sells this as a pack of {size}.",
       "packExtension": "The extension found a pack of {size}.",
       "packEdited": "You set the pieces per unit to {size}.",
-      "perPiece": "One piece per unit."
+      "perPiece": "One piece per unit.",
+      "countEdited": "You typed this count."
     },
     "issue": {
       "noQuantity": "No quantity column; one piece is assumed.",
@@ -716,7 +718,12 @@
         "one": "This code is on {count} line; they are added together.",
         "other": "This code is on {count} lines; they are added together."
       },
-      "codeFromField": "The part code was taken from the field “{field}”."
+      "codeFromField": "The part code was taken from the field “{field}”.",
+      "emptyCount": "The count is empty: type it or leave the line out.",
+      "onSheets": "This code is on the sheets {sheets}; the counts are added. Untick one of them if they list the same parts.",
+      "otherCount": "The sheet “{sheet}” has another count: “{count}”.",
+      "noNumber": "{field}: “{raw}” is not a number and is left empty.",
+      "unsure": "This line was hard to read: compare it with the page."
     },
     "mode": {
       "label": "How to apply",
@@ -777,7 +784,14 @@
       "counts": "{created} new, {updated} updated, {pieces}",
       "undone": "Undone"
     },
-    "linkQueued": "Another list from the extension is waiting. It opens when you finish this review."
+    "linkQueued": "Another list from the extension is waiting. It opens when you finish this review.",
+    "quoted": "“{name}”",
+    "sheets": {
+      "title": "Sheets",
+      "body": "Only ticked sheets are read.",
+      "hidden": "hidden in the file",
+      "repeats": "Read from the sheet “{sheet}”. Not read, because they list the same parts again by category: {others}."
+    }
   },
   "settings": {
     "range": "Type a whole number from {min} to {max}.",

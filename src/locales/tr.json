@@ -601,13 +601,12 @@
       },
       "table": {
         "title": "Tablo",
-        "body": "Parça kodu, Adet veya Açıklama gibi sütun adları olan her sayfa okunur."
+        "body": "CSV ya da Excel, bütün sayfalarıyla. Parça kodu, Adet, Açıklama gibi sütun adları tanınır; diğerlerinin alanını siz seçersiniz."
       }
     },
     "errors": {
       "tooLarge": "Dosya {mb} MB'tan büyük.",
       "empty": "Dosyada satır yok.",
-      "noHeaders": "Hiçbir sayfada bu uygulamanın tanıdığı sütun adı (Parça kodu, Adet gibi) yok.",
       "pdfNoText": "Bu PDF'de metin katmanı yok (taranmış görüntü), bu yüzden okunamıyor.",
       "pdfNoRows": "Bu PDF'de adet içeren satır bulunamadı.",
       "pdfTimeout": "PDF {seconds} saniye içinde okunamadı. Sipariş sayfasını yeniden PDF olarak yazdırın ya da siparişi CSV veya Excel dosyası olarak kaydedin.",
@@ -620,7 +619,8 @@
         "no-items": "Dosyada parça yok.",
         "no-valid-items": "Dosyadaki satırların hiçbiri okunamadı."
       },
-      "linkFailed": "Hata: eklentiden gelen liste açılamadı ({error}). Eklenti panelinde Dosya olarak kaydet'i kullanıp dosyayı buraya bırakın."
+      "linkFailed": "Hata: eklentiden gelen liste açılamadı ({error}). Eklenti panelinde Dosya olarak kaydet'i kullanıp dosyayı buraya bırakın.",
+      "tooManyLines": "Dosyada {lines} satır var; bir seferde en çok {max} satır içe aktarılabilir. Dosyayı bölün."
     },
     "linkReceived": {
       "one": "{shop} siparişinden {count} satır incelemeye hazır.",
@@ -633,7 +633,8 @@
       },
       "body": "Dosyadaki her sütunun hangi alanı dolduracağı. “Yok say” seçilen sütunlar okunmaz.",
       "fieldFor": "{column} sütunu için alan",
-      "ignore": "Yok say"
+      "ignore": "Yok say",
+      "column": "Sütun {n}"
     },
     "review": {
       "title": "İnceleme: {source}",
@@ -700,7 +701,8 @@
       "packRule": "Ad “- {size} Adet” ile bitiyor: mağaza bunu {size} adetlik paket olarak satıyor.",
       "packExtension": "Eklenti {size} adetlik bir paket buldu.",
       "packEdited": "Birim başına {size} adet girdiniz.",
-      "perPiece": "Her birim bir adet."
+      "perPiece": "Her birim bir adet.",
+      "countEdited": "Bu adedi siz yazdınız."
     },
     "issue": {
       "noQuantity": "Adet sütunu yok; bir adet varsayıldı.",
@@ -716,7 +718,12 @@
         "one": "Bu kod {count} satırda var; adetler toplanır.",
         "other": "Bu kod {count} satırda var; adetler toplanır."
       },
-      "codeFromField": "Parça kodu “{field}” alanından alındı."
+      "codeFromField": "Parça kodu “{field}” alanından alındı.",
+      "emptyCount": "Adet boş: yazın ya da satırı dışarıda bırakın.",
+      "onSheets": "Bu kod {sheets} sayfalarında var; adetler toplanır. Aynı parçalarsa sayfalardan birinin işaretini kaldırın.",
+      "otherCount": "“{sheet}” sayfasında farklı bir adet var: “{count}”.",
+      "noNumber": "{field}: “{raw}” bir sayı değil; boş bırakıldı.",
+      "unsure": "Bu satır zor okundu: sayfayla karşılaştırın."
     },
     "mode": {
       "label": "Nasıl uygulansın",
@@ -777,7 +784,14 @@
       "counts": "{created} yeni, {updated} güncellendi, {pieces}",
       "undone": "Geri alındı"
     },
-    "linkQueued": "Eklentiden gelen başka bir liste bekliyor. Bu incelemeyi bitirince açılacak."
+    "linkQueued": "Eklentiden gelen başka bir liste bekliyor. Bu incelemeyi bitirince açılacak.",
+    "quoted": "“{name}”",
+    "sheets": {
+      "title": "Sayfalar",
+      "body": "Yalnızca işaretli sayfalar okunur.",
+      "hidden": "dosyada gizli",
+      "repeats": "“{sheet}” sayfası okundu. Aynı parçaları kategoriye göre yeniden listelediği için okunmayan sayfalar: {others}."
+    }
   },
   "settings": {
     "range": "{min} ile {max} arasında bir tam sayı yazın.",

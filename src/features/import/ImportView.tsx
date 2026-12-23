@@ -13,14 +13,14 @@ import { Checkbox } from '../../components/Switch';
 import { chooseField, IMPORT_FIELDS, type ColumnMap, type ImportField } from '../../domain/importCore';
 import { parseUserQuantity } from '../../domain/number';
 import { UNCATEGORIZED } from '../../domain/taxonomy';
-import { formatDateTime, formatNumber, locale, parseDbDate, t } from '../../i18n';
+import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, loadInventory } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
-import { markDuplicates, needsLook, pieces, stockLookup, toImportRows, totals, type Draft, type DraftRow, type Issue, type Reason } from './draft';
-import { draftFromMappedTable, ImportReadError, importBusy, pendingDraft, readFile } from './sources';
+import { editRows, needsLook, pieces, stockLookup, toImportRows, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
+import { ImportReadError, importBusy, pendingDraft, readFile, remap, switchSheet } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
@@ -28,9 +28,19 @@ const REVIEW_STEP = 200;
 /** Lines that gave no part are listed up to here; a file whose columns nobody mapped yet has them all. */
 const SKIPPED_SHOWN = 100;
 
+/** A column as the owner knows it; one without a header has its place as a name. */
+function columnLabel(name: string): string {
+  const n = /^Column (\d+)$/.exec(name);
+  return n ? t('import.mapping.column', { n: n[1]! }) : name;
+}
+
+/** Names in a sentence, each in quotation marks. */
+const quoted = (names: string[]) => formatList(names.map((n) => t('import.quoted', { name: n })));
+
 function reasonText(r: Reason): string {
   switch (r.code) {
-    case 'read-from': return t('import.reason.readFrom', { column: r.column });
+    case 'read-from': return t('import.reason.readFrom', { column: columnLabel(r.column) });
+    case 'count-edited': return t('import.reason.countEdited');
     case 'pack-rule': return t('import.reason.packRule', { size: r.size });
     case 'pack-extension': return t('import.reason.packExtension', { size: r.size });
     case 'pack-edited': return t('import.reason.packEdited', { size: r.size });
@@ -41,7 +51,9 @@ function reasonText(r: Reason): string {
 
 function issueText(i: Issue): string {
   switch (i.code) {
-    case 'no-quantity': return i.raw ? t('import.issue.noQuantityRaw', { raw: i.raw }) : t('import.issue.noQuantity');
+    case 'assumed-count': return t('import.issue.noQuantity');
+    case 'empty-count': return t('import.issue.emptyCount');
+    case 'no-quantity': return t('import.issue.noQuantityRaw', { raw: i.raw });
     case 'not-whole': return t('import.issue.notWhole', { raw: i.raw });
     case 'no-code': return t('import.issue.noCode');
     case 'name-as-code': return t('import.issue.nameAsCode');
@@ -50,6 +62,10 @@ function issueText(i: Issue): string {
     case 'shop-code': return t('import.issue.shopCode', { code: i.code_ });
     case 'filled-library': return i.source === 'library' ? t('import.issue.filledLibrary') : t('import.issue.filledRules');
     case 'duplicate': return t('import.issue.duplicate', { count: i.count });
+    case 'on-sheets': return t('import.issue.onSheets', { sheets: quoted(i.sheets) });
+    case 'other-count': return t('import.issue.otherCount', { sheet: i.sheet, count: i.count });
+    case 'no-number': return t('import.issue.noNumber', { field: fieldLabel(i.field), raw: i.raw });
+    case 'unsure': return t('import.issue.unsure');
   }
 }
 
@@ -119,9 +135,33 @@ function SourcePicker() {
   );
 }
 
+/** The sheets of a workbook, each with a switch: a hidden one or a second list is read only if the owner says so. (added) */
+function Sheets({ draft, onSwitch }: { draft: Draft; onSwitch: (at: number, on: boolean) => void }) {
+  if (!draft.table) return null;
+  const { tables, repeats } = draft.table;
+  return (
+    <>
+      {tables.length > 1 ? (
+        <fieldset class="review-sheets">
+          <legend>{t('import.sheets.title')}</legend>
+          <p class="muted">{t('import.sheets.body')}</p>
+          {tables.map((s, i) => (
+            <div class="review-sheet" key={i}>
+              <Checkbox label={s.name} checked={s.on} onChange={(on) => onSwitch(i, on)} />
+              <span class="muted small">{t('import.review.lineCount', { count: s.rows.length })}{s.hidden ? ` · ${t('import.sheets.hidden')}` : ''}</span>
+            </div>
+          ))}
+        </fieldset>
+      ) : null}
+      {repeats.length ? <Note icon="info">{t('import.sheets.repeats', { sheet: tables[0]!.name, others: quoted(repeats) })}</Note> : null}
+    </>
+  );
+}
+
 function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: ColumnMap) => void }) {
   if (!draft.table) return null;
-  const { map, columns, raw } = draft.table;
+  const { map, columns, tables } = draft.table;
+  const raw = tables.flatMap((s) => (s.on ? s.rows : []));
   const sample = (c: string) => raw.find((r) => (r[c] ?? '').trim())?.[c] ?? '';
   return (
     <details class="details mapper" open={!Object.values(map).includes('quantity') || !Object.values(map).includes('part_code')}>
@@ -131,10 +171,10 @@ function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: Colum
         {columns.map((c) => (
           <div class="mapper-row" key={c}>
             <div class="mapper-source">
-              <strong class="truncate" title={c}>{c}</strong>
+              <strong class="truncate" title={columnLabel(c)}>{columnLabel(c)}</strong>
               <span class="muted truncate mono small" title={sample(c)}>{sample(c) || '-'}</span>
             </div>
-            <Select label={t('import.mapping.fieldFor', { column: c })} hideLabel value={map[c] ?? ''}
+            <Select label={t('import.mapping.fieldFor', { column: columnLabel(c) })} hideLabel value={map[c] ?? ''}
               onValue={(v) => onChange(chooseField(raw, map, c, (v || null) as ImportField | null))}
               options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) }))]} />
           </div>
@@ -162,7 +202,7 @@ function SkippedLines({ draft }: { draft: Draft }) {
   );
 }
 
-function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (r: DraftRow) => void; existing: number | null }) {
+function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (key: string, change: Edit) => void; existing: number | null }) {
   const [unitsText, setUnitsText] = useState(r.units === null ? '' : String(r.units));
   const [packText, setPackText] = useState(String(r.pack));
   useEffect(() => setUnitsText(r.units === null ? '' : String(r.units)), [r.units]);
@@ -175,7 +215,7 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (r: Draft
       setUnitsText(r.units === null ? '' : String(r.units));
       return;
     }
-    onChange({ ...r, units: n, issues: r.issues.filter((i) => i.code !== 'no-quantity' && i.code !== 'not-whole') });
+    onChange(r.key, { units: n });
   };
   const commitPack = () => {
     const n = parseUserQuantity(packText, locale.value);
@@ -183,11 +223,11 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (r: Draft
       setPackText(String(r.pack));
       return;
     }
-    if (n !== r.pack) onChange({ ...r, pack: n, why: [...r.why.filter((w) => w.code !== 'pack-rule' && w.code !== 'pack-extension' && w.code !== 'pack-edited' && w.code !== 'per-piece'), { code: 'pack-edited', size: n }] });
+    if (n !== r.pack) onChange(r.key, { pack: n });
   };
   return (
     <tr class={[!r.include && 'is-excluded', look && r.include && 'needs-look'].filter(Boolean).join(' ')}>
-      <td class="col-check"><Checkbox label={t('import.review.include', { name: r.part_code || r.name })} hideLabel checked={r.include} onChange={(on) => onChange({ ...r, include: on })} /></td>
+      <td class="col-check"><Checkbox label={t('import.review.include', { name: r.part_code || r.name })} hideLabel checked={r.include} onChange={(on) => onChange(r.key, { include: on })} /></td>
       <td class="col-flag">
         {look ? (
           <span class="row-flag tone-warn" title={r.issues.map(issueText).join('\n')}><Icon name="alert" size={15} /><span class="sr-only">{t('import.review.check')}</span></span>
@@ -197,10 +237,7 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (r: Draft
       </td>
       <td class="col-code">
         <input class="bg-input cell-input mono" value={r.part_code} aria-label={t('import.review.codeFor', { name: r.name || r.part_code })} spellcheck={false}
-          onChange={(e) => {
-            const v = (e.currentTarget as HTMLInputElement).value.trim();
-            onChange({ ...r, part_code: v, issues: r.issues.filter((i) => !(v && (i.code === 'no-code' || i.code === 'name-as-code' || i.code === 'code-from-name' || i.code === 'code-from-field' || i.code === 'shop-code'))) });
-          }} />
+          onChange={(e) => onChange(r.key, { part_code: (e.currentTarget as HTMLInputElement).value.trim() })} />
       </td>
       <td class="col-name">
         <div class="review-name">
@@ -227,12 +264,11 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (r: Draft
 }
 
 function Review({ draft }: { draft: Draft }) {
-  const [rows, setRows] = useState<DraftRow[]>(draft.rows);
+  const rows = draft.rows;
   const [mode, setMode] = useState<ImportMode>('add');
   const [filter, setFilter] = useState<'all' | 'check'>('all');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
-  useEffect(() => setRows(draft.rows), [draft]);
   const stock = useMemo(() => stockLookup(components.value), [components.value]);
   const sum = totals(rows);
   const shown = filter === 'check' ? rows.filter((r) => needsLook(r) || r.units === null) : rows;
@@ -251,10 +287,8 @@ function Review({ draft }: { draft: Draft }) {
     io.observe(el);
     return () => io.disconnect();
   }, [hasMore, limit]);
-  const update = (next: DraftRow) => {
-    const list = rows.map((r) => (r.key === next.key ? next : r));
-    markDuplicates(list);
-    setRows(list);
+  const edit = (keys: string[], change: Edit) => {
+    if (pendingDraft.value) pendingDraft.value = editRows(pendingDraft.value, new Set(keys), change);
   };
 
   const apply = async () => {
@@ -292,14 +326,15 @@ function Review({ draft }: { draft: Draft }) {
         <span class="grow" />
         <Button variant="quiet" onClick={() => { pendingDraft.value = null; }} disabled={busy}>{t('common.cancel')}</Button>
       </header>
-      <ColumnMapper draft={{ ...draft, rows }} onChange={(map) => void draftFromMappedTable(draft, map).then((d) => { pendingDraft.value = d; })} />
+      <Sheets draft={draft} onSwitch={(at, on) => void switchSheet(draft, at, on).then((d) => { pendingDraft.value = d; })} />
+      <ColumnMapper draft={draft} onChange={(map) => void remap(draft, map).then((d) => { pendingDraft.value = d; })} />
       <SkippedLines draft={draft} />
       <Tabs value={filter} onChange={setFilter} label={t('import.review.filter')} tabs={[{ value: 'all', label: t('import.review.all'), count: rows.length }, { value: 'check', label: t('import.review.checkTab'), count: rows.filter((r) => needsLook(r) || r.units === null).length }]} />
       <div class="review-table-wrap">
         <table class="data-table review-table">
           <thead>
             <tr>
-              <th scope="col" class="col-check"><Checkbox label={t('table.selectAll')} hideLabel checked={rows.every((r) => r.include)} indeterminate={rows.some((r) => r.include) && !rows.every((r) => r.include)} onChange={(on) => setRows(rows.map((r) => ({ ...r, include: on })))} /></th>
+              <th scope="col" class="col-check"><Checkbox label={t('table.selectAll')} hideLabel checked={rows.every((r) => r.include)} indeterminate={rows.some((r) => r.include) && !rows.every((r) => r.include)} onChange={(on) => edit(rows.map((r) => r.key), { include: on })} /></th>
               <th scope="col" class="col-flag"><span class="sr-only">{t('import.review.status')}</span></th>
               <th scope="col" class="col-code">{fieldLabel('part_code')}</th>
               <th scope="col" class="col-name">{t('import.review.name')}</th>
@@ -311,7 +346,7 @@ function Review({ draft }: { draft: Draft }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={update} existing={r.part_code ? stock(r.part_code) : null} />)}
+            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={(key, change) => edit([key], change)} existing={r.part_code ? stock(r.part_code) : null} />)}
             {hasMore ? (
               <tr ref={moreRef} class="review-more">
                 <td colSpan={9} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>

@@ -9,8 +9,8 @@ import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
-import { draftFromCinv, draftFromTable, enrich, type Draft } from './draft';
-import { decodeText, MAX_FILE_BYTES, rowsFromCsv, rowsFromJson, rowsFromXlsx } from './parsers';
+import { draftFromCinv, draftFromTables, enrich, redraft, sourceTable, type Draft, type SourceTable } from './draft';
+import { decodeText, MAX_FILE_BYTES, ownExport, tableFromCsv, tableFromJson, tablesFromXlsx } from './parsers';
 import { PdfTimeout, readPdf } from './pdf';
 
 /** The draft waiting on the review screen (one at a time). */
@@ -29,10 +29,24 @@ async function withLibrary(d: Draft): Promise<Draft> {
   return { ...d, rows: enrich(d.rows, lib) };
 }
 
-export async function draftFromMappedTable(d: Draft, map: ColumnMap): Promise<Draft> {
-  if (!d.table) return d;
-  const next = draftFromTable(d.table.raw, map, d.kind, d.label);
-  return withLibrary({ ...next, site: d.site });
+/** The draft after the owner chose other fields for the columns. */
+export function remap(d: Draft, map: ColumnMap): Promise<Draft> {
+  return withLibrary(redraft(d, d.table?.tables ?? [], map));
+}
+
+/** The draft after the owner switched a sheet on or off. */
+export function switchSheet(d: Draft, at: number, on: boolean): Promise<Draft> {
+  return withLibrary(redraft(d, (d.table?.tables ?? []).map((s, i) => (i === at ? { ...s, on } : s)), d.table?.map ?? {}));
+}
+
+/** The most lines the database takes in one import. */
+const MAX_LINES = 100_000;
+
+/** A draft of tables: the columns by their names, on every sheet, also on one that is switched off. */
+function fromTables(source: Parameters<typeof draftFromTables>[0], tables: SourceTable[]): Promise<Draft> {
+  const lines = tables.reduce((n, s) => n + (s.on ? s.rows.length : 0), 0);
+  if (lines > MAX_LINES) throw new ImportReadError('import.errors.tooManyLines', { lines, max: MAX_LINES });
+  return withLibrary(draftFromTables(source, tables, guessColumnMap(tables.flatMap((s) => s.rows))));
 }
 
 /** Reads a file into a draft. Throws ImportReadError with a message key the UI translates. */
@@ -46,37 +60,34 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
     // Not from the extension: a plain list of parts (this app's own JSON export, the Drive copy, the
     // old app's export) is read like a spreadsheet, with the column mapping on the review screen.
     if (r.error === 'not-cinv') {
-      const rows = rowsFromJson(text);
-      if (rows && !rows.length) throw new ImportReadError('import.errors.empty');
-      if (rows) {
-        const map = guessColumnMap(rows);
-        if (Object.values(map).some((f) => f === 'part_code' || f === 'description')) {
-          return withLibrary(draftFromTable(rows, map, 'json', name));
-        }
+      const table = tableFromJson(text);
+      if (table && !table.rows.length) throw new ImportReadError('import.errors.empty');
+      if (table && Object.values(guessColumnMap(table.rows)).some((f) => f === 'part_code' || f === 'description')) {
+        return fromTables({ label: name, kind: 'json' }, [table]);
       }
     }
     throw new ImportReadError(`import.errors.cinv.${r.error}`);
   }
   if (ext === 'csv' || ext === 'txt' || ext === 'tsv') {
-    const { rows, skipped } = rowsFromCsv(bytes);
-    if (!rows.length) throw new ImportReadError('import.errors.empty');
-    const d = draftFromTable(rows, guessColumnMap(rows), 'csv', name);
-    return withLibrary({ ...d, skipped: [...skipped, ...d.skipped] });
+    const table = tableFromCsv(bytes);
+    if (!table.rows.length) throw new ImportReadError('import.errors.empty');
+    return fromTables({ label: name, kind: 'csv' }, [table]);
   }
   if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') {
-    const { rows } = await rowsFromXlsx(bytes);
-    if (!rows.length) throw new ImportReadError('import.errors.noHeaders');
-    return withLibrary(draftFromTable(rows, guessColumnMap(rows), 'xlsx', name));
+    const sheets = await tablesFromXlsx(bytes);
+    if (!sheets.length) throw new ImportReadError('import.errors.empty');
+    const own = ownExport(sheets);
+    return fromTables({ label: name, kind: 'xlsx', repeats: own?.repeats ?? [] }, own?.tables ?? sheets);
   }
   if (ext === 'pdf') {
-    const { rows, hasText, shop, skipped } = await readPdf(bytes).catch((e: unknown) => {
+    const { rows, hasText, shop, skipped, unsure } = await readPdf(bytes).catch((e: unknown) => {
       throw e instanceof PdfTimeout ? new ImportReadError('import.errors.pdfTimeout', { seconds: e.seconds }) : e;
     });
     if (!hasText) throw new ImportReadError('import.errors.pdfNoText');
     if (!rows.length) throw new ImportReadError('import.errors.pdfNoRows');
-    const site = shop ?? undefined;
-    const d = draftFromTable(rows, guessColumnMap(rows), 'pdf', name, site);
-    return withLibrary({ ...d, site, skipped: [...skipped, ...d.skipped] });
+    const table = sourceTable({ rows, skipped });
+    for (const at of unsure) table.remarks.set(at, { code: 'unsure' });
+    return fromTables({ label: name, kind: 'pdf', site: shop ?? undefined }, [table]);
   }
   throw new ImportReadError('import.errors.unknownType', { ext: ext || '?' });
 }

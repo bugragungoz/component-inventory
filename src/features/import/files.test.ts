@@ -1,9 +1,10 @@
 // Whole files through readFile: what a CSV, Excel or JSON file gives on the review screen, and what
 // an import of it writes.
 import { describe, expect, it } from 'vitest';
+import * as XLSX from 'xlsx';
 import type { Draft } from './draft';
 import { needsLook, toImportRows, totals } from './draft';
-import { readFile } from './sources';
+import { readFile, switchSheet } from './sources';
 
 const csv = (text: string, name = 'list.csv') => readFile(name, new TextEncoder().encode(text));
 
@@ -125,14 +126,14 @@ describe('the lines of a file', () => {
 
   it('are all there when the file has no header at all', async () => {
     const d = await csv('10K;100\n22K;50\n');
-    expect(d.table!.raw).toEqual([{ 'Column 1': '10K', 'Column 2': '100' }, { 'Column 1': '22K', 'Column 2': '50' }]);
+    expect(d.table!.tables[0]!.rows).toEqual([{ 'Column 1': '10K', 'Column 2': '100' }, { 'Column 1': '22K', 'Column 2': '50' }]);
     expect(d.skipped).toEqual(['10K | 100', '22K | 50']);
   });
 
   it('keep the cells beyond the last header', async () => {
     const d = await csv('Kod;Adet\nLM358;5;Kutu 3\nNE555;2;;\n');
     expect(d.table!.columns).toEqual(['Kod', 'Adet', 'Column 3']);
-    expect(d.table!.raw[0]!['Column 3']).toBe('Kutu 3');
+    expect(d.table!.tables[0]!.rows[0]!['Column 3']).toBe('Kutu 3');
   });
 
   it('are read from UTF-16 text, with or without a byte order mark', async () => {
@@ -140,5 +141,115 @@ describe('the lines of a file', () => {
     const le = new Uint8Array(new Uint16Array([...text].map((c) => c.charCodeAt(0))).buffer);
     const be = le.map((_, i) => le[i ^ 1]!);
     for (const bytes of [Uint8Array.of(0xff, 0xfe, ...le), Uint8Array.of(0xfe, 0xff, ...be), le, be]) expect(written(await readFile('list.txt', bytes))).toEqual(['LM358=5']);
+  });
+});
+
+type Cell = string | number | boolean | null | { v: string | number; z: string };
+
+/** A workbook as Excel writes it: numbers with their format, sheets that may be hidden. */
+function workbook(sheets: Array<{ name: string; rows: Cell[][]; hidden?: boolean }>): Uint8Array {
+  const wb = XLSX.utils.book_new();
+  for (const s of sheets) {
+    const ws = XLSX.utils.aoa_to_sheet(s.rows.map((r) => r.map((c) => (c && typeof c === 'object' ? c.v : c))));
+    s.rows.forEach((r, i) => r.forEach((c, j) => {
+      if (c && typeof c === 'object') (ws[XLSX.utils.encode_cell({ r: i, c: j })] as XLSX.CellObject).z = c.z;
+    }));
+    XLSX.utils.book_append_sheet(wb, ws, s.name);
+  }
+  wb.Workbook = { Sheets: sheets.map((s) => ({ name: s.name, Hidden: s.hidden ? 1 : 0 })) };
+  return new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+}
+const xlsx = (sheets: Parameters<typeof workbook>[0]) => readFile('list.xlsx', workbook(sheets));
+
+describe('numbers in Excel', () => {
+  it('are read as numbers, whatever the format shows', async () => {
+    const d = await xlsx([{ name: 'S', rows: [
+      ['Part Code', 'Quantity', 'Unit Price', 'Max voltage'],
+      ['LM358', { v: 5, z: '0.000' }, { v: 1234.5, z: '#,##0.00 "TL"' }, 32],
+      ['NE555', { v: 5000, z: '#,##0' }, 0.125, 1.5],
+      ['Vida M3', { v: 12, z: '0 "adet"' }, null, null],
+      ['Vida M4', 0.1 * 30, 1e-7, null],
+      ['Kablo', 1.234, null, null],
+    ] }]);
+    expect(d.rows.map((r) => r.units)).toEqual([5, 5000, 12, 3, 1]);
+    expect(d.rows[4]!.issues).toContainEqual({ code: 'not-whole', raw: '1.234' });
+    expect(d.rows.map((r) => r.unit_price)).toEqual([1234.5, 0.125, null, 1e-7, null]);
+    expect(d.rows.map((r) => r.voltage_max)).toEqual([32, 1.5, null, null, null]);
+  });
+
+  it('keep every digit of a code, and the zeros the format shows', async () => {
+    const d = await xlsx([{ name: 'S', rows: [
+      ['Barkod', 'Adet'],
+      [8681234567890, 3], [868123456789, 2], [{ v: 402, z: '00000' }, 7], [{ v: 10, z: '0"K"' }, 100], [7805, 4],
+    ] }]);
+    expect(written(d)).toEqual(['8681234567890=3', '868123456789=2', '00402=7', '10K=100', '7805=4']);
+  });
+
+  it('are no count when the cell shows a date, a percentage or an error', async () => {
+    const d = await xlsx([{ name: 'S', rows: [['Part Code', 'Quantity'], ['LM358', { v: 45930, z: 'd mmm' }], ['NE555', { v: 0.2, z: '0%' }]] }]);
+    expect(d.rows.map((r) => r.units)).toEqual([null, null]);
+  });
+});
+
+const EXPORT_HEAD = ['Part Code', 'Category', 'Subcategory', 'Quantity', 'Package', 'Manufacturer', 'MPN', 'Storage Place', 'Supplier', 'V Max', 'I Max', 'Value', 'Tolerance', 'Power (W)', 'Description', 'Datasheet', 'Unit Price', 'Notes', 'Updated At'];
+
+describe('the sheets of a workbook', () => {
+  it("of the app's own export are not added up: its first sheet has every part", async () => {
+    const d = await xlsx([
+      { name: 'Summary', rows: [EXPORT_HEAD, ['LM358', 'ICs', 'Op-Amp', 5, 'DIP-8'], ['10K', 'Resistors', '', 200, '0805']] },
+      { name: 'ICs', rows: [['Part Code', 'Subcategory', 'Package', 'Quantity'], ['LM358', 'Op-Amp', 'DIP-8', 5]] },
+      { name: 'Resistors', rows: [['Part Code', 'Subcategory', 'Package', 'Quantity'], ['10K', '', '0805', 200]] },
+    ]);
+    expect(written(d)).toEqual(['LM358=5', '10K=200']);
+    expect(d.rows.flatMap((r) => r.issues.map((i) => i.code))).not.toContain('duplicate');
+    expect(d.table!.repeats).toEqual(['ICs', 'Resistors']);
+    expect(d.skipped).toEqual([]);
+  });
+
+  it("of the app's own export that say something else than the first are pointed out", async () => {
+    const d = await xlsx([
+      { name: 'Summary', rows: [EXPORT_HEAD, ['LM358', 'ICs', 'Op-Amp', 5], ['NE555', 'ICs', 'Timer', 2]] },
+      { name: 'ICs', rows: [['Part Code', 'Subcategory', 'Package', 'Quantity'], ['LM358', 'Op-Amp', '', 7], ['NE555', 'Timer', '', 2], ['TL072', 'Op-Amp', 'SO-8', 4]] },
+    ]);
+    expect(written(d)).toEqual(['LM358=5', 'NE555=2']);
+    expect(d.rows[0]!.issues).toContainEqual({ code: 'other-count', sheet: 'ICs', count: '7' });
+    expect(d.rows.map(needsLook)).toEqual([true, false]);
+    expect(d.skipped).toEqual(['ICs: TL072 | Op-Amp | SO-8 | 4']);
+  });
+
+  it('are named, and each can be left out', async () => {
+    const both = await xlsx([
+      { name: 'Sipariş', rows: [['Parça Kodu', 'Adet'], ['LM358', 5], ['NE555', 1]] },
+      { name: 'Depo', rows: [['Parça Kodu', 'Adet', 'Raf'], ['LM358', 25, 'A1']] },
+    ]);
+    expect(both.table!.tables.map((s) => [s.name, s.on, s.rows.length])).toEqual([['Sipariş', true, 2], ['Depo', true, 1]]);
+    expect(both.rows[0]!.issues).toContainEqual({ code: 'on-sheets', sheets: ['Sipariş', 'Depo'] });
+    expect(both.rows.map(needsLook)).toEqual([true, false, true]);
+    const one = await switchSheet(both, 1, false);
+    expect(written(one)).toEqual(['LM358=5', 'NE555=1']);
+    expect(one.rows.map(needsLook)).toEqual([false, false]);
+    expect(written(await switchSheet(one, 1, true))).toEqual(['LM358=5', 'NE555=1', 'LM358=25']);
+  });
+
+  it('that are hidden are left out, by name', async () => {
+    const d = await xlsx([
+      { name: 'Liste', rows: [['Parça Kodu', 'Adet'], ['LM358', 5]] },
+      { name: 'Eski', rows: [['Parça Kodu', 'Adet'], ['LM358', 900]], hidden: true },
+    ]);
+    expect(written(d)).toEqual(['LM358=5']);
+    expect(d.table!.tables.map((s) => [s.name, s.on, s.hidden])).toEqual([['Liste', true, false], ['Eski', false, true]]);
+  });
+
+  it('without a known column name open with their columns not read', async () => {
+    const d = await xlsx([
+      { name: 'Liste', rows: [['Parça Kodu', 'Adet'], ['LM358', 5]] },
+      { name: 'Ek', rows: [['Bileşen', 'Kaç tane'], ['NE555', 40]] },
+    ]);
+    expect(written(d)).toEqual(['LM358=5']);
+    expect(d.table!.map).toMatchObject({ 'Bileşen': null, 'Kaç tane': null });
+    expect(d.skipped).toEqual(['NE555 | 40']);
+    const only = await xlsx([{ name: 'Ek', rows: [['Bileşen', 'Kaç tane'], ['NE555', 40]] }]);
+    expect(only.rows).toEqual([]);
+    expect(only.table!.columns).toEqual(['Bileşen', 'Kaç tane']);
   });
 });

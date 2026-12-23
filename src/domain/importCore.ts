@@ -17,7 +17,22 @@ export const IMPORT_FIELDS: ImportField[] = [
 ];
 
 export type RawRow = Record<string, string>;
+/** The cells of a row that hold a number, not a text that looks like one (Excel, JSON). */
+export type RawNumbers = Record<string, number>;
 export type MappedRow = Partial<Record<ImportField, string>>;
+
+/** A cell that holds a number: `text` is what it reads as a code or a name, the value is what counts. */
+export class NumberCell {
+  constructor(readonly value: number, readonly text: string) {}
+  toString(): string {
+    return this.text;
+  }
+}
+
+/** A number as plain digits, without an exponent and without the noise of 0.1 * 30. */
+export function plainNumber(n: number): string {
+  return Number.isSafeInteger(n) ? String(n) : new Intl.NumberFormat('en-US', { useGrouping: false, maximumSignificantDigits: 15 }).format(n);
+}
 
 export const HEADER_MAP: Record<string, ImportField> = {
   'part_code': 'part_code', 'part code': 'part_code', 'partcode': 'part_code',
@@ -219,24 +234,27 @@ export interface MappedLine {
   /** Its position in the rows. */
   index: number;
   values: MappedRow;
+  /** Values that are numbers in the file already: nothing to read, so nothing to read wrong. */
+  numbers: Partial<Record<ImportField, number>>;
   from: Partial<Record<ImportField, string>>;
 }
 
 /** Applies a column map. Several columns may feed one field (sheets with different headers); the
  *  first non-empty one, in column order, wins. */
-export function applyColumnMap(rows: RawRow[], map: ColumnMap): MappedLine[] {
+export function applyColumnMap(rows: RawRow[], map: ColumnMap, numbers: RawNumbers[] = []): MappedLine[] {
   const mappedKeys = Object.keys(map).filter((k) => map[k]);
   return rows.map((row, index) => {
-    const values: MappedRow = {};
-    const from: MappedLine['from'] = {};
+    const line: MappedLine = { index, values: {}, numbers: {}, from: {} };
     for (const k of mappedKeys) {
       if (!(k in row)) continue;
       const f = map[k]!;
-      if (values[f]) continue;
-      values[f] = String(row[k] ?? '').trim();
-      from[f] = k;
+      if (line.values[f]) continue;
+      line.values[f] = String(row[k] ?? '').trim();
+      line.from[f] = k;
+      const n = numbers[index]?.[k];
+      if (n !== undefined) line.numbers[f] = n;
     }
-    return { index, values, from };
+    return line;
   });
 }
 
@@ -308,6 +326,8 @@ export function isTotalsLine(cells: unknown[]): boolean {
 /** What a table (a CSV file, a sheet) holds: its lines by header, and the lines that are no parts. */
 export interface TableRows {
   rows: RawRow[];
+  /** The numbers among the cells, row by row. */
+  numbers: RawNumbers[];
   /** How many headers are known names. */
   recognized: number;
   /** Titles above the header and totals lines, as text. */
@@ -360,12 +380,18 @@ export function tableToRows(table: unknown[][]): TableRows {
     for (let n = 2; names.includes(name); n++) name = `${base} (${n})`;
     names.push(name);
   }
+  const numbers: RawNumbers[] = [];
   const rows = body.map((r) => {
     const o: RawRow = {};
+    const n: RawNumbers = {};
     names.forEach((name, i) => {
-      if (name) o[name] = cellText(r[i]);
+      if (!name) return;
+      const cell = r[i];
+      o[name] = cellText(cell);
+      if (cell instanceof NumberCell) n[name] = cell.value;
     });
+    numbers.push(n);
     return o;
   });
-  return { rows, recognized, skipped };
+  return { rows, numbers, recognized, skipped };
 }

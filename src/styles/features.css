@@ -200,6 +200,9 @@
 .mapper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; margin-top: 10px; }
 .mapper-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; align-items: center; }
 .mapper-source { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+.review-sheets { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.review-sheets legend { padding: 0; font-weight: 500; }
+.review-sheet { display: flex; align-items: baseline; gap: 10px; }
 .skipped-lines ul { max-height: 180px; overflow: auto; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .skipped-lines li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 
