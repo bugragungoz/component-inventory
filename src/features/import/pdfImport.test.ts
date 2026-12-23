@@ -6,7 +6,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { guessColumnMap } from '../../domain/importCore';
 import { draftFromTable, pieces, totals } from './draft';
-import { linesFromDocument, PdfTimeout, rowsFromPdfLines, shopFromLinks, withinTime } from './parsers';
+import { linesFromDocument, PdfTimeout, rowsFromPdfLines, shopFromLinks, withinTime } from './pdf';
 
 const dir = path.resolve(__dirname, '../../../test-fixtures/orders');
 const expected = JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'utf8')) as Record<string, Array<{ name: string; code: string; qty: number; packSize: number; pieces: number }>>;
