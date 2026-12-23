@@ -1,18 +1,21 @@
 /**
  * The inventory table: no pages, every row scrolls, only the rows in view are in the DOM
  * (`computeWindow`). Fixed row height, one scroller with a sticky header, CSS grid columns shared
- * by every row. role="grid" with aria-rowcount/rowindex; arrows move, Enter opens, Space selects,
- * Delete asks to delete.
+ * by every row. role="grid" with aria-rowcount/rowindex; Tab reaches one row, arrows move, Enter
+ * opens, Space selects, Delete asks to delete.
  */
 import { useComputed } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Component } from '../../api/types';
+import { useFocusBack } from '../../components/focus';
 import { Checkbox } from '../../components/Switch';
 import { IconButton } from '../../components/IconButton';
 import { Icon } from '../../components/Icon';
 import { computeWindow } from '../../domain/virtualWindow';
 import { locale, t } from '../../i18n';
-import { components, customColumns, filterCategory, filterSubcategory, filtered, selection, showStoragePlace, sort } from '../../state/inventory';
+import {
+  components, customColumns, filterCategory, filterLocation, filterSubcategory, filtered, lowStockOnly, search, selection, showStoragePlace, sort,
+} from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { detailId, editing } from '../../state/ui';
 import { attributeColumnDefs, BASE_COLUMNS, customColumnDefs, type ColumnDef } from './columns';
@@ -98,6 +101,7 @@ export function Table() {
   const scroller = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 600 });
   const [active, setActive] = useState(0);
+  useFocusBack(scroller);
   const fontsReady = useFontsReady();
   const all = components.value;
   const lang = locale.value;
@@ -115,13 +119,24 @@ export function Table() {
     return () => ro.disconnect();
   }, []);
 
-  // A new filter or search starts at the top.
+  // A new filter or search starts at the top. Parts that go or come back leave the table where it is.
   useEffect(() => {
     setActive(0);
     if (scroller.current) scroller.current.scrollTop = 0;
-  }, [rows.length, filterCategory.value]);
+  }, [search.value, filterCategory.value, filterSubcategory.value, filterLocation.value, lowStockOnly.value]);
 
-  const w = computeWindow({ scrollTop: view.top, viewportHeight: view.height - ROW_HEIGHT, rowHeight: ROW_HEIGHT, total: rows.length, overscan: 10 });
+  const open = detailId.value;
+  useEffect(() => {
+    const i = open === null ? -1 : rows.findIndex((c) => c.id === open);
+    if (i !== -1) setActive(i);
+  }, [open, rows]);
+
+  const bodyHeight = view.height - ROW_HEIGHT;
+  const w = computeWindow({ scrollTop: view.top, viewportHeight: bodyHeight, rowHeight: ROW_HEIGHT, total: rows.length, overscan: 10 });
+  // Tab reaches the row that was used last or, once it is scrolled out of view, the first one in view.
+  const last = Math.min(active, rows.length - 1);
+  const inView = (last + 1) * ROW_HEIGHT > view.top && last * ROW_HEIGHT < view.top + bodyHeight;
+  const stop = inView ? last : Math.min(Math.ceil(view.top / ROW_HEIGHT), rows.length - 1);
   const sel = selection.value;
   // O(rows) only when something is selected; a scroll must not walk 100,000 rows.
   const { allSelected, someSelected } = useMemo(() => {
@@ -213,7 +228,7 @@ export function Table() {
               aria-selected={selected}
               data-row={i}
               data-id={c.id}
-              tabIndex={i === active ? 0 : -1}
+              tabIndex={i === stop ? 0 : -1}
               style={{ transform: `translateY(${i * ROW_HEIGHT}px)` }}
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest('button, input, label')) return;
@@ -221,10 +236,10 @@ export function Table() {
                 detailId.value = c.id;
               }}
               onKeyDown={(e) => onRowKey(e, i, c)}
-              onFocus={() => setActive(i)}
+              onFocusCapture={() => setActive(i)}
             >
               <div class="td td-check" role="gridcell">
-                <Checkbox label={t('table.selectRow', { code: c.part_code })} hideLabel checked={selected} onChange={(on) => toggle(c.id, on)} />
+                <Checkbox label={t('table.selectRow', { code: c.part_code })} hideLabel checked={selected} onChange={(on) => toggle(c.id, on)} tabIndex={i === stop ? 0 : -1} />
               </div>
               {cols.map((col) => (
                 <div class={['td', col.align === 'end' && 'is-end', col.mono && 'mono'].filter(Boolean).join(' ')} role="gridcell" key={col.key}>

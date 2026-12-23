@@ -3,11 +3,12 @@
  * logs a movement), where it is used, its history, and the actions on it.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { Component, ComponentDetail } from '../../api/types';
 import { Badge, Note, Spinner } from '../../components/Misc';
 import { Button } from '../../components/Button';
+import { useFocusBack } from '../../components/focus';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
 import { schemaFor } from '../../domain/attributes';
@@ -76,6 +77,8 @@ export function DetailPanel({ id }: { id: number }) {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const image = useImage(c?.image_path);
+  const box = useRef<HTMLElement>(null);
+  useFocusBack(box);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,7 +119,7 @@ export function DetailPanel({ id }: { id: number }) {
   ];
 
   return (
-    <aside class="detail-panel" aria-label={t('detail.label', { code: c.part_code })}>
+    <aside class="detail-panel" ref={box} aria-label={t('detail.label', { code: c.part_code })}>
       <header class="detail-head">
         <div class="detail-icon"><Icon name={subcategoryIcon(cat, c.subcategory)} size={28} /></div>
         <div class="detail-title">

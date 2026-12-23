@@ -3,6 +3,7 @@ import { check, finish, part, scenario } from '../scenario.mjs';
 
 const codes = (h) => h.page.locator('.tr .code-cell').allInnerTexts().then((l) => l.map((t) => t.trim()).join(', '));
 const place = (h) => h.page.locator('.table').evaluate((el) => el.scrollTop);
+const scrollTo = async (h, top) => { await h.page.locator('.table').evaluate((el, y) => { el.scrollTop = y; }, top); await h.page.waitForTimeout(150); };
 /** The row that has the focus (its part code), or what else has it. */
 const focus = (h) => h.page.evaluate(() => {
   const el = document.activeElement;
@@ -37,6 +38,77 @@ await scenario('small numbers are shown as they are stored', { locale: 'tr-TR' }
   check('and in the detail panel', ['0,0625 W', '0,0004 A', '0,7 V', '0,00385'].every((v) => facts.includes(v)), facts);
 });
 
+await scenario('the table keeps its place and the focus while parts go and come', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await many(h, 90);
+  await h.open();
+  const settle = () => page.waitForTimeout(350);
+  await scrollTo(h, 1200);
+  await page.locator('[data-row="40"]').focus();
+  await page.keyboard.press('Delete');
+  await page.locator('[data-confirm]').click();
+  await settle();
+  check('a deletion with the keyboard leaves the table where it was', (await place(h)) === 1200, `${await place(h)}`);
+  check('and the focus goes to the part that took the place', (await focus(h)) === 'P-042', await focus(h));
+  await page.locator('.snackbar-action').click();
+  await settle();
+  check('Undo leaves the table where it was', (await place(h)) === 1200 && (await h.call('list_components', {})).length === 90, `${await place(h)}`);
+  check('and the focus goes back to the row', (await focus(h)) === 'P-042', await focus(h));
+
+  const row = page.locator('.tr', { hasText: 'P-045' });
+  await row.hover();
+  await row.locator('.td-actions button').nth(1).click();
+  await page.locator('[data-confirm]').click();
+  await settle();
+  check('the same after a deletion with the mouse', (await place(h)) === 1200 && (await focus(h)) === 'P-046', `${await place(h)}, ${await focus(h)}`);
+
+  await page.keyboard.press('Control+n');
+  await page.locator('#edit-form input').first().fill('P-000');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.bg-dialog', { state: 'detached' });
+  await settle();
+  check('a new part leaves the table where it was, with the focus', (await place(h)) === 1200 && (await focus(h)) === 'P-046', `${await place(h)}, ${await focus(h)}`);
+
+  await page.locator('.tr', { hasText: 'P-043' }).locator('input[type=checkbox]').click();
+  await page.locator('.selection-bar').getByRole('button', { name: 'Seçimi kaldır' }).click();
+  await settle();
+  check('the selection bar gives the focus back when it goes', /^P-/.test(await focus(h)), await focus(h));
+
+  await page.fill('#inventory-search', 'P-0');
+  await settle();
+  check('a search starts at the top', (await place(h)) === 0, `${await place(h)}`);
+  await scrollTo(h, 800);
+  await page.locator('.tree-row', { hasText: 'Entegre' }).click();
+  await settle();
+  check('and so does a category, also when it has as many parts', (await place(h)) === 0, `${await place(h)}`);
+});
+
+await scenario('the detail panel gives the focus back to the table', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await many(h, 60);
+  await h.open();
+  const panel = page.locator('.detail-panel');
+  const settle = () => page.waitForTimeout(300);
+  await scrollTo(h, 700);
+  await page.locator('.tr', { hasText: 'P-025' }).locator('.code-cell').click();
+  await panel.getByRole('button', { name: 'Düzenle' }).click();
+  await page.keyboard.press('Escape');
+  check('Escape closes the form and not the panel under it', (await page.locator('.bg-dialog').count()) === 0 && await panel.isVisible());
+  await page.keyboard.press('Escape');
+  await settle();
+  check('the next Escape closes the panel, and its part has the focus', !(await panel.isVisible()) && (await focus(h)) === 'P-025', await focus(h));
+  await page.keyboard.press('Enter');
+  await panel.getByRole('button', { name: 'Kapat' }).click();
+  await settle();
+  check('the same with the button', !(await panel.isVisible()) && (await focus(h)) === 'P-025' && (await place(h)) === 700, `${await focus(h)}, ${await place(h)}`);
+
+  await page.keyboard.press('Enter');
+  await panel.getByRole('button', { name: 'Sil', exact: true }).click();
+  await page.locator('[data-confirm]').click();
+  await settle();
+  check('a deletion in the panel leads to the next part', (await focus(h)) === 'P-026' && (await place(h)) === 700, `${await focus(h)}, ${await place(h)}`);
+});
+
 await scenario('Escape closes only what lies on top', { locale: 'tr-TR' }, async (h) => {
   const { page } = h;
   await many(h, 3);
@@ -51,6 +123,34 @@ await scenario('Escape closes only what lies on top', { locale: 'tr-TR' }, async
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   check('the next Escape closes the panel', !(await panel.isVisible()));
+});
+
+await scenario('Tab reaches the rows in view after scrolling with the mouse', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await many(h, 90);
+  await h.open();
+  await page.locator('.tr').first().hover();
+  await page.mouse.wheel(0, 1300);
+  await page.waitForTimeout(400);
+  const top = await place(h);
+  await page.locator('.th-sort').last().focus();
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(150);
+  const at = await page.evaluate(() => ({ row: document.activeElement.matches('.tr'), i: Number(document.activeElement.dataset.row) }));
+  check('the next stop after the header is a row in view', top > 1000 && at.row && at.i * 36 >= top && at.i * 36 < top + 300 && (await place(h)) === top, `scrolled to ${top} and ${await place(h)}, row ${at.i}, ${await focus(h)}`);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(100);
+  check('from where the arrows go on', (await page.evaluate(() => Number(document.activeElement.dataset.row))) === at.i + 1);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Tab');
+  check('then comes the check box of this row', (await page.evaluate(() => document.activeElement.type)) === 'checkbox' && /^P-/.test(await focus(h)), await focus(h));
+  await page.keyboard.press('Tab');
+  check('and then what follows the table', !(await page.evaluate(() => !!document.activeElement.closest('.table'))), await focus(h));
+
+  await page.locator('#inventory-search').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(100);
+  check('the arrow down in the search box leads to a row in view', (await page.evaluate(() => Number(document.activeElement.dataset.row))) * 36 >= top && (await place(h)) === top, await focus(h));
 });
 
 finish('inventory-table');

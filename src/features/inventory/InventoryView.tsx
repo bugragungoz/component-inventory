@@ -3,8 +3,10 @@
  * table and the detail panel beside it.
  */
 import { batch } from '@preact/signals';
+import { useRef } from 'preact/hooks';
 import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
+import { tableRow, useFocusBack } from '../../components/focus';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
 import { Menu } from '../../components/Menu';
@@ -55,7 +57,7 @@ function SearchBox() {
             search.value = '';
           } else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            document.querySelector<HTMLElement>('.table [data-row="0"]')?.focus();
+            tableRow()?.focus();
           }
         }}
       />
@@ -93,11 +95,13 @@ function ActiveFilters() {
 }
 
 function SelectionBar() {
+  const box = useRef<HTMLDivElement>(null);
+  useFocusBack(box);
   const ids = selection.value;
   if (!ids.size) return null;
   const chosen = components.value.filter((c) => ids.has(c.id));
   return (
-    <div class="selection-bar" role="region" aria-label={t('selection.label')}>
+    <div class="selection-bar" role="region" aria-label={t('selection.label')} ref={box}>
       <strong class="num">{t('selection.count', { count: chosen.length })}</strong>
       <Button size="sm" variant="quiet" icon="projects" onClick={() => { assignTo.value = chosen; }}>{t('selection.assign')}</Button>
       <Button size="sm" variant="quiet" icon="label" onClick={() => { labelsFor.value = chosen; }}>{t('selection.labels')}</Button>
