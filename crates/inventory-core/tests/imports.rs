@@ -229,6 +229,38 @@ fn replace_relinks_bom_by_code_and_undo_restores_everything() {
     assert_eq!(bom.len(), 2);
 }
 
+fn save(core: &Core, component: ComponentInput) -> i64 {
+    api::save_component(core, SaveComponentArgs { component }).unwrap().id
+}
+
+fn part(code: &str, quantity: i64) -> ComponentInput {
+    ComponentInput { part_code: code.into(), quantity, ..Default::default() }
+}
+
+fn put_on_list(core: &Core, project_id: i64, component_id: i64, required_qty: i64, note: &str) {
+    let line = inventory_core::projects::BomLineInput { project_id, component_id, required_qty, note: note.into(), ..Default::default() };
+    api::upsert_bom_line(core, api::UpsertBomArgs { line }).unwrap();
+}
+
+/// The parts list of a project: code, count and designators.
+fn list(core: &Core, project_id: i64) -> Vec<(String, i64, String)> {
+    api::list_bom(core, IdArgs { id: project_id }).unwrap().into_iter().map(|l| (l.part_code, l.required_qty, l.note)).collect()
+}
+
+/// The review takes "bc547b" and "BC547B" for one part; its parts-list lines must not fall off because
+/// the file spells the code in another way.
+#[test]
+fn replace_keeps_the_parts_list_lines_whatever_the_case_of_the_code() {
+    let (_d, core) = common::fresh();
+    let p = api::create_project(&core, api::CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+    put_on_list(&core, p, save(&core, part("BC547B", 4)), 2, "Q1, Q2");
+    // Two old parts that differ only in case meet in one new part.
+    put_on_list(&core, p, save(&core, part("NE555", 1)), 1, "U1");
+    put_on_list(&core, p, save(&core, part("ne555", 1)), 2, "U2, U3");
+    import(&core, ImportMode::Replace, vec![row("bc547b", 5), row("NE555", 9)]);
+    assert_eq!(list(&core, p), [("bc547b".into(), 2, "Q1, Q2".into()), ("NE555".into(), 3, "U1, U2, U3".into())]);
+}
+
 #[test]
 fn an_invalid_line_fails_the_whole_import_and_writes_nothing() {
     let (_d, core) = common::fresh();

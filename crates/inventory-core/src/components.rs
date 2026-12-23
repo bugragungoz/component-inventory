@@ -433,7 +433,7 @@ fn join_notes(a: &str, b: &str) -> String {
 
 /// Puts a line on the parts list of its project, for `component_id`. A part is on a list once: when
 /// it is there already the counts add up and the designators of both stay.
-fn join_line(tx: &Transaction, line: &BomLink, component_id: i64) -> Result<()> {
+pub(crate) fn join_line(tx: &Transaction, line: &BomLink, component_id: i64) -> Result<()> {
     let there: Option<(i64, i64, String)> = tx
         .query_row(
             "SELECT id, required_qty, note FROM project_components WHERE project_id = ?1 AND component_id = ?2",

@@ -9,7 +9,7 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::components::{self, delete_in, find_by_code, get, insert, restore_in, sanitize, update};
+use crate::components::{self, delete_in, find_by_code, get, insert, join_line, restore_in, sanitize, update};
 use crate::db::{int, is_blank, now, text};
 use crate::error::{invalid, CoreError, Result};
 use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, JsonObject, MAX_IMPORT_QUANTITY, MAX_QUANTITY, UNCATEGORIZED};
@@ -380,14 +380,14 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
     let mut res = ImportResult { batch_id: batch, backup_file: backup_file.to_string(), ..Default::default() };
     let mut seq = 0i64;
 
-    let mut relink: Vec<(String, BomLink)> = Vec::new();
+    // Replace gives every part a new id. The parts-list lines go to the part with the same code,
+    // compared without case like the lines of the file.
+    let mut lists = std::collections::HashMap::<String, Vec<BomLink>>::new();
     if req.mode == ImportMode::Replace {
         let all = components::list(&tx)?;
         for c in &all {
             let links = components::bom_links_for(&tx, &[c.id])?;
-            for l in &links {
-                relink.push((c.part_code.clone(), l.clone()));
-            }
+            lists.entry(c.part_code.to_uppercase()).or_default().extend(links.iter().cloned());
             let snap = DeletedSnapshot { components: vec![c.clone()], bom_rows: links };
             seq += 1;
             add_item(&tx, batch, seq, c.id, &c.part_code, "removed", c.quantity, 0, Some(serde_json::to_string(&snap)?), None)?;
@@ -414,6 +414,9 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
             None => {
                 let input = sanitize(&row_to_input(row))?;
                 let created = insert(&tx, &input, "import", Some(batch))?;
+                for line in lists.remove(&created.part_code.to_uppercase()).unwrap_or_default() {
+                    join_line(&tx, &line, created.id)?;
+                }
                 seq += 1;
                 add_item(
                     &tx,
@@ -455,17 +458,6 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                 res.updated += 1;
                 res.pieces += (after.quantity - c.quantity).max(0);
             }
-        }
-    }
-
-    // Replace gave every part a new id; BOM lines follow by part code.
-    for (code, link) in relink {
-        if let Some(c) = find_by_code(&tx, &code)? {
-            tx.execute(
-                "INSERT OR IGNORE INTO project_components (project_id, component_id, required_qty, note, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![link.project_id, c.id, link.required_qty, link.note, link.created_at, now()],
-            )?;
         }
     }
 
