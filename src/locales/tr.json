@@ -711,7 +711,8 @@
       "duplicate": {
         "one": "Bu kod {count} satırda var; adetler toplanır.",
         "other": "Bu kod {count} satırda var; adetler toplanır."
-      }
+      },
+      "codeFromField": "Parça kodu “{field}” alanından alındı."
     },
     "mode": {
       "label": "Nasıl uygulansın",

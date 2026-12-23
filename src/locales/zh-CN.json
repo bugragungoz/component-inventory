@@ -652,7 +652,8 @@
       "filledRules": "已根据已知型号填充空字段。",
       "duplicate": {
         "other": "此型号出现在 {count} 行中；数量将相加。"
-      }
+      },
+      "codeFromField": "型号取自“{field}”字段。"
     },
     "mode": {
       "label": "如何应用",

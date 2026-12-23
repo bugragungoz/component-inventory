@@ -2,7 +2,7 @@
 // an import of it writes.
 import { describe, expect, it } from 'vitest';
 import type { Draft } from './draft';
-import { toImportRows, totals } from './draft';
+import { needsLook, toImportRows, totals } from './draft';
 import { readFile } from './sources';
 
 const csv = (text: string, name = 'list.csv') => readFile(name, new TextEncoder().encode(text));
@@ -48,5 +48,40 @@ describe('the count column', () => {
 
   it('is not a column without a single value', async () => {
     expect(written(await csv('Ürün Kodu;Sipariş Adedi;Stok Adedi\nLM358;;12\nNE555;;7\n'))).toEqual(['LM358=12', 'NE555=7']);
+  });
+});
+
+describe('part codes', () => {
+  it("are the ones of the code column, also when the maker's number looks more like one", async () => {
+    const d = await csv('Part Code,Quantity,MPN\r\n10K,200,RC0805FR-0710KL\r\nLED kırmızı 5mm,50,WP7113ID\r\nIMP-0007,9,ULN2003AN\r\n8681234567890,3,SRD-05VDC\r\nIMP-0008,0,\r\n');
+    expect(written(d)).toEqual(['10K=200', 'LED kırmızı 5mm=50', 'IMP-0007=9', '8681234567890=3', 'IMP-0008=0']);
+    expect(toImportRows(d.rows).map((r) => r.mpn)).toEqual(['RC0805FR-0710KL', 'WP7113ID', 'ULN2003AN', 'SRD-05VDC', '']);
+  });
+
+  it("come back without the apostrophe the app's CSV export puts before = + - @", async () => {
+    const d = await csv("Part Code,Quantity,Notes\r\n'+5V Röle,4,'-5 °C\r\n'-12V modul,2,\r\n'=A1,1,\r\n'@x,1,\r\n'N' tipi,1,\r\n");
+    expect(toImportRows(d.rows).map((r) => r.part_code)).toEqual(['+5V Röle', '-12V modul', '=A1', '@x', "'N' tipi"]);
+    expect(d.rows[0]!.notes).toBe('-5 °C');
+  });
+
+  it('are never an order number: a column that is not read gives nothing', async () => {
+    const d = await csv('Sipariş No;Ürün Adı;Adet\nSP100234;LED kırmızı 5mm;50\nSP100234;Jumper kablo dişi;40\n');
+    expect(written(d)).toEqual(['LED kırmızı 5mm=50', 'Jumper kablo dişi=40']);
+    expect(written(await csv('Fatura No;Müşteri No;Ürün Adı;Adet\nFT2024001;M10023;LED kırmızı 5mm;50\n'))).toEqual(['LED kırmızı 5mm=50']);
+  });
+
+  it('say where they came from when there is no code column', async () => {
+    const [mpn, name, none] = (await csv('Part Number;Ürün Adı;Adet\n74LS107;Flip-flop;5\n;IRFZ44N Mosfet;2\n;;3\n')).rows;
+    expect(mpn).toMatchObject({ part_code: '74LS107', mpn: '74LS107' });
+    expect(mpn!.issues).toContainEqual({ code: 'code-from-field', field: 'mpn' });
+    expect(needsLook(mpn!)).toBe(false);
+    expect(name!.part_code).toBe('IRFZ44N');
+    expect(name!.issues).toContainEqual({ code: 'code-from-name' });
+    expect(none).toMatchObject({ part_code: '', issues: [{ code: 'no-code' }] });
+  });
+
+  it('are not the dash or "N/A" of a list without a code: such lines would be added together', async () => {
+    const d = await csv('Part Code;Description;Quantity\n-;Tornavida;1\nN/A;Pense;2\n');
+    expect(written(d)).toEqual(['Tornavida=1', 'Pense=2']);
   });
 });

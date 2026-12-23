@@ -711,7 +711,8 @@
       "duplicate": {
         "one": "Dieser Code steht auf {count} Zeile; die Mengen werden addiert.",
         "other": "Dieser Code steht auf {count} Zeilen; die Mengen werden addiert."
-      }
+      },
+      "codeFromField": "Der Teilecode wurde aus dem Feld „{field}“ übernommen."
     },
     "mode": {
       "label": "Wie anwenden",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RawRow } from './importCore';
 import { applyColumnMap, chooseField, cropPdfTableRows, detectDelimiter, guessColumnMap, IMPORT_FIELDS, isSummaryRow, normalizeHeader, tableToRows } from './importCore';
-import { extractMpnFromText, isDiscardableImportRow, isPlaceholderPartCode, resolvePartCodeFromRow } from './importFixup';
+import { extractMpnFromText, isPlaceholderPartCode, resolvePartCode } from './importFixup';
 import { lookupComponent } from './classify/datasheetDb';
 import { inEveryLanguage } from '../i18n';
 
@@ -118,11 +118,12 @@ describe('part numbers from names', () => {
   ])('%s -> %s', (name, code) => {
     expect(extractMpnFromText(name)).toBe(code);
   });
-  it('placeholders and mpn columns', () => {
+  it('the code column first, then the maker number, then a part number in the name', () => {
     expect(isPlaceholderPartCode('IMP-0003')).toBe(true);
-    expect(resolvePartCodeFromRow({ part_code: '', mpn: 'WR04X1003FTL', description: '' }, {}, [])).toBe('WR04X1003FTL');
-    expect(isDiscardableImportRow({ part_code: 'IMP-0001', quantity: '0' })).toBe(true);
-    expect(isDiscardableImportRow({ part_code: 'IMP-0001', quantity: '100', description: 'x' })).toBe(false);
+    expect(resolvePartCode({ part_code: '10K', mpn: 'RC0805FR-0710KL' })).toEqual({ code: '10K', from: 'part_code' });
+    expect(resolvePartCode({ part_code: '', mpn: 'WR04X1003FTL', description: '' })).toEqual({ code: 'WR04X1003FTL', from: 'mpn' });
+    expect(resolvePartCode({ mpn: 'DIP8', description: 'LM358 Opamp' })).toEqual({ code: 'LM358', from: 'description' });
+    expect(resolvePartCode({ part_code: 'N/A', mpn: '-', description: 'Tornavida' })).toBeNull();
   });
 });
 

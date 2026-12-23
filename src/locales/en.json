@@ -711,7 +711,8 @@
       "duplicate": {
         "one": "This code is on {count} line; they are added together.",
         "other": "This code is on {count} lines; they are added together."
-      }
+      },
+      "codeFromField": "The part code was taken from the field “{field}”."
     },
     "mode": {
       "label": "How to apply",

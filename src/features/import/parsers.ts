@@ -86,8 +86,11 @@ export function rowsFromJson(text: string): RawRow[] | null {
   return rows;
 }
 
+/** The apostrophe the app's CSV export puts before a text that a spreadsheet would run as a formula. */
+const unprotected = (cell: string) => cell.replace(/^'(?=[=+\-@])/, '');
+
 export function rowsFromCsv(bytes: Uint8Array): RawRow[] {
-  return tableToRows(parseCsv(decodeText(bytes))).rows;
+  return tableToRows(parseCsv(decodeText(bytes)).map((r) => r.map(unprotected))).rows;
 }
 
 /** Every sheet whose header row has at least one known column; rows keep their sheet's headers. */

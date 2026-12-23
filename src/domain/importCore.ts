@@ -4,7 +4,6 @@
  * names the screens show for the fields are known in every language.
  */
 import { inEveryLanguage } from '../i18n';
-import { isDiscardableImportRow, isPlaceholderPartCode, resolvePartCodeFromRow } from './importFixup';
 import { fold } from './search';
 
 export type ImportField =
@@ -214,32 +213,21 @@ export interface MappedLine {
 }
 
 /** Applies a column map. Several columns may feed one field (sheets with different headers); the
- *  first non-empty one, in column order, wins. Rows without any mapped value are dropped. */
+ *  first non-empty one, in column order, wins. */
 export function applyColumnMap(rows: RawRow[], map: ColumnMap): MappedLine[] {
   const mappedKeys = Object.keys(map).filter((k) => map[k]);
-  const hasPartCode = Object.values(map).includes('part_code');
-  const out: MappedLine[] = [];
-  rows.forEach((row, index) => {
-    const r: MappedRow = {};
+  return rows.map((row, index) => {
+    const values: MappedRow = {};
     const from: MappedLine['from'] = {};
     for (const k of mappedKeys) {
       if (!(k in row)) continue;
       const f = map[k]!;
-      const v = String(row[k] ?? '').trim();
-      if (!r[f]) {
-        r[f] = v;
-        from[f] = k;
-      }
+      if (values[f]) continue;
+      values[f] = String(row[k] ?? '').trim();
+      from[f] = k;
     }
-    const resolved = resolvePartCodeFromRow(r, row, mappedKeys);
-    if (resolved) r.part_code = resolved;
-    else if (!hasPartCode || !r.part_code) r.part_code = '';
-    if (r.mpn && isPlaceholderPartCode(r.part_code ?? '') && !isPlaceholderPartCode(r.mpn)) r.part_code = r.mpn;
-    if (Object.values(r).every((v) => !v)) return;
-    if (isDiscardableImportRow(r)) return;
-    out.push({ index, values: r, from });
+    return { index, values, from };
   });
-  return out;
 }
 
 const SUMMARY_LABEL_RE =

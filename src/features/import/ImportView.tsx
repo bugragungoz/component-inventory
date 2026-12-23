@@ -44,6 +44,7 @@ function issueText(i: Issue): string {
     case 'no-code': return t('import.issue.noCode');
     case 'name-as-code': return t('import.issue.nameAsCode');
     case 'code-from-name': return t('import.issue.codeFromName');
+    case 'code-from-field': return t('import.issue.codeFromField', { field: fieldLabel(i.field) });
     case 'shop-code': return t('import.issue.shopCode', { code: i.code_ });
     case 'filled-library': return i.source === 'library' ? t('import.issue.filledLibrary') : t('import.issue.filledRules');
     case 'duplicate': return t('import.issue.duplicate', { count: i.count });
@@ -178,7 +179,7 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (r: Draft
         <input class="bg-input cell-input mono" value={r.part_code} aria-label={t('import.review.codeFor', { name: r.name || r.part_code })} spellcheck={false}
           onChange={(e) => {
             const v = (e.currentTarget as HTMLInputElement).value.trim();
-            onChange({ ...r, part_code: v, issues: r.issues.filter((i) => !(v && (i.code === 'no-code' || i.code === 'name-as-code' || i.code === 'code-from-name' || i.code === 'shop-code'))) });
+            onChange({ ...r, part_code: v, issues: r.issues.filter((i) => !(v && (i.code === 'no-code' || i.code === 'name-as-code' || i.code === 'code-from-name' || i.code === 'code-from-field' || i.code === 'shop-code'))) });
           }} />
       </td>
       <td class="col-name">

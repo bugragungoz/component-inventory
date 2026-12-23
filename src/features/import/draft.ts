@@ -8,7 +8,7 @@ import type { ImportRow, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupComponent } from '../../domain/classify/datasheetDb';
 import { applyColumnMap, columnsOf, type ColumnMap, type RawRow } from '../../domain/importCore';
-import { extractMpnFromText } from '../../domain/importFixup';
+import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { normalizeCategory } from '../../domain/taxonomy';
 
@@ -29,6 +29,7 @@ export type Issue =
   | { code: 'no-code' }
   | { code: 'name-as-code' }
   | { code: 'code-from-name' }
+  | { code: 'code-from-field'; field: 'mpn' | 'notes' }
   | { code: 'shop-code'; code_: string }
   | { code: 'filled-library'; source: string }
   | { code: 'duplicate'; count: number };
@@ -94,8 +95,10 @@ export function pieces(r: DraftRow): number | null {
   return r.units === null ? null : r.units * r.pack;
 }
 
+const LOOK = new Set<Issue['code']>(['no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code']);
+
 export function needsLook(r: DraftRow): boolean {
-  return r.issues.some((i) => i.code === 'no-quantity' || i.code === 'not-whole' || i.code === 'no-code' || i.code === 'name-as-code' || i.code === 'code-from-name' || i.code === 'shop-code');
+  return r.issues.some((i) => LOOK.has(i.code) || (i.code === 'code-from-field' && i.field !== 'mpn'));
 }
 
 /** Rows from a table (CSV, Excel, a PDF table) through the column map. */
@@ -103,9 +106,9 @@ export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, 
   const columns = columnsOf(raw);
   const rows: DraftRow[] = [];
   for (const { values: m, from } of applyColumnMap(raw, map)) {
+    if (!m.part_code && !m.mpn && !m.description && !m.notes && !m.quantity) continue;
     const r = blankRow();
-    r.part_code = (m.part_code ?? '').trim();
-    r.name = (m.description ?? '').trim();
+    r.name = m.description ?? '';
     r.description = r.name;
     r.category = m.category ? normalizeCategory(m.category) : '';
     r.subcategory = m.subcategory ?? '';
@@ -144,18 +147,16 @@ export function draftFromTable(raw: RawRow[], map: ColumnMap, kind: SourceKind, 
       r.why.push({ code: 'pack-rule', size: rule.size });
     }
     if (site && !r.preferred_supplier) r.preferred_supplier = shopLabel(site);
-    if (r.part_code && !Object.values(map).includes('part_code')) r.issues.push({ code: 'code-from-name' });
-    if (!r.part_code) {
-      const fromName = extractMpnFromText(r.name);
-      if (fromName) {
-        r.part_code = fromName;
-        r.issues.push({ code: 'code-from-name' });
-      } else if (r.name) {
-        // Without the pack wording, so the next order of another pack size finds the same part.
-        r.part_code = nameAsCode(rule?.base || r.name);
-        r.issues.push({ code: 'name-as-code' });
-      } else r.issues.push({ code: 'no-code' });
-    }
+    const code = resolvePartCode(m);
+    if (code) {
+      r.part_code = code.code;
+      if (code.from === 'description') r.issues.push({ code: 'code-from-name' });
+      else if (code.from !== 'part_code') r.issues.push({ code: 'code-from-field', field: code.from });
+    } else if (r.name) {
+      // Without the pack wording, so the next order of another pack size finds the same part.
+      r.part_code = nameAsCode(rule?.base || r.name);
+      r.issues.push({ code: 'name-as-code' });
+    } else r.issues.push({ code: 'no-code' });
     rows.push(r);
   }
   markDuplicates(rows);
