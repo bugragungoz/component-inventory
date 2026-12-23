@@ -2,7 +2,7 @@
  * Search. Words are compared folded, values by what they say: "4,7 µF" finds 4.7uF and "4.7k" finds
  * 4K7, but not 47k or 14.7k.
  */
-import { numberToStore } from './number';
+import { numberToStore, PREFIX_POWER } from './number';
 
 /**
  * Case folds the Turkish way (İ -> i, I -> ı) and then treats ı as i and drops accents, so "direnc",
@@ -41,11 +41,9 @@ export function searchText(fields: string[]): string {
   return notation(fold(fields.join(' \u0001 ')));
 }
 
-const POWER: Record<string, number> = { p: -12, n: -9, u: -6, m: -3, '': 0, r: 0, k: 3 };
-
 /** How else the same value is written: 4.7k as 4k7 and 4700r, 100nf as 0.1uf. Patterns for a RegExp. */
 function writings(amount: number, prefix: string, unit: string): string[] {
-  const power = (p: string) => (p === 'm' && unit === 'hz' ? 6 : POWER[p]!);
+  const power = (p: string) => (p === 'm' && unit === 'hz' ? 6 : PREFIX_POWER[p]!);
   const prefixes = unit === '%' ? [''] : unit ? ['p', 'n', 'u', 'm', '', 'k'] : 'pnu'.includes(prefix) ? ['p', 'n', 'u'] : prefix === 'm' ? ['m'] : ['r', 'k'];
   // Without a unit the value may go on, but not with the digits that make 1k into 1k5.
   const end = (p: string) => (!unit ? '(?!(?!0{1,2}(?!\\d))\\d{1,2}(?!\\d))' : p ? `(?:${unit}|(?![a-z\\d]))` : unit);

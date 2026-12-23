@@ -7,7 +7,7 @@ import { batch, computed, signal } from '@preact/signals';
 import { api } from '../api/commands';
 import type { Component, CustomColumn, UsageSummary } from '../api/types';
 import { ATTRIBUTE_FIELDS } from '../domain/attributes';
-import { numberToStore } from '../domain/number';
+import { magnitude, numberToStore } from '../domain/number';
 import { fold, matcher, rankCandidates, searchText } from '../domain/search';
 import { UNCATEGORIZED } from '../domain/taxonomy';
 import { categoryLabel, subcategoryLabel } from '../features/inventory/labels';
@@ -28,8 +28,6 @@ export const selection = signal<Set<number>>(new Set());
 
 export type SortDir = 'asc' | 'desc';
 export const sort = signal<{ column: string; direction: SortDir }>({ column: 'part_code', direction: 'asc' });
-
-const NUMERIC = new Set(['quantity', 'voltage_max', 'current_max', 'power_rating', 'unit_price', 'id']);
 
 export function categoryOf(c: Component): string {
   return c.category || UNCATEGORIZED;
@@ -67,33 +65,35 @@ function searchable(c: Component): Searchable {
   return s;
 }
 
-function value(c: Component, column: string): unknown {
-  if (column === 'category') return categoryLabel(categoryOf(c));
-  if (column === 'subcategory') return c.subcategory && subcategoryLabel(c.subcategory);
-  if (column.startsWith('cc_')) return c.custom_fields[column];
-  if (column.startsWith('attr:')) return c.attributes[column.slice(5)];
-  return (c as unknown as Record<string, unknown>)[column];
+/** What a column shows of a part, for the order of the table: a number, a text, or '' when there is nothing. */
+function sortKey(column: string): (c: Component) => number | string {
+  const own = customColumns.value.find((cc) => cc.col_key === column);
+  const text = (v: unknown) => String(v ?? '');
+  const size = (v: unknown) => magnitude(v) ?? text(v);
+  if (own) return (c) => (own.col_type === 'number' ? size : text)(c.custom_fields[column]);
+  if (column.startsWith('attr:')) return (c) => size(c.attributes[column.slice(5)]);
+  if (column === 'category') return (c) => categoryLabel(categoryOf(c));
+  if (column === 'subcategory') return (c) => c.subcategory && subcategoryLabel(c.subcategory);
+  if (column === 'resistance' || column === 'tolerance') return (c) => size(c[column]);
+  return (c) => {
+    const v = (c as unknown as Record<string, unknown>)[column];
+    return typeof v === 'number' ? v : text(v);
+  };
 }
 
+/** Numbers by size, then words by the language, then the parts without a value, which stay at the end in both directions. */
 const sorted = computed(() => {
   const { column, direction } = sort.value;
-  const numeric = NUMERIC.has(column);
-  const list = components.value.slice();
+  const key = sortKey(column);
   const sign = direction === 'asc' ? 1 : -1;
-  list.sort((a, b) => {
-    const va = value(a, column);
-    const vb = value(b, column);
-    let r: number;
-    if (numeric) {
-      const na = typeof va === 'number' ? va : Number.NEGATIVE_INFINITY;
-      const nb = typeof vb === 'number' ? vb : Number.NEGATIVE_INFINITY;
-      r = na === nb ? 0 : na < nb ? -1 : 1;
-    } else {
-      r = compareText(String(va ?? ''), String(vb ?? ''));
-    }
-    return r !== 0 ? r * sign : compareText(a.part_code, b.part_code);
-  });
-  return list;
+  return components.value
+    .map((c) => ({ c, k: key(c) }))
+    .sort((a, b) => {
+      if ((a.k === '') !== (b.k === '')) return a.k === '' ? 1 : -1;
+      const r = typeof a.k === 'string' && typeof b.k === 'string' ? compareText(a.k, b.k) : typeof a.k === 'string' ? 1 : typeof b.k === 'string' ? -1 : a.k - b.k;
+      return r * sign || compareText(a.c.part_code, b.c.part_code);
+    })
+    .map(({ c }) => c);
 });
 
 export const lowStockThreshold = computed(() => settings.value?.low_stock_threshold ?? 1);

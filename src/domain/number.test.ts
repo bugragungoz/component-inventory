@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasTwoReadings, parseLocaleNumber, parseQuantity, parseUserNumber, parseUserQuantity, parseWholeQuantity, storedNumber, userNumberText } from './number';
+import { hasTwoReadings, magnitude, parseLocaleNumber, parseQuantity, parseUserNumber, parseUserQuantity, parseWholeQuantity, storedNumber, userNumberText } from './number';
 
 describe('parseQuantity (shop data, any locale)', () => {
   it.each([
@@ -109,5 +109,17 @@ describe('storedNumber (a number that lies in the database as text)', () => {
   });
   it.each([['abc'], [''], [null], [undefined], ['3 V'], ['±15'], [true], [NaN]])('%s is no number', (input) => {
     expect(storedNumber(input)).toBeNull();
+  });
+});
+
+describe('magnitude (the size of a value as it is written on a part)', () => {
+  it.each([
+    ['220', 220], ['4.7k', 4700], ['4k7', 4700], ['4K7', 4700], ['150k', 150_000], ['1M', 1e6], ['1M5', 1.5e6], ['5m', 0.005], ['0R22', 0.22], ['10R', 10], ['4R7', 4.7],
+    ['10 kΩ', 10_000], ['470 ohm', 470], ['1 MΩ', 1e6], ['5mΩ', 0.005], ['4,7 µF', 4.7e-6], ['100nF', 1e-7], ['22pf', 2.2e-11], ['10uH', 1e-5], ['1%', 1], ['±5%', 5], ['0,1 %', 0.1], ['0.25', 0.25],
+  ])('%s -> %s', (input, expected) => {
+    expect(magnitude(input)).toBeCloseTo(expected, 15);
+  });
+  it.each([[''], [null], ['abc'], ['10k-100k'], ['3.3V/5V'], ['J'], ['10 adet']])('%s has none', (input) => {
+    expect(magnitude(input)).toBeNull();
   });
 });

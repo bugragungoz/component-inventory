@@ -7,6 +7,7 @@
  *  - parseUserQuantity and parseUserNumber read what the owner TYPES, in the UI locale's own
  *    conventions; userNumberText writes a value into a form so that it reads back exactly.
  *  - storedNumber and numberToStore are for numbers that lie among text (parameters, own columns).
+ *  - magnitude tells how large a value such as "4k7" is, for the order of a table.
  * Anything that is not clearly one number is null: skipped and reported, never guessed.
  */
 
@@ -136,4 +137,19 @@ export function storedNumber(v: unknown): number | null {
 /** The one notation for a number among text: a decimal point, no thousands marks, every digit. */
 export function numberToStore(n: number): string {
   return userNumberText(n, 'en');
+}
+
+/** Powers of ten that the letters behind a number stand for. Only m (milli) and M (mega) differ by their case. */
+export const PREFIX_POWER: Record<string, number> = { p: -12, n: -9, u: -6, µ: -6, μ: -6, m: -3, '': 0, r: 0, k: 3, M: 6, g: 9 };
+
+/** The size of a value as it is written on a part: "4k7" and "4.7 kΩ" are 4700, "100nF" is 1e-7, "±5%" is 5; null for anything else. */
+export function magnitude(v: unknown): number | null {
+  const plain = storedNumber(v);
+  if (plain !== null) return plain;
+  const m = /^±?\s*(\d[\d.,]*)\s?([pnuµμmkgr]?)(\d{0,2})\s?([Ω\u2126]|ohms?|[fhvaw]|hz|%)?$/i.exec(String(v ?? '').trim());
+  const n = m && parseLocaleNumber(m[3] ? `${m[1]}.${m[3]}` : m[1]);
+  if (!m || n === null) return null;
+  // Nobody means millihertz.
+  const letter = m[4]?.toLowerCase() === 'hz' ? m[2]!.toUpperCase() : m[2]!;
+  return Number((n * 10 ** (PREFIX_POWER[letter] ?? PREFIX_POWER[letter.toLowerCase()]!)).toPrecision(12));
 }

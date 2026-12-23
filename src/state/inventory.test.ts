@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Component } from '../api/types';
 import { LOCALES, setLocale } from '../i18n';
 import { categoryLabel, subcategoryLabel } from '../features/inventory/labels';
-import { categoryTree, components, filterCategory, filtered, search, sort, suggestions } from './inventory';
+import { categoryTree, components, customColumns, filterCategory, filtered, search, sort, suggestions } from './inventory';
 
 let id = 0;
 /** A part as the core sends it; only the given fields matter to a test. */
@@ -125,5 +125,46 @@ describe('search', () => {
     filterCategory.value = 'Resistors';
     expect(find('BC547B')).toEqual([]);
     expect(suggestions.value).toEqual([]);
+  });
+});
+
+describe('sorting', () => {
+  const sorted = (column: string, direction: 'asc' | 'desc' = 'asc') => { sort.value = { column, direction }; return codes(); };
+  const column = (col_key: string, col_type: string) => ({ id: 1, col_key, col_label: col_key, col_type, is_visible: true, order_index: 0 });
+
+  it('puts values in the order of their size', () => {
+    components.value = ['220', '150k', '91k', '10k', '5m', '4k7', '1k', '1M', '0R22'].map((resistance) => part(resistance, { resistance }));
+    expect(sorted('resistance')).toEqual(['5m', '0R22', '220', '1k', '4k7', '10k', '91k', '150k', '1M']);
+    expect(sorted('resistance', 'desc')).toEqual(['1M', '150k', '91k', '10k', '4k7', '1k', '220', '0R22', '5m']);
+  });
+
+  it('and tolerances', () => {
+    components.value = ['10%', '1%', '0.1%', '±5%', '0,5%'].map((tolerance) => part(tolerance, { tolerance }));
+    expect(sorted('tolerance')).toEqual(['0.1%', '0,5%', '1%', '±5%', '10%']);
+  });
+
+  it('sorts parameters and number columns of the owner as numbers, in either notation', () => {
+    const values = ['10', '2', '1,25', '1.5', '0.7', '0.55', '0,25', '0.5'];
+    const order = ['0,25', '0.5', '0.55', '0.7', '1,25', '1.5', '2', '10'];
+    components.value = values.map((v) => part(v, { attributes: { vf: v }, custom_fields: { cc_boy: v } }));
+    customColumns.value = [column('cc_boy', 'number')];
+    expect(sorted('attr:vf')).toEqual(order);
+    expect(sorted('cc_boy')).toEqual(order);
+  });
+
+  it('sorts by a column from the old app, whose key has no prefix', () => {
+    customColumns.value = [column('raf_no', 'text')];
+    components.value = [part('A', { custom_fields: { raf_no: 'Şasi' } }), part('B', { custom_fields: { raf_no: 'Çekmece' } }), part('C', { custom_fields: { raf_no: 'Kutu' } })];
+    expect(sorted('raf_no')).toEqual(['B', 'C', 'A']);
+    expect(sorted('raf_no', 'desc')).toEqual(['A', 'C', 'B']);
+  });
+
+  it('keeps words behind numbers, and parts without a value at the end in both directions', () => {
+    components.value = [part('empty'), part('word', { resistance: 'jumper' }), part('small', { resistance: '10' }), part('big', { resistance: '10k' })];
+    expect(sorted('resistance')).toEqual(['small', 'big', 'word', 'empty']);
+    expect(sorted('resistance', 'desc')).toEqual(['word', 'big', 'small', 'empty']);
+    components.value = [part('none'), part('five', { voltage_max: 5 }), part('zero', { voltage_max: 0 })];
+    expect(sorted('voltage_max')).toEqual(['zero', 'five', 'none']);
+    expect(sorted('voltage_max', 'desc')).toEqual(['five', 'zero', 'none']);
   });
 });
