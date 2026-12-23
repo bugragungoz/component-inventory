@@ -874,7 +874,8 @@
     "import-undo": "撤销导入",
     "merge": "合并",
     "bulk": "批量修改",
-    "auto-categorize": "自动分类"
+    "auto-categorize": "自动分类",
+    "project-build": "用于项目"
   },
   "undo": {
     "done": "已撤销，一切恢复原样。",

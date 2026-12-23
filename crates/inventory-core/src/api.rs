@@ -217,6 +217,7 @@ macro_rules! for_each_command {
             list_imports(NoArgs) -> Vec<ImportBatch>,
             get_import(IdArgs) -> ImportBatchDetail,
             undo_import(IdArgs) -> UndoResult,
+            preview_undo_import(IdArgs) -> UndoResult,
             list_projects(NoArgs) -> Vec<Project>,
             create_project(CreateProjectArgs) -> Project,
             update_project(UpdateProjectArgs) -> Project,
@@ -358,6 +359,11 @@ pub fn list_imports(core: &Core, _: NoArgs) -> Result<Vec<ImportBatch>> {
 
 pub fn get_import(core: &Core, a: IdArgs) -> Result<ImportBatchDetail> {
     core.read(|c| imports::get_batch(c, a.id))
+}
+
+/// What undoing this import would do now; nothing changes.
+pub fn preview_undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
+    core.read(|c| imports::preview_undo(c, a.id))
 }
 
 pub fn undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {

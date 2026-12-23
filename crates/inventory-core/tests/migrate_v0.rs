@@ -13,7 +13,7 @@ fn v0_fixture_migrates_and_every_row_survives() {
     // A copy of the old file was written before anything changed.
     let report = core.migration.clone().expect("a migration report");
     assert_eq!(report.from_version, 0);
-    assert_eq!(report.to_version, 1);
+    assert_eq!(report.to_version, inventory_core::schema::CURRENT_VERSION);
     let backup = report.backup_path.clone().expect("pre-migration backup");
     assert!(std::path::Path::new(&backup).is_file());
     let old = rusqlite::Connection::open(&backup).unwrap();
@@ -86,7 +86,7 @@ fn v0_fixture_migrates_and_every_row_survives() {
 
     // Schema details.
     core.read(|c| {
-        assert_eq!(db::user_version(c)?, 1);
+        assert_eq!(db::user_version(c)?, inventory_core::schema::CURRENT_VERSION);
         assert!(!db::has_column(c, "project_components", "missing_qty")?);
         assert!(db::has_column(c, "components", "custom_fields")?);
         assert!(db::has_column(c, "stock_movements", "import_batch_id")?);

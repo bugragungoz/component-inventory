@@ -6,7 +6,7 @@ use inventory_core::api::{self, *};
 use inventory_core::components::{ComponentPatch, MergeGroup};
 use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
 use inventory_core::model::ComponentInput;
-use inventory_core::projects::BomLineInput;
+use inventory_core::projects::{BomLineInput, ProjectPatch};
 use inventory_core::{ApiError, Core};
 use serde_json::json;
 
@@ -186,4 +186,75 @@ fn a_line_that_cannot_be_written_is_named() {
     assert_eq!((e.code.as_str(), e.row), ("invalid_row", Some(1)));
     assert!(everything(&core).is_empty());
     assert_eq!(backups(&core), 0);
+}
+
+#[test]
+fn a_projects_parts_are_taken_out_of_stock_in_one_step() {
+    let (_d, core) = common::fresh();
+    let (r, u) = (add(&core, "10K", "Resistors", 100), add(&core, "NE555", "ICs", 2));
+    let project = api::create_project(&core, CreateProjectArgs { name: "Blinker".into() }).unwrap();
+    for (component_id, required_qty) in [(r, 4), (u, 1)] {
+        api::upsert_bom_line(
+            &core,
+            UpsertBomArgs { line: BomLineInput { project_id: project.id, component_id, required_qty, ..Default::default() } },
+        )
+        .unwrap();
+    }
+    let patch = ProjectPatch { id: project.id, boards: Some(3), ..Default::default() };
+    let project = api::update_project(&core, UpdateProjectArgs { patch }).unwrap();
+    assert_eq!((project.boards, project.shortage), (3, 1), "three boards need 12 and 3; one NE555 is missing");
+    let bom = api::list_bom(&core, IdArgs { id: project.id }).unwrap();
+    assert_eq!(bom.iter().map(|l| (l.required_qty, l.needed, l.shortage)).collect::<Vec<_>>(), [(4, 12, 0), (1, 3, 1)]);
+    assert_eq!(api::get_component(&core, IdArgs { id: u }).unwrap().projects[0].needed, 3);
+
+    let take = |id, n: i64| ComponentPatch { id, quantity_delta: Some(-n), ..Default::default() };
+    let bulk = |patches| BulkArgs { patches, reason: "project-build".into(), ..Default::default() };
+    let before = everything(&core);
+    let refused = ApiError::from(api::apply_bulk(&core, bulk(vec![take(r, 12), take(u, 3)])).unwrap_err());
+    assert_eq!(refused.code, "conflict", "{}", refused.detail);
+    assert_eq!(everything(&core), before, "nothing is taken when one part is short");
+
+    let done = api::apply_bulk(&core, bulk(vec![take(r, 12), take(u, 2)])).unwrap();
+    assert_eq!(everything(&core).iter().map(|c| c.3).collect::<Vec<_>>(), [88, 0]);
+    let moves = api::get_component(&core, IdArgs { id: r }).unwrap().movements;
+    assert_eq!((moves[0].delta, moves[0].reason.as_str()), (-12, "project-build"));
+    api::undo_bulk(&core, UndoBulkArgs { backup_file: done.backup_file, generation: done.generation }).unwrap();
+    assert_eq!(everything(&core), before);
+
+    for boards in [0, -1, 100_001] {
+        let patch = ProjectPatch { id: project.id, boards: Some(boards), ..Default::default() };
+        assert!(api::update_project(&core, UpdateProjectArgs { patch }).is_err(), "{boards} boards");
+    }
+}
+
+#[test]
+fn a_deleted_project_comes_back_with_its_number_of_boards() {
+    let (_d, core) = common::fresh();
+    let project = api::create_project(&core, CreateProjectArgs { name: "Blinker".into() }).unwrap();
+    assert_eq!(project.boards, 1);
+    api::update_project(&core, UpdateProjectArgs { patch: ProjectPatch { id: project.id, boards: Some(5), ..Default::default() } })
+        .unwrap();
+    let snapshot = api::delete_project(&core, IdArgs { id: project.id }).unwrap();
+    assert_eq!(api::restore_project(&core, RestoreProjectArgs { snapshot }).unwrap().boards, 5);
+}
+
+#[test]
+fn the_preview_of_an_import_undo_says_the_same_and_changes_nothing() {
+    let (_d, core) = common::fresh();
+    let old = add(&core, "LM358", "ICs", 3);
+    let attributes = json!({ "gbw": 1.1 }).as_object().unwrap().clone();
+    let rows = vec![
+        ImportRow { part_code: "LM358".into(), quantity: 10, attributes, ..Default::default() },
+        ImportRow { part_code: "BC547".into(), quantity: 50, ..Default::default() },
+    ];
+    let request = ImportRequest { source_label: "order".into(), source_kind: "file".into(), mode: ImportMode::Add, rows };
+    let done = api::apply_import(&core, ApplyImportArgs { request }).unwrap();
+    assert_eq!(api::get_component(&core, IdArgs { id: old }).unwrap().component.attributes["gbw"], 1.1);
+    let before = everything(&core);
+    let preview = api::preview_undo_import(&core, IdArgs { id: done.batch_id }).unwrap();
+    assert_eq!((preview.reverted, preview.deleted), (1, 1));
+    assert_eq!(everything(&core), before, "a preview changes nothing");
+    let undone = api::undo_import(&core, IdArgs { id: done.batch_id }).unwrap();
+    assert_eq!((undone.reverted, undone.deleted, undone.notes), (preview.reverted, preview.deleted, preview.notes));
+    assert_eq!(everything(&core).iter().map(|c| c.3).collect::<Vec<_>>(), [3]);
 }

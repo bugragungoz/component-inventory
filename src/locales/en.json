@@ -940,7 +940,8 @@
     "import-undo": "Import undone",
     "merge": "Merged",
     "bulk": "Bulk change",
-    "auto-categorize": "Auto-categorize"
+    "auto-categorize": "Auto-categorize",
+    "project-build": "Used in a project"
   },
   "undo": {
     "done": "Undone. Everything is as it was before.",

@@ -480,6 +480,8 @@ pub struct ComponentPatch {
     pub current_max: Option<f64>,
     /// The storage place (moving parts into a box, renaming a box); an empty string clears it.
     pub location: Option<String>,
+    /// Pieces put in (more than 0) or taken out. More than there are is a conflict, never a guess.
+    pub quantity_delta: Option<i64>,
 }
 
 /// Duplicates to put together: `merge_ids` go into `keep_id`.
@@ -546,6 +548,12 @@ fn apply_patches_in(tx: &Transaction, patches: &[ComponentPatch], reason: &str) 
         }
         if let Some(v) = &p.location {
             next.location = v.clone();
+        }
+        if let Some(delta) = p.quantity_delta {
+            next.quantity =
+                current.quantity.checked_add(delta).filter(|q| (0..=MAX_QUANTITY).contains(q)).ok_or_else(|| {
+                    CoreError::Conflict(format!("{}: {} in stock, change by {delta}", current.part_code, current.quantity))
+                })?;
         }
         let next = sanitize(&next)?;
         update(tx, p.id, &next, reason, None)?;

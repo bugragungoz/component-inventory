@@ -1,5 +1,5 @@
 //! Projects and their bills of materials. The shortage of a line is always derived:
-//! max(0, required - stock).
+//! max(0, required x boards - stock).
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -8,6 +8,8 @@ use crate::db::{int, now, text};
 use crate::error::{invalid, CoreError, Result};
 use crate::model::{BomLink, BomRow, Project, ProjectRow, ProjectSnapshot, ProjectUse, UsageSummary, MAX_QUANTITY};
 
+pub const MAX_BOARDS: i64 = 100_000;
+
 fn clean(s: &str, max: usize) -> String {
     s.trim().chars().take(max).collect()
 }
@@ -15,8 +17,9 @@ fn clean(s: &str, max: usize) -> String {
 pub fn list(conn: &Connection) -> Result<Vec<Project>> {
     let mut stmt = conn.prepare(
         "SELECT p.id, p.name, p.description, p.notes, p.schematic_path, p.order_index, p.created_at, p.updated_at,
+                p.boards,
                 (SELECT COUNT(*) FROM project_components pc WHERE pc.project_id = p.id),
-                (SELECT COALESCE(SUM(MAX(0, pc.required_qty - MAX(0, COALESCE(c.quantity, 0)))), 0)
+                (SELECT COALESCE(SUM(MAX(0, pc.required_qty * MAX(1, p.boards) - MAX(0, COALESCE(c.quantity, 0)))), 0)
                    FROM project_components pc JOIN components c ON c.id = pc.component_id WHERE pc.project_id = p.id)
            FROM projects p ORDER BY p.order_index, p.id",
     )?;
@@ -31,8 +34,9 @@ pub fn list(conn: &Connection) -> Result<Vec<Project>> {
                 order_index: int(r, 5),
                 created_at: text(r, 6),
                 updated_at: text(r, 7),
-                line_count: int(r, 8),
-                shortage: int(r, 9),
+                boards: int(r, 8).max(1),
+                line_count: int(r, 9),
+                shortage: int(r, 10),
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -69,6 +73,8 @@ pub struct ProjectPatch {
     pub name: Option<String>,
     pub description: Option<String>,
     pub notes: Option<String>,
+    /// 1 to `MAX_BOARDS`.
+    pub boards: Option<i64>,
     /// Only `Some("")` (clear) is accepted from the frontend; a path is set by the picker.
     pub schematic_path: Option<String>,
 }
@@ -87,6 +93,12 @@ pub fn update(conn: &Connection, patch: &ProjectPatch) -> Result<Project> {
     }
     if let Some(n) = &patch.notes {
         conn.execute("UPDATE projects SET notes = ?1, updated_at = ?2 WHERE id = ?3", params![clean(n, 50000), now(), patch.id])?;
+    }
+    if let Some(n) = patch.boards {
+        if !(1..=MAX_BOARDS).contains(&n) {
+            return Err(invalid(format!("the number of boards must be between 1 and {MAX_BOARDS}")));
+        }
+        conn.execute("UPDATE projects SET boards = ?1, updated_at = ?2 WHERE id = ?3", params![n, now(), patch.id])?;
     }
     if let Some(s) = &patch.schematic_path {
         if !s.is_empty() {
@@ -129,7 +141,7 @@ pub fn delete(conn: &mut Connection, id: i64) -> Result<ProjectSnapshot> {
     let tx = conn.transaction()?;
     let row = tx
         .query_row(
-            "SELECT id, name, description, notes, schematic_path, order_index, created_at, updated_at FROM projects WHERE id = ?1",
+            "SELECT id, name, description, notes, schematic_path, order_index, created_at, updated_at, boards FROM projects WHERE id = ?1",
             [id],
             |r| {
                 Ok(ProjectRow {
@@ -141,6 +153,7 @@ pub fn delete(conn: &mut Connection, id: i64) -> Result<ProjectSnapshot> {
                     order_index: int(r, 5),
                     created_at: text(r, 6),
                     updated_at: text(r, 7),
+                    boards: int(r, 8).max(1),
                 })
             },
         )
@@ -158,8 +171,8 @@ pub fn restore(conn: &mut Connection, snap: &ProjectSnapshot) -> Result<Project>
     let tx = conn.transaction()?;
     let taken: bool = tx.query_row("SELECT id FROM projects WHERE id = ?1", [p.id], |r| r.get::<_, i64>(0)).optional()?.is_some();
     tx.execute(
-        "INSERT INTO projects (id, name, description, notes, schematic_path, order_index, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        "INSERT INTO projects (id, name, description, notes, schematic_path, order_index, created_at, updated_at, boards)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             if taken { None } else { Some(p.id) },
             p.name,
@@ -168,7 +181,8 @@ pub fn restore(conn: &mut Connection, snap: &ProjectSnapshot) -> Result<Project>
             p.schematic_path,
             p.order_index,
             p.created_at,
-            now()
+            now(),
+            p.boards.max(1)
         ],
     )?;
     let new_id = tx.last_insert_rowid();
@@ -200,14 +214,15 @@ pub fn reorder(conn: &mut Connection, ids: &[i64]) -> Result<()> {
 pub fn bom(conn: &Connection, project_id: i64) -> Result<Vec<BomRow>> {
     let mut stmt = conn.prepare(
         "SELECT pc.id, pc.project_id, pc.component_id, c.part_code, c.description, c.category, c.subcategory,
-                c.quantity, pc.required_qty, pc.note
-           FROM project_components pc JOIN components c ON c.id = pc.component_id
+                c.quantity, pc.required_qty, pc.note, p.boards
+           FROM project_components pc JOIN components c ON c.id = pc.component_id JOIN projects p ON p.id = pc.project_id
           WHERE pc.project_id = ?1 ORDER BY c.part_code COLLATE NOCASE",
     )?;
     let rows = stmt
         .query_map([project_id], |r| {
             let stock = int(r, 7).max(0);
             let required = int(r, 8).max(0);
+            let needed = required * int(r, 10).max(1);
             Ok(BomRow {
                 id: r.get(0)?,
                 project_id: r.get(1)?,
@@ -219,7 +234,8 @@ pub fn bom(conn: &Connection, project_id: i64) -> Result<Vec<BomRow>> {
                 stock,
                 required_qty: required,
                 note: text(r, 9),
-                shortage: (required - stock).max(0),
+                needed,
+                shortage: (needed - stock).max(0),
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -329,8 +345,8 @@ pub fn delete_line(conn: &Connection, id: i64) -> Result<BomLink> {
 
 pub fn usage(conn: &Connection) -> Result<Vec<UsageSummary>> {
     let mut stmt = conn.prepare(
-        "SELECT component_id, COUNT(DISTINCT project_id), COALESCE(SUM(required_qty), 0)
-           FROM project_components GROUP BY component_id",
+        "SELECT pc.component_id, COUNT(DISTINCT pc.project_id), COALESCE(SUM(pc.required_qty * MAX(1, p.boards)), 0)
+           FROM project_components pc JOIN projects p ON p.id = pc.project_id GROUP BY pc.component_id",
     )?;
     let rows = stmt
         .query_map([], |r| Ok(UsageSummary { component_id: r.get(0)?, project_count: int(r, 1), total_required: int(r, 2) }))?
@@ -340,12 +356,12 @@ pub fn usage(conn: &Connection) -> Result<Vec<UsageSummary>> {
 
 pub fn for_component(conn: &Connection, component_id: i64) -> Result<Vec<ProjectUse>> {
     let mut stmt = conn.prepare(
-        "SELECT p.id, p.name, pc.required_qty, pc.note FROM project_components pc
+        "SELECT p.id, p.name, pc.required_qty, pc.note, pc.required_qty * MAX(1, p.boards) FROM project_components pc
            JOIN projects p ON p.id = pc.project_id WHERE pc.component_id = ?1 ORDER BY p.order_index, p.id",
     )?;
     let rows = stmt
         .query_map([component_id], |r| {
-            Ok(ProjectUse { project_id: r.get(0)?, project_name: text(r, 1), required_qty: int(r, 2), note: text(r, 3) })
+            Ok(ProjectUse { project_id: r.get(0)?, project_name: text(r, 1), required_qty: int(r, 2), note: text(r, 3), needed: int(r, 4) })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
     Ok(rows)

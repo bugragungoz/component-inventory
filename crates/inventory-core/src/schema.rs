@@ -2,6 +2,7 @@
 //!
 //! Version 0 is the old app's database (created by `src/app.js` with columns added later by
 //! `ALTER TABLE` in try/catch, so an old file may lack some of them). Version 1 is the rebuilt app.
+//! Version 2 gives a project a number of boards.
 //! The caller backs the file up before `migrate` runs; every migration runs in one transaction.
 
 use rusqlite::{params, Connection, Transaction};
@@ -11,7 +12,7 @@ use crate::error::{CoreError, Result};
 use crate::model::{MigrationReport, UNCATEGORIZED};
 use crate::taxonomy::normalize_category;
 
-pub const CURRENT_VERSION: i64 = 1;
+pub const CURRENT_VERSION: i64 = 2;
 
 const V1_TABLES: &str = r#"
 CREATE TABLE components (
@@ -168,7 +169,8 @@ pub fn migrate(conn: &mut Connection) -> Result<MigrationReport> {
             let tx = conn.transaction()?;
             tx.execute_batch(V1_TABLES)?;
             tx.execute_batch(V1_ADDITIONS)?;
-            log(&tx, 1, "created a new database (schema 1)")?;
+            migrate_1_to_2(&tx)?;
+            log(&tx, CURRENT_VERSION, &format!("created a new database (schema {CURRENT_VERSION})"))?;
             tx.pragma_update(None, "user_version", CURRENT_VERSION)?;
             tx.commit()?;
             report.from_version = CURRENT_VERSION;
@@ -182,6 +184,7 @@ pub fn migrate(conn: &mut Connection) -> Result<MigrationReport> {
                 let tx = conn.transaction()?;
                 let msgs = match version {
                     0 => migrate_0_to_1(&tx)?,
+                    1 => migrate_1_to_2(&tx)?,
                     other => return Err(CoreError::Invalid(format!("no migration from schema {other}"))),
                 };
                 version += 1;
@@ -378,5 +381,13 @@ fn migrate_0_to_1(tx: &Transaction) -> Result<Vec<String>> {
         "schema 0 -> 1 done: {} parts, {} stock movements, {} projects, {} BOM lines",
         counts.0, counts.1, counts.2, counts.3
     ));
+    Ok(msgs)
+}
+
+/// A new database runs this too, on empty tables.
+fn migrate_1_to_2(tx: &Transaction) -> Result<Vec<String>> {
+    let mut msgs = Vec::new();
+    add_column_if_missing(tx, "projects", "boards", "INTEGER NOT NULL DEFAULT 1", &mut msgs)?;
+    msgs.push("schema 1 -> 2 done".into());
     Ok(msgs)
 }

@@ -940,7 +940,8 @@
     "import-undo": "İçe aktarma geri alındı",
     "merge": "Birleştirildi",
     "bulk": "Toplu değişiklik",
-    "auto-categorize": "Otomatik kategorileme"
+    "auto-categorize": "Otomatik kategorileme",
+    "project-build": "Projede kullanıldı"
   },
   "undo": {
     "done": "Geri alındı. Her şey önceki hâline döndü.",

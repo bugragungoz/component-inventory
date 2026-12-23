@@ -25,6 +25,8 @@ export const api = {
   listImports: () => call<T.ImportBatch[]>('list_imports'),
   getImport: (id: number) => call<T.ImportBatchDetail>('get_import', { id }),
   undoImport: (id: number) => call<T.UndoResult>('undo_import', { id }),
+  /** What undoing it would do now; nothing changes. */
+  previewUndoImport: (id: number) => call<T.UndoResult>('preview_undo_import', { id }),
   listProjects: () => call<T.Project[]>('list_projects'),
   createProject: (name: string) => call<T.Project>('create_project', { name }),
   updateProject: (patch: T.ProjectPatch) => call<T.Project>('update_project', { patch }),

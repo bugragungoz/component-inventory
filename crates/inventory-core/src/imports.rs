@@ -62,6 +62,8 @@ pub struct ImportRow {
     pub unit_price: Option<f64>,
     /// Values for the owner's own columns, by column key.
     pub custom_fields: JsonObject,
+    /// Parameters of the kind of part (gate charge, dropout voltage ...), by attribute key.
+    pub attributes: JsonObject,
     /// Names of the fields above that the parts library or the rules filled in, not the file. They
     /// complete an empty field in any mode and never replace what a part already says.
     pub suggested: Vec<String>,
@@ -212,9 +214,11 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
                     tolerance
                 );
                 keep_first_number!(voltage_max, current_max, power_rating, unit_price);
-                for (k, v) in &raw.custom_fields {
-                    if is_blank(seen.custom_fields.get(k)) {
-                        seen.custom_fields.insert(k.clone(), v.clone());
+                for (from, to) in [(&raw.custom_fields, &mut seen.custom_fields), (&raw.attributes, &mut seen.attributes)] {
+                    for (k, v) in from {
+                        if is_blank(to.get(k)) {
+                            to.insert(k.clone(), v.clone());
+                        }
                     }
                 }
             }
@@ -229,13 +233,17 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
     Ok(out)
 }
 
-/// No value in a column of the owner's: missing, null or empty text.
+/// No value in a column of the owner's or a parameter: missing, null or empty text.
 fn is_blank(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => true,
         Some(Value::String(s)) => s.trim().is_empty(),
         Some(_) => false,
     }
+}
+
+fn without_blanks(o: &JsonObject) -> JsonObject {
+    o.iter().filter(|(_, v)| !is_blank(Some(v))).map(|(k, v)| (k.clone(), v.clone())).collect()
 }
 
 fn row_to_input(r: &ImportRow) -> ComponentInput {
@@ -264,8 +272,8 @@ fn row_to_input(r: &ImportRow) -> ComponentInput {
         unit_price: r.unit_price,
         notes: r.notes.clone(),
         image_path: String::new(),
-        attributes: Default::default(),
-        custom_fields: r.custom_fields.iter().filter(|(_, v)| !is_blank(Some(v))).map(|(k, v)| (k.clone(), v.clone())).collect(),
+        attributes: without_blanks(&r.attributes),
+        custom_fields: without_blanks(&r.custom_fields),
     }
 }
 
@@ -310,9 +318,11 @@ fn merge_into(existing: &Component, row: &ImportRow, mode: ImportMode) -> Compon
         )*};
     }
     take_num!(voltage_max, current_max, power_rating, unit_price);
-    for (k, v) in incoming.custom_fields {
-        if mode == ImportMode::Sync || is_blank(next.custom_fields.get(&k)) {
-            next.custom_fields.insert(k, v);
+    for (from, to) in [(incoming.custom_fields, &mut next.custom_fields), (incoming.attributes, &mut next.attributes)] {
+        for (k, v) in from {
+            if mode == ImportMode::Sync || is_blank(to.get(&k)) {
+                to.insert(k, v);
+            }
         }
     }
     next
@@ -563,6 +573,20 @@ fn field(c: &Value, f: &str) -> Value {
 
 pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<UndoResult> {
     let tx = conn.transaction()?;
+    let res = undo_in(&tx, batch_id, backup_file)?;
+    tx.commit()?;
+    Ok(res)
+}
+
+/// What `undo` would do, without doing it.
+pub fn preview_undo(conn: &Connection, batch_id: i64) -> Result<UndoResult> {
+    let tx = conn.unchecked_transaction()?;
+    let res = undo_in(&tx, batch_id, "")?;
+    tx.rollback()?;
+    Ok(res)
+}
+
+fn undo_in(tx: &Transaction, batch_id: i64, backup_file: &str) -> Result<UndoResult> {
     let status: Option<String> = tx.query_row("SELECT status FROM import_batches WHERE id = ?1", [batch_id], |r| r.get(0)).optional()?;
     match status.as_deref() {
         None => return Err(CoreError::NotFound(format!("import {batch_id}"))),
@@ -616,7 +640,7 @@ pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<U
                 let in_project: i64 =
                     tx.query_row("SELECT COUNT(*) FROM project_components WHERE component_id = ?1", [current.id], |r| r.get(0))?;
                 if replace || (left <= 0 && edited.is_empty() && in_project == 0) {
-                    delete_in(&tx, &[current.id], "import-undo", Some(batch_id))?;
+                    delete_in(tx, &[current.id], "import-undo", Some(batch_id))?;
                     res.deleted += 1;
                     if left < 0 {
                         note(&mut res, &it.part_code, "stock_below", None);
@@ -633,13 +657,13 @@ pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<U
                     }
                     if qty != current.quantity {
                         tx.execute("UPDATE components SET quantity = ?1, updated_at = ?2 WHERE id = ?3", params![qty, now(), current.id])?;
-                        record_movement(&tx, current.id, &current.part_code, qty - current.quantity, qty, "import-undo", Some(batch_id))?;
+                        record_movement(tx, current.id, &current.part_code, qty - current.quantity, qty, "import-undo", Some(batch_id))?;
                     }
                     res.reverted += 1;
                 }
             }
             "updated" => {
-                let current = match get(&tx, it.component_id) {
+                let current = match get(tx, it.component_id) {
                     Ok(c) => c,
                     Err(CoreError::NotFound(_)) => {
                         note(&mut res, &it.part_code, "deleted_since", None);
@@ -679,7 +703,7 @@ pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<U
                     let in_project: i64 =
                         tx.query_row("SELECT COUNT(*) FROM project_components WHERE component_id = ?1", [current.id], |r| r.get(0))?;
                     if created_by_undone > 0 && in_project == 0 {
-                        delete_in(&tx, &[current.id], "import-undo", Some(batch_id))?;
+                        delete_in(tx, &[current.id], "import-undo", Some(batch_id))?;
                         res.deleted += 1;
                         continue;
                     }
@@ -687,17 +711,17 @@ pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<U
                 next_v["quantity"] = Value::from(left.clamp(0, MAX_QUANTITY));
                 let next_c: Component = serde_json::from_value(next_v)?;
                 let mut input = ComponentInput::from(&next_c);
-                if input.part_code != current.part_code && find_by_code(&tx, &input.part_code)?.is_some() {
+                if input.part_code != current.part_code && find_by_code(tx, &input.part_code)?.is_some() {
                     note(&mut res, &it.part_code, "code_taken", Some("part_code"));
                     input.part_code = current.part_code.clone();
                 }
                 let input = sanitize(&input)?;
-                update(&tx, current.id, &input, "import-undo", Some(batch_id))?;
+                update(tx, current.id, &input, "import-undo", Some(batch_id))?;
                 res.reverted += 1;
             }
             "removed" => {
                 let snap: DeletedSnapshot = it.before_json.as_deref().map(serde_json::from_str).transpose()?.unwrap_or_default();
-                let skipped = restore_in(&tx, &snap, "import-undo", Some(batch_id))?;
+                let skipped = restore_in(tx, &snap, "import-undo", Some(batch_id))?;
                 res.restored += (snap.components.len() - skipped.len()) as i64;
                 for code in skipped {
                     note(&mut res, &code, "code_taken", None);
@@ -707,6 +731,5 @@ pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<U
         }
     }
     tx.execute("UPDATE import_batches SET status = 'undone', undone_at = ?1 WHERE id = ?2", params![now(), batch_id])?;
-    tx.commit()?;
     Ok(res)
 }

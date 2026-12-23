@@ -296,7 +296,7 @@ fn restoring_an_old_schema_backup_migrates_it_again() {
     let pre = api::list_backups(&core, NoArgs {}).unwrap().into_iter().find(|b| b.kind == "pre-migration").unwrap();
     api::save_component(&core, SaveComponentArgs { component: part("NEW", 1) }).unwrap();
     let r = api::restore_backup(&core, FileArgs { file_name: pre.file_name }).unwrap();
-    assert_eq!((r.migration.from_version, r.migration.to_version), (0, 1));
+    assert_eq!((r.migration.from_version, r.migration.to_version), (0, inventory_core::schema::CURRENT_VERSION));
     let parts = api::list_components(&core, NoArgs {}).unwrap();
     assert_eq!(parts.len(), 10);
     assert!(parts.iter().all(|p| p.category != "Unclassified"));

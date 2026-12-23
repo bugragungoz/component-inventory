@@ -940,7 +940,8 @@
     "import-undo": "Import rückgängig gemacht",
     "merge": "Zusammengeführt",
     "bulk": "Sammeländerung",
-    "auto-categorize": "Automatisch eingeordnet"
+    "auto-categorize": "Automatisch eingeordnet",
+    "project-build": "In einem Projekt verbaut"
   },
   "undo": {
     "done": "Rückgängig gemacht. Alles ist wieder wie vorher.",

@@ -46,8 +46,11 @@ export interface Movement {
 export interface ProjectUse {
   project_id: number;
   project_name: string;
+  /** For one board. */
   required_qty: number;
   note: string;
+  /** For all boards of the project. */
+  needed: number;
 }
 
 export interface ComponentDetail {
@@ -97,6 +100,8 @@ export interface Project {
   order_index: number;
   created_at: string;
   updated_at: string;
+  /** How many of it are built at once. The counts on the parts list are for one. */
+  boards: number;
   line_count: number;
   shortage: number;
 }
@@ -106,6 +111,8 @@ export interface ProjectPatch {
   name?: string;
   description?: string;
   notes?: string;
+  /** 1 to 100,000. */
+  boards?: number;
   schematic_path?: '';
 }
 
@@ -123,8 +130,12 @@ export interface BomRow {
   category: string;
   subcategory: string;
   stock: number;
+  /** For one board. */
   required_qty: number;
   note: string;
+  /** For all boards of the project: required x boards. */
+  needed: number;
+  /** max(0, needed - stock) */
   shortage: number;
 }
 
@@ -261,6 +272,8 @@ export interface ImportRow {
   unit_price: number | null;
   /** Values for the owner's own columns, by column key. */
   custom_fields?: Json;
+  /** Parameters of the kind of part (gate charge, dropout voltage ...), by attribute key. */
+  attributes?: Json;
   /**
    * Names of the fields above that the parts library or the rules filled in, not the file. They
    * complete an empty field in any mode and never replace what a part already says.
@@ -329,6 +342,8 @@ export interface ComponentPatch {
   current_max?: number;
   /** An empty string takes the part out of its storage place. */
   location?: string;
+  /** Pieces put in (more than 0) or taken out. More than there are is a conflict. */
+  quantity_delta?: number;
 }
 
 /** What a bulk change did. `undoBulk` takes it back as long as nothing else was written since. */

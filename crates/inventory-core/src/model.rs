@@ -119,8 +119,11 @@ pub struct Movement {
 pub struct ProjectUse {
     pub project_id: i64,
     pub project_name: String,
+    /// For one board.
     pub required_qty: i64,
     pub note: String,
+    /// For all boards of the project.
+    pub needed: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -170,9 +173,11 @@ pub struct Project {
     pub order_index: i64,
     pub created_at: String,
     pub updated_at: String,
+    /// How many of it are built at once. The counts on the parts list are for one.
+    pub boards: i64,
     /// Number of BOM lines.
     pub line_count: i64,
-    /// Sum over lines of max(0, required - stock).
+    /// Sum over lines of max(0, required x boards - stock).
     pub shortage: i64,
 }
 
@@ -186,9 +191,12 @@ pub struct BomRow {
     pub category: String,
     pub subcategory: String,
     pub stock: i64,
+    /// For one board.
     pub required_qty: i64,
     pub note: String,
-    /// Always derived: max(0, required - stock).
+    /// For all boards of the project: required x boards.
+    pub needed: i64,
+    /// Always derived: max(0, needed - stock).
     pub shortage: i64,
 }
 
@@ -210,12 +218,15 @@ pub struct ProjectRow {
     pub order_index: i64,
     pub created_at: String,
     pub updated_at: String,
+    /// 0 in snapshots made before projects had a number of boards; it counts as 1.
+    pub boards: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UsageSummary {
     pub component_id: i64,
     pub project_count: i64,
+    /// For all boards of all projects.
     pub total_required: i64,
 }
 
