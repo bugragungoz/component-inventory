@@ -139,4 +139,24 @@ await scenario('storage places: put chosen parts in a box, then rename the box',
   check('renaming the box moves every part in it', after.LM358 === 'Raf A / Kutu 1' && after.NE555 === 'Raf A / Kutu 1' && after.BC547 === '', JSON.stringify(after));
 });
 
+await scenario('editing a part in Turkish keeps every number nobody touched', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  const numbers = { power_rating: 0.0625, unit_price: 0.0014, current_max: 0.00000002, voltage_max: 1000 };
+  await h.call('save_component', { component: part('RC0402-10K', { category: 'Resistors', quantity: 1250, resistance: '10k', ...numbers }) });
+  await h.open();
+  const save = async (fill) => {
+    await rowFor(h, 'RC0402-10K').click();
+    await page.getByRole('button', { name: 'Düzenle', exact: true }).click();
+    await fill();
+    await page.getByRole('button', { name: 'Değişiklikleri kaydet' }).click();
+    await page.waitForSelector('#edit-form', { state: 'detached' });
+    return (await h.call('list_components', {}))[0];
+  };
+  const kept = (c) => Object.entries(numbers).filter(([k, v]) => c[k] !== v).map(([k, v]) => `${k} ${v} became ${c[k]}`);
+  const noted = await save(() => page.locator('#edit-form textarea').last().fill('çekmece 3'));
+  check('saving only a note changes no number (0,0625 W is not 625 W)', noted.notes === 'çekmece 3' && noted.quantity === 1250 && !kept(noted).length, kept(noted).join(', '));
+  const priced = await save(() => page.getByLabel('Birim fiyat').fill('0,0725'));
+  check('a price typed with a decimal comma is read as one', priced.unit_price === 0.0725, String(priced.unit_price));
+});
+
 finish('inventory');

@@ -15,7 +15,7 @@ import { Note } from '../../components/Misc';
 import { schemaFor } from '../../domain/attributes';
 import { categorizeByDescription, lookupComponent } from '../../domain/classify/datasheetDb';
 import type { PartHint } from '../../domain/classify/types';
-import { parseLocaleNumber, parseUserQuantity } from '../../domain/number';
+import { parseUserNumber, parseUserQuantity, userNumberText } from '../../domain/number';
 import { CANONICAL_CATEGORIES, normalizeCategory, subcategoriesFor, UNCATEGORIZED } from '../../domain/taxonomy';
 import { compareText, formatNumber, locale, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
@@ -36,7 +36,7 @@ export type Form = Record<TextKeys | NumKeys, string> & { attributes: Record<str
 const NEW_CATEGORY = '\u0000new';
 
 function numText(n: number | null): string {
-  return n === null ? '' : formatNumber(n, locale.value, { useGrouping: false, maximumFractionDigits: 6 });
+  return n === null ? '' : userNumberText(n, locale.value);
 }
 
 export function toForm(c: ComponentInput): Form {
@@ -119,7 +119,7 @@ function validate(f: Form, isNew: boolean, defaultQty: number): { errors: Errors
   const nums: Partial<Record<NumKeys, number | null>> = {};
   for (const k of ['voltage_max', 'current_max', 'power_rating', 'unit_price'] as const) {
     const s = f[k].trim();
-    const n = s ? parseLocaleNumber(s) : null;
+    const n = s ? parseUserNumber(s, locale.value) : null;
     if (s && n === null) errors.numbers = t('edit.errNumber', { field: fieldLabel(k) });
     nums[k] = n;
   }
