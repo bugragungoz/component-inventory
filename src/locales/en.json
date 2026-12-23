@@ -33,7 +33,8 @@
     "collapse": "Collapse {name}",
     "expand": "Expand {name}",
     "rename": "Rename {name}",
-    "storagePlaces": "Storage places"
+    "storagePlaces": "Storage places",
+    "noMatch": "No category matches."
   },
   "about": {
     "github": "Project on GitHub"
@@ -118,7 +119,11 @@
     "noMatchTitle": "No parts match",
     "noMatchSearch": "Nothing matches “{query}”. Check the spelling or search for fewer words.",
     "noMatchFilter": "No part matches these filters.",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "didYouMean": {
+      "one": "Did you mean this?",
+      "other": "Did you mean one of these?"
+    }
   },
   "selection": {
     "label": "Selected parts",

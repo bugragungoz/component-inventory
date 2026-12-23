@@ -1,8 +1,9 @@
 import { batch, useSignal } from '@preact/signals';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
+import { DidYouMean } from '../../components/Misc';
 import { categoryIcon, subcategoryIcon } from '../../domain/taxonomy';
-import { fold } from '../../domain/search';
+import { fold, rankCandidates } from '../../domain/search';
 import { formatNumber, t } from '../../i18n';
 import {
   categoryTree, components, filterCategory, filterLocation, filterSubcategory, showStoragePlace, stats, storagePlaces,
@@ -72,7 +73,7 @@ export function Sidebar() {
           <label class="sidebar-search">
             <Icon name="search" size={15} />
             <span class="sr-only">{t('sidebar.filterCategories')}</span>
-            <input type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { query.value = (e.currentTarget as HTMLInputElement).value; }} />
+            <input id="category-search" type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { query.value = (e.currentTarget as HTMLInputElement).value; }} />
           </label>
           <ul class="tree" aria-label={t('sidebar.categories')}>
             <li>
@@ -128,6 +129,13 @@ export function Sidebar() {
               );
             })}
           </ul>
+          {q && !tree.length ? (
+            <div class="tree-none" role="status">
+              {t('sidebar.noMatch')}
+              <DidYouMean words={rankCandidates(q, categoryTree.value.flatMap((n) => [categoryLabel(n.name), ...n.subs.map((s) => subcategoryLabel(s.name))]), 3)}
+                onPick={(word) => { query.value = word; document.getElementById('category-search')?.focus(); }} />
+            </div>
+          ) : null}
 
           {showStoragePlace.value && storagePlaces.value.length ? (
             <>

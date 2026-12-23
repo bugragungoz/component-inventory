@@ -33,7 +33,8 @@
     "collapse": "{name} zuklappen",
     "expand": "{name} aufklappen",
     "rename": "{name} umbenennen",
-    "storagePlaces": "Lagerorte"
+    "storagePlaces": "Lagerorte",
+    "noMatch": "Keine Kategorie passt."
   },
   "about": {
     "github": "Projekt auf GitHub"
@@ -118,7 +119,11 @@
     "noMatchTitle": "Keine passenden Teile",
     "noMatchSearch": "Nichts passt zu „{query}“. Prüfen Sie die Schreibweise oder suchen Sie mit weniger Wörtern.",
     "noMatchFilter": "Kein Teil passt zu diesen Filtern.",
-    "clearFilters": "Filter zurücksetzen"
+    "clearFilters": "Filter zurücksetzen",
+    "didYouMean": {
+      "one": "Meinten Sie das?",
+      "other": "Meinten Sie eines davon?"
+    }
   },
   "selection": {
     "label": "Ausgewählte Teile",

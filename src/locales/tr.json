@@ -33,7 +33,8 @@
     "collapse": "{name} daralt",
     "expand": "{name} genişlet",
     "rename": "{name} adını değiştir",
-    "storagePlaces": "Saklama yerleri"
+    "storagePlaces": "Saklama yerleri",
+    "noMatch": "Eşleşen kategori yok."
   },
   "about": {
     "github": "GitHub'daki proje"
@@ -118,7 +119,11 @@
     "noMatchTitle": "Eşleşen parça yok",
     "noMatchSearch": "“{query}” ile eşleşen bir şey yok. Yazımı kontrol edin ya da daha az kelimeyle arayın.",
     "noMatchFilter": "Bu filtrelere uyan parça yok.",
-    "clearFilters": "Filtreleri temizle"
+    "clearFilters": "Filtreleri temizle",
+    "didYouMean": {
+      "one": "Bunu mu aradınız?",
+      "other": "Bunlardan birini mi aradınız?"
+    }
   },
   "selection": {
     "label": "Seçili parçalar",

@@ -6,10 +6,12 @@
 import { batch, computed, signal } from '@preact/signals';
 import { api } from '../api/commands';
 import type { Component, CustomColumn, UsageSummary } from '../api/types';
-import { fold, matchesAll } from '../domain/search';
+import { ATTRIBUTE_FIELDS } from '../domain/attributes';
+import { numberToStore } from '../domain/number';
+import { fold, matcher, rankCandidates, searchText } from '../domain/search';
 import { UNCATEGORIZED } from '../domain/taxonomy';
 import { categoryLabel, subcategoryLabel } from '../features/inventory/labels';
-import { compareText } from '../i18n';
+import { compareText, locale } from '../i18n';
 import { settings } from './settings';
 
 export const components = signal<Component[]>([]);
@@ -33,18 +35,37 @@ export function categoryOf(c: Component): string {
   return c.category || UNCATEGORIZED;
 }
 
-/** One folded string per part with every searchable field, built when the list changes. */
-const haystacks = computed(() => {
-  const m = new Map<number, string>();
-  for (const c of components.value) {
-    m.set(
-      c.id,
-      fold([c.part_code, c.description, c.manufacturer, c.mpn, c.package, c.category, c.subcategory, c.location, c.notes, c.preferred_supplier,
-        ...Object.values(c.custom_fields).map(String)].join(' \u0001 ')),
-    );
+/** The folded code of a part and one text with everything that the screen shows of it. */
+interface Searchable {
+  code: string;
+  text: string;
+}
+
+const measured = (n: number | null, unit: string) => (n === null ? '' : `${numberToStore(n)}${unit}`);
+
+/** Read once per part and language. A change makes a new object of a part, so only that one is read again. */
+let texts = new WeakMap<Component, Searchable>();
+let textsIn = '';
+
+function searchable(c: Component): Searchable {
+  if (textsIn !== locale.value) texts = new WeakMap();
+  textsIn = locale.value;
+  let s = texts.get(c);
+  if (!s) {
+    const category = categoryOf(c);
+    s = {
+      code: fold(c.part_code),
+      text: searchText([
+        c.part_code, c.description, c.manufacturer, c.mpn, c.package, category, categoryLabel(category), c.subcategory, subcategoryLabel(c.subcategory),
+        c.location, c.notes, c.preferred_supplier, c.resistance, c.tolerance,
+        measured(c.power_rating, 'W'), measured(c.voltage_max, 'V'), measured(c.current_max, 'A'),
+        ...Object.entries(c.attributes).map(([k, v]) => `${v ?? ''}${ATTRIBUTE_FIELDS[k]?.unit ?? ''}`), ...Object.values(c.custom_fields).map(String),
+      ]),
+    };
+    texts.set(c, s);
   }
-  return m;
-});
+  return s;
+}
 
 function value(c: Component, column: string): unknown {
   if (column === 'category') return categoryLabel(categoryOf(c));
@@ -81,22 +102,53 @@ export function isLowStock(c: Component): boolean {
   return c.quantity <= lowStockThreshold.value;
 }
 
+/** How a part fits the searched text: 0 it is the code, 1 the code starts with it, 2 every word is in the part, null not at all. */
+function searching(query: string): (c: Component) => 0 | 1 | 2 | null {
+  const start = fold(query.trim());
+  const found = matcher(query);
+  return (c) => {
+    const { code, text } = searchable(c);
+    if (code.startsWith(start)) return code === start ? 0 : 1;
+    return found(text) ? 2 : null;
+  };
+}
+
+/** The parts that the filters leave and the search finds. The code itself comes first, then the codes that start with the text. */
 export const filtered = computed(() => {
   const q = search.value.trim();
   const cat = filterCategory.value;
   const sub = filterSubcategory.value;
   const loc = filterLocation.value;
   const low = lowStockOnly.value;
-  const hay = haystacks.value;
   if (!q && cat === null && loc === null && !low) return sorted.value;
-  return sorted.value.filter((c) => {
+  const kept = sorted.value.filter((c) => {
     if (cat !== null && categoryOf(c) !== cat) return false;
     if (sub !== null && c.subcategory !== sub) return false;
     if (loc !== null && c.location.trim() !== loc) return false;
-    if (low && !isLowStock(c)) return false;
-    if (q && !matchesAll(hay.get(c.id) ?? '', q)) return false;
-    return true;
+    return !low || isLowStock(c);
   });
+  if (!q) return kept;
+  const fits = searching(q);
+  const groups: [Component[], Component[], Component[]] = [[], [], []];
+  for (const c of kept) {
+    const group = fits(c);
+    if (group !== null) groups[group].push(c);
+  }
+  return groups.flat();
+});
+
+/** The searched text is right, a filter hides the part. Only asked when the table is empty. */
+export const foundWithoutFilters = computed(() => {
+  const fits = searching(search.value);
+  return components.value.some((c) => fits(c) !== null);
+});
+
+/** Codes and categories that look like a search which finds nothing at all. */
+export const suggestions = computed<string[]>(() => {
+  const q = search.value.trim();
+  if (!q || filtered.value.length || foundWithoutFilters.value) return [];
+  const names = categoryTree.value.flatMap((n) => [categoryLabel(n.name), ...n.subs.map((s) => subcategoryLabel(s.name))]);
+  return rankCandidates(q, [...names, ...components.value.map((c) => c.part_code)], 3);
 });
 
 export interface CategoryNode {

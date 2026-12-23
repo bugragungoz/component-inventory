@@ -197,6 +197,10 @@
 .empty-state h2 { font-size: var(--text-h3-size); }
 .empty-state p { color: var(--muted); font-size: 14px; }
 .empty-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+.did-you-mean { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.did-you-mean p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+.did-you-mean .bg-btn { max-width: 100%; }
+.empty-actions .did-you-mean { flex-basis: 100%; justify-content: center; margin-bottom: 8px; }
 
 /* ---- Progress (added) ---- */
 .progress { height: 3px; width: 100%; overflow: hidden; background: var(--surface-2); border-radius: var(--pill); }

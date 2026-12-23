@@ -33,7 +33,8 @@
     "collapse": "طي {name}",
     "expand": "توسيع {name}",
     "rename": "إعادة تسمية {name}",
-    "storagePlaces": "أماكن التخزين"
+    "storagePlaces": "أماكن التخزين",
+    "noMatch": "لا توجد فئة مطابقة."
   },
   "about": {
     "github": "المشروع على GitHub"
@@ -146,7 +147,15 @@
     "noMatchTitle": "لا توجد قطع مطابقة",
     "noMatchSearch": "لا شيء يطابق «{query}». تحقق من الكتابة أو ابحث بكلمات أقل.",
     "noMatchFilter": "لا توجد قطعة تطابق هذه المرشحات.",
-    "clearFilters": "مسح المرشحات"
+    "clearFilters": "مسح المرشحات",
+    "didYouMean": {
+      "zero": "هل تقصد أحد هذه؟",
+      "one": "هل تقصد هذا؟",
+      "two": "هل تقصد أحد هذين؟",
+      "few": "هل تقصد أحد هذه؟",
+      "many": "هل تقصد أحد هذه؟",
+      "other": "هل تقصد أحد هذه؟"
+    }
   },
   "selection": {
     "label": "القطع المحددة",
