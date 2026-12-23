@@ -6,7 +6,8 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { guessColumnMap } from '../../domain/importCore';
 import { draftFromTable, pieces, totals } from './draft';
-import { linesFromDocument, PdfTimeout, rowsFromPdfLines, shopFromLinks, withinTime } from './pdf';
+import { pagesFromDocument, PdfTimeout, shopFromLinks, withinTime } from './pdf';
+import { rowsFromPages } from './pdfLayout';
 
 const dir = path.resolve(__dirname, '../../../test-fixtures/orders');
 const expected = JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'utf8')) as Record<string, Array<{ name: string; code: string; qty: number; packSize: number; pieces: number }>>;
@@ -14,8 +15,8 @@ const expected = JSON.parse(fs.readFileSync(path.join(dir, 'expected.json'), 'ut
 async function draftFor(shop: string) {
   const data = new Uint8Array(fs.readFileSync(path.join(dir, 'pdf', `${shop}-order.pdf`)));
   const doc = await getDocument({ data }).promise;
-  const { lines } = await linesFromDocument(doc as never);
-  const { rows, links, mode } = rowsFromPdfLines(lines);
+  const pages = await pagesFromDocument(doc as never);
+  const { rows, links, mode } = rowsFromPages(pages);
   const site = shopFromLinks(links) ?? undefined;
   return { draft: draftFromTable(rows, guessColumnMap(rows), 'pdf', `${shop}.pdf`, site), site, mode };
 }

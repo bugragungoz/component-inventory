@@ -24,3 +24,9 @@ Rules these pages prove:
   quantity x unit price = line total (a confidence check, not the source of the quantity). Lines with
   class `iptal` are cancelled and must not be imported (none in this order). Names with "8'li", "16'lı"
   are one part with 8 positions or 16 pins, **not** packs.
+
+`layouts.json` is not from a shop. `node tools/fixtures/print-layouts.mjs` prints 60 invented orders in
+many layouts (narrow columns, wrapped names, cards side by side, page breaks, English and German
+invoices) and keeps the places of their texts with the count of every line. It proves that the PDF
+reader follows the layout of a page and not the three shops above. Other seeds make other orders:
+`node tools/fixtures/print-layouts.mjs <seed> <orders> <file>`.
