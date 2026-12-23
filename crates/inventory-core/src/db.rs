@@ -122,6 +122,15 @@ pub fn parse_object(raw: &str) -> Map<String, Value> {
     }
 }
 
+/// No value in one of the owner's columns or a parameter: missing, null or empty text.
+pub fn is_blank(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(s)) => s.trim().is_empty(),
+        Some(_) => false,
+    }
+}
+
 pub fn sql_opt_f64(v: Option<f64>) -> SqlValue {
     match v {
         Some(f) if f.is_finite() => SqlValue::Real(f),

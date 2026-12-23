@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::components::{self, delete_in, find_by_code, get, insert, restore_in, sanitize, update};
-use crate::db::{int, now, text};
+use crate::db::{int, is_blank, now, text};
 use crate::error::{invalid, CoreError, Result};
 use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, JsonObject, MAX_IMPORT_QUANTITY, MAX_QUANTITY, UNCATEGORIZED};
 use crate::movements::record_movement;
@@ -231,15 +231,6 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
         }
     }
     Ok(out)
-}
-
-/// No value in a column of the owner's or a parameter: missing, null or empty text.
-fn is_blank(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => true,
-        Some(Value::String(s)) => s.trim().is_empty(),
-        Some(_) => false,
-    }
 }
 
 fn without_blanks(o: &JsonObject) -> JsonObject {
