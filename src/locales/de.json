@@ -594,7 +594,9 @@
     "project": "Projekt",
     "noneProjects": "Kein Projekt wurde geändert.",
     "boards": "Anzahl der Platinen",
-    "bomLine": "{code} auf der Stückliste"
+    "bomLine": "{code} auf der Stückliste",
+    "notInside": "Bilder und Schaltplandateien sind nicht in einer Sicherung, nur ihr Speicherort.",
+    "unreadableTitle": "Die Liste der Sicherungen konnte nicht gelesen werden"
   },
   "import": {
     "dropTitle": "Datei hier ablegen",

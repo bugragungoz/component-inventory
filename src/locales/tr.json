@@ -594,7 +594,9 @@
     "project": "Proje",
     "noneProjects": "Değişen proje yok.",
     "boards": "Kart sayısı",
-    "bomLine": "Parça listesinde {code}"
+    "bomLine": "Parça listesinde {code}",
+    "notInside": "Görseller ve şema dosyaları yedekte bulunmaz, yalnızca nerede oldukları yazılıdır.",
+    "unreadableTitle": "Yedek listesi okunamadı"
   },
   "import": {
     "dropTitle": "Dosyayı buraya bırakın",

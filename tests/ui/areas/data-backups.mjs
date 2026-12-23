@@ -47,4 +47,20 @@ await scenario('the comparison with a backup speaks the language of the screen a
   check('a change without its values is still named', has(projects, 'Saat', 'Parça listesi', 'Değişen') && has(projects, 'Notlar', 'Değişen'));
 });
 
+await scenario('a list of backups that cannot be read is not an empty one', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358') });
+  await h.call('create_backup', { kind: 'manual' });
+  await h.open();
+  h.fail.set('list_backups', { code: 'io', detail: 'access denied' });
+  await page.getByRole('button', { name: 'Backups', exact: true }).click();
+  await page.waitForTimeout(400);
+  check('the page does not say that there are none', (await page.getByText('No backups yet').count()) === 0);
+  check('it says that the list could not be read', await page.getByRole('heading', { name: 'The list of backups could not be read' }).isVisible());
+  h.fail.clear();
+  await page.getByRole('button', { name: 'Try again' }).click({ timeout: 3000 }).catch(() => {});
+  check('and tries again', await page.getByRole('button', { name: 'What changed' }).first().waitFor({ timeout: 3000 }).then(() => true, () => false));
+  check('the page says what a backup does not hold', /[Pp]ictures and schematic files/.test(await page.locator('.backups-view').innerText()));
+});
+
 finish('data-backups');

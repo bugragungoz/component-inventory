@@ -594,7 +594,9 @@
     "project": "Project",
     "noneProjects": "No project changed.",
     "boards": "Number of boards",
-    "bomLine": "{code} on the parts list"
+    "bomLine": "{code} on the parts list",
+    "notInside": "Pictures and schematic files are not in a backup, only where they are stored.",
+    "unreadableTitle": "The list of backups could not be read"
   },
   "import": {
     "dropTitle": "Drop a file here",

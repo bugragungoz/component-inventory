@@ -186,9 +186,10 @@ function policy(): string {
 
 export function BackupsView() {
   const [list, setList] = useState<BackupEntry[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [diffFor, setDiffFor] = useState<BackupEntry | null>(null);
   const [busy, setBusy] = useState(false);
-  const reload = () => api.listBackups().then(setList, (e) => { setList([]); toast(errorMessage(e), { tone: 'warn' }); });
+  const reload = () => api.listBackups().then((l) => { setList(l); setFailed(null); }, (e) => setFailed(errorMessage(e)));
   useEffect(() => { void reload(); }, [lastBackup.value?.file_name]);
 
   const create = async () => {
@@ -214,8 +215,10 @@ export function BackupsView() {
         <Button variant="primary" icon="backup" onClick={() => void create()} disabled={busy}>{t('backups.create')}</Button>
       </header>
       <div class="view-body">
-        <Note icon="info">{policy()}</Note>
-        {!list ? <Spinner label={t('common.loading')} /> : list.length === 0 ? (
+        <Note icon="info">{policy()} {t('backups.notInside')}</Note>
+        {failed ? (
+          <EmptyState icon="alert" title={t('backups.unreadableTitle')} actions={<Button variant="primary" onClick={() => void reload()}>{t('common.retry')}</Button>}>{failed}</EmptyState>
+        ) : !list ? <Spinner label={t('common.loading')} /> : list.length === 0 ? (
           <EmptyState icon="backup" title={t('backups.emptyTitle')} actions={<Button variant="primary" onClick={() => void create()}>{t('backups.create')}</Button>}>{t('backups.emptyBody')}</EmptyState>
         ) : (
           <table class="data-table">

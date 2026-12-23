@@ -546,7 +546,9 @@
     "project": "项目",
     "noneProjects": "没有项目发生更改。",
     "boards": "电路板数量",
-    "bomLine": "元件清单中的 {code}"
+    "bomLine": "元件清单中的 {code}",
+    "notInside": "备份中不含图片和原理图文件，只记录它们的位置。",
+    "unreadableTitle": "无法读取备份列表"
   },
   "import": {
     "dropTitle": "将文件拖到这里",
