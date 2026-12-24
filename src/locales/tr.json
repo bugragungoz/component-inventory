@@ -305,14 +305,16 @@
       "other": "{count} etiket, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99,1 x 38,1 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etiket yazıcısı rulosu, 50 x 25 mm"
     },
     "pages": {
       "one": "{count} sayfa",
       "other": "{count} sayfa"
-    }
+    },
+    "range": "{min} ile {max} arasında bir tam sayı yazın.",
+    "progress": "Etiketler çiziliyor"
   },
   "export": {
     "title": "Envanteri dışa aktar",

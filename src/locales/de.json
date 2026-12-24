@@ -305,14 +305,16 @@
       "other": "{count} Etiketten, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99,1 x 38,1 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etikettendrucker-Rolle, 50 x 25 mm"
     },
     "pages": {
       "one": "{count} Seite",
       "other": "{count} Seiten"
-    }
+    },
+    "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+    "progress": "Etiketten werden gezeichnet"
   },
   "export": {
     "title": "Bestand exportieren",

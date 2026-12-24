@@ -21,7 +21,7 @@ export interface LabelSheet {
 }
 
 export const SHEETS: LabelSheet[] = [
-  { id: 'a4-2x7', pageW: 210, pageH: 297, labelW: 95, labelH: 38, cols: 2, rows: 7, marginX: 8, marginY: 10.5, gapX: 4, gapY: 2 },
+  { id: 'a4-2x7', pageW: 210, pageH: 297, labelW: 99.1, labelH: 38.1, cols: 2, rows: 7, marginX: 4.65, marginY: 15.15, gapX: 2.5, gapY: 0 },
   { id: 'a4-3x8', pageW: 210, pageH: 297, labelW: 63.5, labelH: 33.9, cols: 3, rows: 8, marginX: 7.2, marginY: 13.1, gapX: 2.5, gapY: 0 },
   { id: 'roll-50x25', pageW: 50, pageH: 25, labelW: 50, labelH: 25, cols: 1, rows: 1, marginX: 0, marginY: 0, gapX: 0, gapY: 0 },
 ];
