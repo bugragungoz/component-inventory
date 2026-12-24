@@ -43,10 +43,10 @@
   "about": {
     "github": "Projekt auf GitHub",
     "version": "Version {version}, MIT-Lizenz",
-    "what": "Führt ein Inventar elektronischer Bauteile auf Ihrem Computer und liest Bestellungen aus Shops, PDF- und Excel-Dateien.",
+    "what": "Führt auf Ihrem Computer den Bestand Ihrer elektronischen Bauteile und liest Bestellungen aus Shops, PDF- und Excel-Dateien.",
     "madeBy": "Von bugra",
     "details": "Technische Angaben",
-    "themes": "Woher die Themen stammen",
+    "themes": "Woher die Designs stammen",
     "madeWith": "Erstellt mit Rust, Tauri und Preact. Keine Verbindung zu den Shops und Marken, deren Bestellungen gelesen werden."
   },
   "startup": {
@@ -87,20 +87,20 @@
     "download": "Update herunterladen",
     "current": "Das ist die neueste Version (geprüft um {time}).",
     "look": "Nach neuer Version suchen",
-    "availableFrom": "Component Inventory {version} ist verfügbar, vom {date}.",
-    "page": "Zur Seite",
+    "availableFrom": "Component Inventory {version} vom {date} ist verfügbar.",
+    "page": "Zur Versionsseite",
     "allVersions": "Alle Versionen",
-    "loading": "{version} wird geladen: {done} MB von {total} MB",
+    "loading": "{version} wird heruntergeladen: {done} MB von {total} MB",
     "loadingLabel": "Download",
-    "ready": "Version {version} ist geladen und geprüft.",
-    "readyBody": "Die App schließt sich, Windows fragt vielleicht nach Erlaubnis, und die neue Version öffnet sich von selbst. Öffnen Sie die App in der Zwischenzeit nicht. Ihre Teile und Einstellungen bleiben.",
+    "ready": "Version {version} ist heruntergeladen und geprüft.",
+    "readyBody": "Die App schließt sich, Windows fragt möglicherweise um Erlaubnis, und die neue Version öffnet sich von selbst. Öffnen Sie die App in der Zwischenzeit nicht. Ihre Teile und Einstellungen bleiben erhalten.",
     "install": "Schließen und aktualisieren",
-    "onlyPage": "Diese Kopie wurde nicht installiert und kann sich nicht selbst ersetzen. Laden Sie die neue Version von ihrer Seite.",
+    "onlyPage": "Diese Kopie wurde nicht mit einem Installationsprogramm eingerichtet und kann sich nicht selbst ersetzen. Laden Sie die neue Version von ihrer Seite herunter.",
     "errors": {
       "network": "Die neue Version ist nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
-      "checksum": "Die Datei kam nicht vollständig an und wurde nicht verwendet. Laden Sie sie erneut.",
+      "checksum": "Die Datei kam nicht vollständig an und wurde nicht verwendet. Laden Sie sie erneut herunter.",
       "disk": "Die Datei konnte nicht gespeichert werden. Schaffen Sie Platz auf dem Datenträger und versuchen Sie es erneut.",
-      "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; laden Sie die neue von ihrer Seite.",
+      "other": "Das Update ist fehlgeschlagen. Diese Version bleibt, wie sie ist; laden Sie die neue von ihrer Seite herunter.",
       "cancelled": "Die Installation wurde abgebrochen.",
       "busy": "Ein Update läuft bereits. Warten Sie einen Moment und versuchen Sie es erneut.",
       "not_found": "Das Installationsprogramm ist nicht mehr da. Versuchen Sie es erneut, um noch einmal danach zu suchen.",
@@ -1037,7 +1037,7 @@
       "placeAuto": "Zeigen, sobald genutzt",
       "placeShow": "Immer zeigen",
       "placeHide": "Ausblenden",
-      "hint": "Womit ein neues Teil beginnt und ab wann der Bestand niedrig ist."
+      "hint": "Die Startwerte eines neuen Teils und ab wann der Bestand als niedrig gilt."
     },
     "backups": {
       "title": "Sicherungen",
@@ -1052,7 +1052,7 @@
       "title": "Exportordner",
       "none": "Nicht gesetzt: der Speichern-Dialog fragt jedes Mal.",
       "signature": "Signatur des Autors auf der PDF-Liste",
-      "signatureHint": "„bugra, github.com/bugragungoz“ am Fuß jeder Seite. Der Name der App und die Dateiinformationen bleiben immer."
+      "signatureHint": "„bugra, github.com/bugragungoz“ unten auf jeder Seite. Der Name der App und die Dateiinformationen bleiben immer."
     },
     "drive": {
       "title": "Google-Drive-Abgleich",
@@ -1095,7 +1095,7 @@
     },
     "updates": {
       "auto": "Beim Start nach neuer Version suchen",
-      "hint": "Es wird nur gefragt; ohne Klick wird nichts geladen. Aus: Es wird nie von selbst gefragt."
+      "hint": "Die App fragt nur nach; ohne Ihren Klick wird nichts heruntergeladen. Aus: Sie fragt nie von selbst nach."
     },
     "about": {
       "title": "Über",
@@ -1106,7 +1106,7 @@
       "libraryOff": "Nicht gefunden",
       "languages": "Sprachen",
       "translate": "Beim Übersetzen helfen",
-      "hint": "Version, Updates und Tasten."
+      "hint": "Version, Updates und Tastenkürzel."
     },
     "extension": {
       "title": "Browsererweiterung",
@@ -1127,7 +1127,7 @@
     "done": "Fertig",
     "appearance": {
       "title": "Darstellung",
-      "hint": "Thema, Größe, Fenster und Sprache."
+      "hint": "Design, Größe, Fenster und Sprache."
     },
     "window": {
       "title": "Fenster",
@@ -1135,7 +1135,7 @@
       "percent": "{n} %",
       "ownBar": "Eigene Titelleiste der App",
       "ownBarHint": "Aus: Die Titelleiste von Windows steht über der Werkzeugleiste.",
-      "fill": "Beim Start den Bildschirm füllen",
+      "fill": "Fenster beim Start maximieren",
       "fillHint": "Aus: zuletzt verwendete Größe und Position."
     }
   },
@@ -1502,7 +1502,7 @@
     "fullscreen": "Vollbild",
     "larger": "Oberfläche vergrößern",
     "smaller": "Oberfläche verkleinern",
-    "usual": "Oberfläche bei 100 %"
+    "usual": "Oberfläche auf 100 %"
   },
   "menu": {
     "open": "Menü öffnen",
@@ -1534,7 +1534,7 @@
   },
   "tips": {
     "title": "Gut zu wissen",
-    "commands": "Ctrl+K findet jeden Befehl und jede Einstellung.",
+    "commands": "Ctrl+K findet Befehle und Einstellungen nach Namen.",
     "import": "Ziehen Sie eine Bestellung (PDF, Excel, CSV) auf die Importseite; Sie prüfen sie, bevor etwas hinzukommt.",
     "undo": "Ctrl+Z holt Gelöschtes zurück.",
     "done": "Verstanden"
