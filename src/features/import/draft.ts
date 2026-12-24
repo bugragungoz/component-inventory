@@ -214,6 +214,16 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
         skipped.push(lineText(Object.values(t.rows[index]!)));
         continue;
       }
+      if (d.kind === 'pdf') {
+        // A printed table loses what it cannot place: no cell under "Adet" is a count that was not found, not a list without counts.
+        const count = Object.keys(map).find((c) => map[c] === 'quantity');
+        if (count && !from.quantity) from.quantity = count;
+        // Code and name ran into one column; the code is looked for in the text and the line is marked.
+        if (/\s/.test(m.part_code ?? '') && !m.description) {
+          m.description = m.part_code!;
+          m.part_code = '';
+        }
+      }
       const r = blankRow(`${at}.${index}`);
       r.sheet = t.name;
       r.name = m.description ?? '';

@@ -146,3 +146,24 @@ describe('CSV', () => {
     expect(tableFromCsv(new TextEncoder().encode('﻿Part Code,Quantity\nNE555,4\n')).rows).toEqual([{ 'Part Code': 'NE555', Quantity: '4' }]);
   });
 });
+
+describe('a printed order', () => {
+  const printed = (rows: Array<Record<string, string>>) => draftFromTable(rows, guessColumnMap(rows), 'pdf', 'order.pdf').rows;
+
+  it('is read when an e-invoice calls the parts "Mal Hizmet"', () => {
+    const [r] = printed([{ 'Sıra No': '1', 'Mal Hizmet': 'IRFZ44N Mosfet TO-220', Miktar: '10 Adet', 'Mal Hizmet Tutarı': '0,50 TL' }]);
+    expect(r).toMatchObject({ part_code: 'IRFZ44N', name: 'IRFZ44N Mosfet TO-220', units: 10 });
+  });
+
+  it('never has one piece on a line whose count was not found in the count column', () => {
+    const rows = printed([{ 'Ürün Kodu': 'LM358', Adet: '5' }, { 'Ürün Kodu': 'NE555' }]);
+    expect(rows.map((r) => r.units)).toEqual([5, null]);
+    expect(rows[1]!.issues).toContainEqual({ code: 'empty-count' });
+  });
+
+  it('gives the code alone when code and name ran into one column', () => {
+    const [r] = printed([{ 'Ürün Kodu': 'IRFZ44N Mosfet TO-220', Adet: '5' }]);
+    expect(r).toMatchObject({ part_code: 'IRFZ44N', name: 'IRFZ44N Mosfet TO-220' });
+    expect(needsLook(r!)).toBe(true);
+  });
+});
