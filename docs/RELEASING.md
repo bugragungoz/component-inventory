@@ -43,6 +43,14 @@ account and a privacy declaration (it reads shop pages only, sends nothing anywh
 
 ## The updater
 
-The app does not update itself. It compares its version with GitHub Releases at start (pre-releases
-count only while the running version is one) and shows a notice with a link. A signed self-update with
-`tauri-plugin-updater` can come after signing is in place.
+The app asks GitHub Releases for a newer version at start (pre-releases count only while the running
+version is one). On a click it downloads the installer of the kind it was installed with, checks it, closes
+and runs it (`src-tauri/src/update.rs`). A release has to keep to this, or the app can only offer its page:
+
+- The tag is `v<version>` and the files keep the names that `tauri build` gives them, with dots for spaces:
+  `Component.Inventory_<version>_x64-setup.exe`, `..._x64_en-US.msi`, `..._x64_tr-TR.msi`.
+- GitHub lists a `sha256:` digest for each file; it does that by itself for uploaded files.
+- `CHANGELOG.md` at the tag has a `## <version> (<date>)` heading; its text is shown before the download.
+
+The checksum finds a file that arrived damaged. It does not protect against a GitHub account in foreign
+hands; that needs signed installers.
