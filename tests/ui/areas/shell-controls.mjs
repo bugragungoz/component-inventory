@@ -163,4 +163,32 @@ await scenario('the shortcuts work on a Russian and an Arabic keyboard', { local
   check('Russian Ctrl+F goes to the search', await page.locator('#inventory-search:focus').waitFor({ timeout: 2000 }).then(() => true, () => false));
 });
 
+await scenario('an open menu closes when something else is used', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  // What Tauri does on a drag region, set up before the app: the press goes no further than the document.
+  await page.addInitScript(() => document.addEventListener('mousedown', (e) => {
+    if (!e.target.hasAttribute?.('data-tauri-drag-region')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }));
+  await h.open();
+  const menu = page.getByRole('menu');
+  const gone = () => menu.waitFor({ state: 'detached', timeout: 1500 }).then(() => true, () => false);
+  await page.locator('.titlebar-app').click();
+  await menu.waitFor();
+  const bar = await page.locator('.titlebar').boundingBox();
+  const free = await page.evaluate(({ y, width }) => {
+    for (let x = 200; x < width; x += 10) if (document.elementFromPoint(x, y)?.hasAttribute('data-tauri-drag-region')) return x;
+    return null;
+  }, { y: bar.y + bar.height / 2, width: bar.width });
+  await page.mouse.click(free, bar.y + bar.height / 2);
+  check('a press on the free room of the title bar', await gone(), `x ${free}`);
+  await page.locator('.titlebar-app').click();
+  if (!(await menu.count())) await page.locator('.titlebar-app').click();
+  await menu.waitFor();
+  await page.keyboard.press('Control+k');
+  await page.locator('.bg-scrim').waitFor();
+  check('the command search', await gone());
+});
+
 finish('shell-controls');

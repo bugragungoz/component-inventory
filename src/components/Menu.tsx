@@ -39,8 +39,9 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
     const onDoc = (e: MouseEvent) => {
       if (!list.current?.contains(e.target as Node) && !triggerEl()?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    // On the way down: a press on the free room of the title bar moves the window and gets no further.
+    window.addEventListener('mousedown', onDoc, true);
+    return () => window.removeEventListener('mousedown', onDoc, true);
   }, [open]);
   const onKey = (e: KeyboardEvent) => {
     const els = [...(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
@@ -60,7 +61,7 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
     }
   };
   return (
-    <div class="menu-wrap" ref={wrap}>
+    <div class="menu-wrap" ref={wrap} onFocusOut={(e) => { if (e.relatedTarget && !wrap.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       {trigger({ onClick: () => setOpen(!open), 'aria-haspopup': 'menu', 'aria-expanded': open })}
       {open ? (
         <div ref={list} class={`menu menu-${align}`} role="menu" aria-label={label} onKeyDown={onKey}>
