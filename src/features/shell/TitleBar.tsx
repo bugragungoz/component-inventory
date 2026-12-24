@@ -31,7 +31,8 @@ function WindowButtons() {
     { button: 'close', icon: 'close', label: t('window.close') },
   ] as const;
   return (
-    <div class="win-buttons">
+    // A click leaves the focus where it is: in the open dialog, or in the field being typed in.
+    <div class="win-buttons" onMouseDown={(e) => e.preventDefault()}>
       {buttons.map((b) => (
         <button type="button" key={b.button} class={`win-button win-${b.button}`} aria-label={b.label} title={b.label} onClick={() => press(b.button)}>
           <Icon name={b.icon} size={17} />
@@ -43,9 +44,16 @@ function WindowButtons() {
 
 /** `ready` is false while the inventory loads or cannot be opened: then only the window can be used. */
 export function TitleBar({ ready = true }: { ready?: boolean }) {
-  const own = settings.value?.own_title_bar ?? true;
+  // Until the settings are read, the shell has said which one it is (`first_page_script`).
+  const own = settings.value?.own_title_bar ?? document.documentElement.dataset.titleBar !== 'system';
+  // A window in full screen is not moved, and Tauri's double click would fill the screen past `toggle_fullscreen`.
+  const { focused, fullscreen } = windowState.value;
+  const drag = fullscreen ? {} : { 'data-tauri-drag-region': true };
+  const leaveFullscreen = (e: MouseEvent) => {
+    if (fullscreen && !(e.target as Element).closest('button, [role="menu"]')) void api.pressWindowButton('maximize').catch(() => {});
+  };
   return (
-    <header class={['titlebar', windowState.value.focused ? '' : 'is-behind'].filter(Boolean).join(' ')} data-tauri-drag-region>
+    <header class={['titlebar', focused ? '' : 'is-behind'].filter(Boolean).join(' ')} {...drag} onDblClick={leaveFullscreen}>
       {ready ? (
         <Menu
           label={t('app.name')}
@@ -59,7 +67,7 @@ export function TitleBar({ ready = true }: { ready?: boolean }) {
             </button>
           )}
         />
-      ) : <span class="titlebar-app" data-tauri-drag-region><Logo /><span class="titlebar-name">{t('app.name')}</span></span>}
+      ) : <span class="titlebar-app" {...drag}><Logo /><span class="titlebar-name">{t('app.name')}</span></span>}
       {ready ? (
         <>
           <span class="titlebar-sep" aria-hidden="true" />
@@ -74,7 +82,7 @@ export function TitleBar({ ready = true }: { ready?: boolean }) {
           </nav>
         </>
       ) : null}
-      <span class="titlebar-room" data-tauri-drag-region />
+      <span class="titlebar-room" {...drag} />
       {ready ? (
         <div class="titlebar-tools">
           <button type="button" class="titlebar-tool titlebar-search" aria-label={t('commands.title')} title={`${t('commands.title')} (Ctrl+K)`} onClick={() => { commandsOpen.value = true; }}>

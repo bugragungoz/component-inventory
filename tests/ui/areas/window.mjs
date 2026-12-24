@@ -332,4 +332,49 @@ await scenario('a settings field keeps what was typed, or says that it did not',
   check('so does the empty file name when the section changes', (await toastText(h)).includes(`${stored} stays`), await toastText(h));
 });
 
+await scenario('a window button leaves the focus alone, and Tab stays in the dialog', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openSettings(h, 'parts');
+  await page.locator('.win-maximize').click();
+  check('the focus stays in the dialog', await focused(page) === 'parts', await focused(page));
+  const inside = () => page.evaluate(() => !!document.activeElement.closest('.settings'));
+  await page.locator('.win-maximize').evaluate((el) => el.focus());
+  await page.keyboard.press('Tab');
+  check('Tab from outside comes back in', await inside(), await focused(page));
+  await page.locator('.win-maximize').evaluate((el) => el.focus());
+  await page.keyboard.press('Shift+Tab');
+  check('and Shift+Tab as well', await inside(), await focused(page));
+});
+
+await scenario('full screen: the bar does not move the window, and a double click leaves', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const regions = () => page.locator('[data-tauri-drag-region]').count();
+  check('in a window the bar moves it', await regions() > 0);
+  await page.locator('.titlebar-room').dblclick();
+  check('a double click there is left to the shell', h.state.window.length === 0, h.state.window.join());
+  await h.emit('window-state', { maximized: false, fullscreen: true, focused: true });
+  await page.waitForTimeout(100);
+  check('in full screen nothing does', await regions() === 0);
+  await page.locator('.titlebar-room').dblclick();
+  await page.waitForTimeout(100);
+  check('a double click leaves full screen', h.state.window.join() === 'maximize', h.state.window.join());
+});
+
+await scenario('with the bar of Windows no own buttons flash at the start', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('update_settings', { patch: { own_title_bar: false } });
+  // What the shell's first script leaves on the page.
+  await page.addInitScript(() => {
+    new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.dataset.titleBar = 'system'; o.disconnect(); } }).observe(document, { childList: true });
+  });
+  h.delay.set('get_settings', 600);
+  await page.goto(`${h.origin}/`);
+  await page.locator('.boot').waitFor();
+  check('none while the inventory loads', await page.locator('.win-button').count() === 0);
+  await page.waitForSelector('#main');
+  check('and none after', await page.locator('.win-button').count() === 0);
+});
+
 finish('window');

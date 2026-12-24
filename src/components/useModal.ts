@@ -22,8 +22,16 @@ export function useModal(onClose: () => void, { busy = false, initialFocus }: { 
       const scrims = document.querySelectorAll('.bg-scrim');
       return scrims[scrims.length - 1] === box.parentElement;
     };
+    const focusable = () => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
     // Escape is heard on the document (wherever focus is) but only by the topmost dialog.
     const onDocKey = (e: KeyboardEvent) => {
+      // A click beside the dialog can leave the focus outside, where the trap below does not hear Tab.
+      if (e.key === 'Tab' && topmost() && !box.contains(document.activeElement)) {
+        e.preventDefault();
+        const items = focusable();
+        (e.shiftKey ? items[items.length - 1] : items[0])?.focus();
+        return;
+      }
       if (e.key !== 'Escape' || !topmost()) return;
       e.stopPropagation();
       e.preventDefault();
@@ -31,7 +39,7 @@ export function useModal(onClose: () => void, { busy = false, initialFocus }: { 
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
-      const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      const items = focusable();
       if (!items.length) return;
       const firstEl = items[0]!;
       const lastEl = items[items.length - 1]!;

@@ -19,7 +19,7 @@ export const theme = computed(() => shownTheme(settings.value?.theme ?? SYSTEM, 
 
 effect(() => {
   if (typeof document === 'undefined') return;
-  // Until the settings are read, the shell has set the theme by itself (`first_theme_script`).
+  // Until the settings are read, the shell has set the theme by itself (`first_page_script`).
   if (!settings.value) return;
   document.documentElement.dataset.palette = theme.value.id;
   document.documentElement.dataset.theme = theme.value.dark ? 'dark' : 'light';

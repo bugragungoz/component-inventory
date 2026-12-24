@@ -116,9 +116,9 @@ fn usual_size(screen: (f64, f64)) -> (f64, f64) {
     }
 }
 
-/// Tells the page its theme before it draws anything, so no other theme flashes by. Only ids of the list
-/// get into the script.
-pub fn first_theme_script(setting: &str) -> String {
+/// Tells the page its theme and whose title bar the window has before it draws anything, so no other theme
+/// and no second row of window buttons flash by. Only ids of the list get into the script.
+pub fn first_page_script(setting: &str, own_title_bar: bool) -> String {
     let choice = |t: &themes::Theme| format!("['{}','{}']", t.id, if t.dark { "dark" } else { "light" });
     let system = format!(
         "matchMedia('(prefers-color-scheme: light)').matches ? {} : {}",
@@ -126,9 +126,10 @@ pub fn first_theme_script(setting: &str) -> String {
         choice(themes::shown(themes::SYSTEM, true))
     );
     let theme = themes::find(setting).map_or(system, choice);
+    let bar = if own_title_bar { "own" } else { "system" };
     format!(
         "(() => {{ const [id, base] = {theme}; const set = () => {{ const d = document.documentElement; if (!d) return false; \
-         d.dataset.palette = id; d.dataset.theme = base; return true; }}; \
+         d.dataset.palette = id; d.dataset.theme = base; d.dataset.titleBar = '{bar}'; return true; }}; \
          if (!set()) {{ const o = new MutationObserver(() => {{ if (set()) o.disconnect(); }}); o.observe(document, {{ childList: true }}); }} }})();"
     )
 }
@@ -288,10 +289,11 @@ mod tests {
     }
 
     #[test]
-    fn the_page_gets_a_theme_of_the_list() {
-        let script = first_theme_script("latte");
-        assert!(script.contains("['latte','light']"), "{script}");
-        let script = first_theme_script("');alert('");
+    fn the_page_gets_a_theme_of_the_list_and_the_title_bar() {
+        let script = first_page_script("latte", true);
+        assert!(script.contains("['latte','light']") && script.contains("titleBar = 'own'"), "{script}");
+        let script = first_page_script("');alert('", false);
         assert!(!script.contains("alert") && script.contains("? ['bugra-light','light'] : ['bugra','dark']"), "{script}");
+        assert!(script.contains("titleBar = 'system'"), "{script}");
     }
 }
