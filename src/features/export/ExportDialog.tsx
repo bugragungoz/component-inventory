@@ -17,9 +17,9 @@ import { buildInventoryPdf } from './pdf';
 
 type Format = 'xlsx' | 'csv' | 'json' | 'pdf';
 const FORMATS: Array<{ id: Format; icon: string }> = [
-  { id: 'xlsx', icon: 'file' },
-  { id: 'csv', icon: 'file' },
-  { id: 'json', icon: 'file' },
+  { id: 'xlsx', icon: 'table' },
+  { id: 'csv', icon: 'table' },
+  { id: 'json', icon: 'fileCode' },
   { id: 'pdf', icon: 'filePdf' },
 ];
 

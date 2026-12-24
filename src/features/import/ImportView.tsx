@@ -139,7 +139,7 @@ function SourcePicker() {
           <p class="muted">{t('import.sources.pdf.body')}</p>
         </div>
         <div class="source-card">
-          <Icon name="file" size={22} />
+          <Icon name="table" size={22} />
           <h3>{t('import.sources.table.title')}</h3>
           <p class="muted">{t('import.sources.table.body')}</p>
         </div>
@@ -260,9 +260,9 @@ function ReviewRow({ r, stock, idle, category }: { r: DraftRow; stock: Stock | u
       <td class="col-check"><Checkbox label={t('import.review.include', { name: r.part_code || r.name })} hideLabel checked={r.include} onChange={(on) => change({ include: on })} /></td>
       <td class="col-flag">
         {look ? (
-          <span class="row-flag tone-warn" title={said.join('\n')}><Icon name="alert" size={15} /><span class="sr-only">{t('import.review.check')}</span></span>
+          <span class="row-flag tone-warn" title={said.join('\n')}><Icon name="alert" size={16} /><span class="sr-only">{t('import.review.check')}</span></span>
         ) : (
-          <span class="row-flag tone-ok" title={said.join('\n') || t('import.review.ok')}><Icon name="checkCircle" size={15} /><span class="sr-only">{t('import.review.ok')}</span></span>
+          <span class="row-flag tone-ok" title={said.join('\n') || t('import.review.ok')}><Icon name="checkCircle" size={16} /><span class="sr-only">{t('import.review.ok')}</span></span>
         )}
       </td>
       <td class="col-code">

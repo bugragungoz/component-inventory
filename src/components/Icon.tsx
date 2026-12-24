@@ -10,7 +10,7 @@ interface Props {
 }
 
 /**
- * A few icons carry a short word (PCB, ASIC): `text:<x>,<y>,<size>:<WORD>`, drawn filled in the
+ * An icon can carry a short word (ASIC): `text:<x>,<y>,<size>:<WORD>`, drawn filled in the
  * mono font so it reads at 20 px.
  */
 function IconText({ spec }: { spec: string }): JSX.Element {

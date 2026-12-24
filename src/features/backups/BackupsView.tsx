@@ -237,8 +237,8 @@ export function BackupsView() {
                   <td><Badge tone={b.kind === 'manual' ? 'accent' : b.kind === 'auto' ? 'muted' : 'info'}>{t(`backups.kinds.${b.kind}`)}</Badge></td>
                   <td class="is-end num muted">{formatBytes(b.size_bytes)}</td>
                   <td class="is-end row-actions">
-                    <Button size="sm" variant="quiet" icon="list" onClick={() => setDiffFor(b)}>{t('backups.compare')}</Button>
-                    <Button size="sm" icon="undo" onClick={() => void restoreBackup(b, () => void reload())}>{t('backups.restore')}</Button>
+                    <Button size="sm" variant="quiet" icon="diff" onClick={() => setDiffFor(b)}>{t('backups.compare')}</Button>
+                    <Button size="sm" icon="history" onClick={() => void restoreBackup(b, () => void reload())}>{t('backups.restore')}</Button>
                     <IconButton size="sm" icon="copy" label={t('backups.copyName', { name: b.file_name })} onClick={() => void navigator.clipboard?.writeText(b.path).then(() => toast(t('backups.copied'), { tone: 'ok' }), () => {})} />
                   </td>
                 </tr>
