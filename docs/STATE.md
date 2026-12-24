@@ -19,7 +19,7 @@ unit-tested, what is unproven. History is in git; owner reports are in `FEEDBACK
 
 ### Not verified
 
-- The installers with the bundled extension, and an update over an older version.
+- The MSI installers, and an update over an older version. CI installs the NSIS setup and drives that app.
 - The extension loaded from the install folder in the owner's browser, and on live shop pages.
 - The dark and light frame on Windows 10: written after the source of the window library, never run there.
 - The new texts in `de`, `ru`, `zh-CN` and `ar`; the owner's taste in the icons.
