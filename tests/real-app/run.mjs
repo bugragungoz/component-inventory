@@ -216,6 +216,21 @@ await part('first start on an empty profile', async (keep) => {
     check('the PDF review lists every line', await s.page.locator('.review-table tbody tr').count() === want.length);
     await s.page.locator('.review-head').getByRole('button', { name: 'Cancel', exact: true }).click();
   }
+
+  // A scan has no text: Windows recognizes it. A computer without that part of Windows says so instead.
+  await s.page.setInputFiles('input[type=file]', path.join(ROOT, 'test-fixtures/orders/pdf/scanned-order.pdf'));
+  const scanned = await Promise.race([
+    s.page.waitForSelector('.review', { timeout: 60_000 }).then(() => 'review', () => 'nothing'),
+    s.page.getByText('no text could be recognized').waitFor({ timeout: 60_000 }).then(() => 'refused', () => 'nothing'),
+  ]);
+  check('a scanned order is read, or refused with the reason', scanned !== 'nothing', scanned);
+  await shot(s.page, 'pdf-scan');
+  if (scanned === 'review') {
+    const read = await s.page.locator('.review-table tbody tr').evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll('input:not([type=checkbox])')].map((i) => i.value).join(' ')));
+    check('its lines and counts are those on the paper', ['LM358DR 5', 'IRFZ44N 12', 'BC547B 250', '1N4148W 100'].every((w) => read.some((r) => r.startsWith(w))), read.join(' ; '));
+    check('and the review asks to compare it with the paper', await s.page.getByText('Lines may be missing').isVisible());
+    await s.page.locator('.review-head').getByRole('button', { name: 'Cancel', exact: true }).click();
+  }
   return s;
 });
 

@@ -32,3 +32,6 @@ reader follows the layout of a page and not the three shops above. Other seeds m
 `node tools/fixtures/print-layouts.mjs <seed> <orders> <file>`.
 
 `scanned-line.png` is one invented order line as a picture, for the text recognition (`src-tauri/src/ocr.rs`).
+
+`pdf/scanned-order.pdf` is an invented order as a picture without text (`node tools/fixtures/scan-order.mjs`), read in the
+real app by `tests/real-app/run.mjs`.
