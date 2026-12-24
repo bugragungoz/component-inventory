@@ -60,7 +60,6 @@
   font-size: 14px;
   transition: border-color var(--dur-hover) var(--ease-out);
 }
-.bg-input::placeholder { color: var(--muted); }
 .bg-input:hover { border-color: var(--ink); }
 .bg-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-color: var(--ink); }
 .bg-input:disabled { background: var(--disabled-fill); border-color: transparent; color: var(--disabled-ink); }

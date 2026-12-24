@@ -31,7 +31,7 @@ export function StatusBar() {
     <footer class="statusbar">
       <span class="num">{t('status.parts', { count: s.parts })}</span>
       <span class="sep" aria-hidden="true" />
-      <span class="num">{t('status.pieces', { count: s.pieces })}</span>
+      <span class="num status-pieces">{t('status.pieces', { count: s.pieces })}</span>
       {s.low > 0 ? (
         <>
           <span class="sep" aria-hidden="true" />
@@ -48,9 +48,9 @@ export function StatusBar() {
           <Icon name="backup" size={14} /> {t('status.lastBackup', { time: formatTime(parseLocalDate(lastBackup.value.created_at)) })}
         </button>
       ) : null}
-      <button type="button" class={`status-item sync-${sync?.state ?? 'off'}`} onClick={() => { settingsOpen.value = 'drive'; }} title={sync?.folder ?? undefined}>
+      <button type="button" class={`status-item status-sync sync-${sync?.state ?? 'off'}`} onClick={() => { settingsOpen.value = 'drive'; }} title={[syncText, sync?.folder].filter(Boolean).join('\n')}>
         <Icon name={sync?.state === 'error' || sync?.state === 'other' ? 'alert' : sync?.state === 'ok' ? 'cloudCheck' : sync?.state === 'pending' ? 'cloud' : 'cloudOff'} size={14} />
-        {syncText}
+        <span class="status-sync-text">{syncText}</span>
       </button>
       {appVersion.value ? <span class="status-version mono">v{appVersion.value}</span> : null}
       {newer ? (

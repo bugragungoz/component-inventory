@@ -1136,7 +1136,8 @@
       "ownBarHint": "Off: the title bar of Windows stands above the toolbar.",
       "fill": "Fill the screen at the start",
       "fillHint": "Off: the size and place it had last."
-    }
+    },
+    "kept": "{label}: what you typed cannot be used, so {value} stays."
   },
   "field": {
     "part_code": "Part code",
@@ -1537,5 +1538,15 @@
     "import": "Drop an order (PDF, Excel, CSV) on the Import page; you review it before anything is added.",
     "undo": "Ctrl+Z takes back what you delete.",
     "done": "Got it"
+  },
+  "unsaved": {
+    "title": "Close and lose your changes?",
+    "form": "What you typed in the part form is not saved.",
+    "review": {
+      "one": "You changed {count} line in the import review, and it is not imported yet.",
+      "other": "You changed {count} lines in the import review, and they are not imported yet."
+    },
+    "confirm": "Close anyway",
+    "keep": "Keep working"
   }
 }

@@ -4,7 +4,7 @@
  * only. Languages show whether a native speaker has reviewed them.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { AppSettings } from '../../api/types';
 import { Button } from '../../components/Button';
@@ -15,7 +15,7 @@ import { Note } from '../../components/Misc';
 import { Switch } from '../../components/Switch';
 import { useModal } from '../../components/useModal';
 import { parseUserQuantity } from '../../domain/number';
-import { formatDateTime, LOCALES, locale, parseDbDate, PSEUDO_LOCALE, t } from '../../i18n';
+import { formatDateTime, formatNumber, LOCALES, locale, parseDbDate, PSEUDO_LOCALE, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, customColumns, loadInventory } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
@@ -52,15 +52,27 @@ function Group({ id, title, hint, children }: { id: string; title: string; hint?
   );
 }
 
+/** A field that goes away (another section, or the settings close) takes its error along: a notice says what stayed. */
+function useKeptNotice(label: string, value: string, invalid: boolean) {
+  const last = useRef({ label, value, invalid });
+  last.current = { label, value, invalid };
+  useEffect(() => () => {
+    const field = last.current;
+    if (field.invalid) toast(t('settings.kept', { label: field.label, value: field.value }), { tone: 'warn' });
+  }, []);
+}
+
 /** A whole-number setting saved on blur or Enter, with the range the Rust side enforces. */
 function NumberSetting({ label, value, min, max, onSave, hint }: { label: string; value: number; min: number; max: number; onSave: (n: number) => void; hint?: string }) {
   const [text, setText] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
   // Before the next key: an effect after drawing would put the old text over what is typed by then.
   useLayoutEffect(() => setText(String(value)), [value]);
+  const n = parseUserQuantity(text, locale.value);
+  const invalid = n === null || n < min || n > max;
+  useKeptNotice(label, formatNumber(value), invalid);
   const commit = () => {
-    const n = parseUserQuantity(text, locale.value);
-    if (n === null || n < min || n > max) {
+    if (invalid) {
       setError(t('settings.range', { min, max }));
       return;
     }
@@ -74,10 +86,32 @@ function NumberSetting({ label, value, min, max, onSave, hint }: { label: string
   );
 }
 
+/** The name of the Drive files, saved like a number. */
+function BaseNameSetting({ value, onSave }: { value: string; onSave: (name: string) => Promise<void> }) {
+  const [text, setText] = useState(value);
+  const [error, setError] = useState<string | null>(null);
+  const label = t('settings.drive.baseName');
+  useLayoutEffect(() => setText(value), [value]);
+  useKeptNotice(label, value, !text.trim());
+  const commit = async (e: Event) => {
+    const name = (e.currentTarget as HTMLInputElement).value.trim();
+    if (!name) {
+      setError(t('settings.drive.errBaseName', { name: value }));
+      return;
+    }
+    if (name !== value) await onSave(name);
+    // The core replaces characters that a file name cannot have.
+    setText(settings.value?.drive_base_name ?? '');
+  };
+  return (
+    <TextField label={label} value={text} onValue={(v) => { setText(v); setError(null); }} error={error} mono fieldClass="field-narrow"
+      hint={t('settings.drive.baseNameHint', { name: text.trim() || value })}
+      onBlur={(e) => void commit(e)} onKeyDown={(e) => { if (e.key === 'Enter') void commit(e); }} />
+  );
+}
+
 export function SettingsDialog() {
   const s = settings.value;
-  const [baseName, setBaseName] = useState(s?.drive_base_name ?? '');
-  const [baseError, setBaseError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [extension, setExtension] = useState<string | null>(null);
   useEffect(() => {
@@ -96,7 +130,6 @@ export function SettingsDialog() {
     if (settingsGroup.value) box.current?.querySelector(`[data-group="${settingsGroup.value}"]`)?.scrollIntoView();
     settingsGroup.value = null;
   }, []);
-  useLayoutEffect(() => setBaseName(s?.drive_base_name ?? ''), [s?.drive_base_name]);
   if (!s) return null;
 
   const failed = (e: unknown) => toast(errorMessage(e), { tone: 'warn' });
@@ -128,16 +161,6 @@ export function SettingsDialog() {
     await saveSettings(patch);
     syncStatus.value = await api.syncNow();
   });
-  const saveBaseName = async (e: Event) => {
-    const name = (e.currentTarget as HTMLInputElement).value.trim();
-    if (!name) {
-      setBaseError(t('settings.drive.errBaseName', { name: s.drive_base_name }));
-      return;
-    }
-    if (name !== s.drive_base_name) await saveDrive({ drive_base_name: name });
-    // The core replaces characters that a file name cannot have.
-    setBaseName(settings.value?.drive_base_name ?? '');
-  };
   const loadDriveCopy = async () => {
     const ok = await confirm({
       title: t('settings.drive.loadTitle'), body: t('settings.drive.loadBody', { count: components.value.length }),
@@ -272,9 +295,7 @@ export function SettingsDialog() {
                 <Button size="sm" icon="folder" onClick={() => void pick('drive')}>{t('settings.choose')}</Button>
                 {s.drive_folder ? <Button size="sm" variant="quiet" onClick={() => void saveDrive({ drive_folder: null, drive_enabled: false })}>{t('settings.clear')}</Button> : null}
               </div>
-              <TextField label={t('settings.drive.baseName')} value={baseName} onValue={(v) => { setBaseName(v); setBaseError(null); }} error={baseError} mono fieldClass="field-narrow"
-                hint={t('settings.drive.baseNameHint', { name: baseName.trim() || s.drive_base_name })}
-                onBlur={(e) => void saveBaseName(e)} onKeyDown={(e) => { if (e.key === 'Enter') void saveBaseName(e); }} />
+              <BaseNameSetting value={s.drive_base_name} onSave={(name) => saveDrive({ drive_base_name: name })} />
               {sync?.state === 'other' && sync.other ? (
                 <Note icon="alert" tone="warn">
                   {sync.other.parts === null

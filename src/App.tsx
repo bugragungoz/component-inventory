@@ -20,13 +20,14 @@ import { Sidebar } from './features/shell/Sidebar';
 import { StartupError } from './features/shell/StartupError';
 import { StatusBar, appVersion, backupFailed, lastBackup, syncStatus } from './features/shell/StatusBar';
 import { useShortcuts } from './features/shell/shortcuts';
-import { checkForUpdate, readAppVersion, tellFailedUpdate } from './features/shell/update';
+import { checkForUpdate, readAppVersion, tellFailedUpdate, update } from './features/shell/update';
 import { setLocale, systemLocale, t } from './i18n';
 import { flushAll } from './state/autosave';
 import { loadInventory, sort } from './state/inventory';
 import { importLegacySettingsOnce, loadSettings } from './state/settings';
 import { toast } from './state/toasts';
 import { commandsOpen, settingsOpen, view } from './state/ui';
+import { leaveField, mayLeave, unsavedWork } from './state/unsaved';
 import { windowState } from './state/window';
 
 type Phase = { kind: 'loading' } | { kind: 'failed'; status: StartupStatus } | { kind: 'ready' };
@@ -38,6 +39,17 @@ function useWindowState(): void {
     api.windowState().then((s) => { if (s) windowState.value = s; }, () => {});
     return () => void stop.then((f) => f());
   }, []);
+}
+
+/** Every way of closing the window ends here: saves what saves itself, and asks once about the rest. */
+async function closing(): Promise<boolean> {
+  leaveField();
+  // "Close and update" has asked already.
+  const asks = update.value.step !== 'installing' && unsavedWork().length > 0;
+  void api.closingHeard(asks).catch(() => {});
+  if (asks && !(await mayLeave())) return false;
+  await flushAll();
+  return true;
 }
 
 export function App() {
@@ -63,6 +75,8 @@ export function App() {
       await loadInventory();
       if (cancelled) return;
       setPhase({ kind: 'ready' });
+      // First of all: from here on something can be typed.
+      unlisten.push(await onWindowClosing(closing));
       void readAppVersion().then((v) => { if (v) appVersion.value = v; });
       const info = await api.appInfo();
       if (info.migration && info.migration.from_version < info.migration.to_version) {
@@ -76,7 +90,6 @@ export function App() {
         toast(t('backups.failed', { error: errorMessage(e) }), { tone: 'warn' });
       }));
       unlisten.push(await onDeepLinkPending(() => { void openDeepLinks(); }));
-      unlisten.push(await onWindowClosing(() => flushAll()));
       void openDeepLinks();
       void tellFailedUpdate();
       setTimeout(() => void checkForUpdate(), 4000);

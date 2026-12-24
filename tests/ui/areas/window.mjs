@@ -348,4 +348,176 @@ await scenario('the tips are shown once, on the empty inventory', { locale: 'en-
   check('closed, they do not come back', await page.locator('.tips').count() === 0);
 });
 
+/** Asks the window to close, as its X, Quit, Alt+F4 and the taskbar all do. */
+const askToClose = async (h) => {
+  h.state.closed = false;
+  await h.emit('tauri://close-requested', null);
+  await h.page.waitForTimeout(400);
+};
+const question = (h) => h.page.locator('.bg-dialog-question');
+const LIST = 'Part,Qty\nNE555,10\nLM358,5\n';
+const openReview = async (h) => {
+  await h.page.keyboard.press('Control+i');
+  await h.page.locator('input[type=file]').first().setInputFiles({ name: 'order.csv', mimeType: 'text/csv', buffer: Buffer.from(LIST) });
+  await h.page.locator('.review').waitFor();
+};
+
+await scenario('closing with a half-filled part form asks once', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.keyboard.press('Control+n');
+  await askToClose(h);
+  check('an empty form does not hold the window', h.state.closed && h.state.asksBeforeClosing === false && await question(h).count() === 0);
+  await page.locator('#edit-part-code').fill('LM317');
+  await askToClose(h);
+  check('a typed one asks first, and the shell brings the window to the front', !h.state.closed && h.state.asksBeforeClosing === true && (await question(h).innerText()).includes('part form'));
+  await askToClose(h);
+  check('a second X does not ask twice', !h.state.closed && await question(h).count() === 1);
+  await page.locator('[data-cancel]').click();
+  await page.waitForTimeout(100);
+  check('no keeps the window, the text and the focus', !h.state.closed && await question(h).count() === 0
+    && await page.locator('#edit-part-code').evaluate((el) => el.value === 'LM317' && el === document.activeElement));
+  await page.keyboard.press('Escape');
+  await askToClose(h);
+  check('it takes the place of the question of the form', await question(h).count() === 1 && (await question(h).innerText()).includes('Close and lose'));
+  await page.locator('[data-confirm]').click();
+  await page.waitForTimeout(200);
+  check('yes closes', h.state.closed === true);
+});
+
+await scenario('closing with a corrected import review asks, from any page', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openReview(h);
+  await askToClose(h);
+  check('a review without corrections does not hold the window', h.state.closed === true);
+  await page.locator('.col-pack input').first().fill('4');
+  await askToClose(h);
+  check('a number still being typed counts', !h.state.closed && (await question(h).innerText()).includes('1 line in the import review'));
+  await page.locator('[data-cancel]').click();
+  await page.locator('.nav-item').first().click();
+  await askToClose(h);
+  check('another page does not hide it', !h.state.closed && await question(h).count() === 1);
+  // A page that cannot show the question must not keep the window.
+  await page.locator('[data-cancel]').click();
+  await page.evaluate(() => { document.getElementById('app').remove(); });
+  await askToClose(h);
+  await page.waitForTimeout(1200);
+  check('a broken page closes', h.state.closed === true);
+});
+
+await scenario('"Close and update" asks before the installer starts', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  await h.open();
+  await openReview(h);
+  await page.locator('.col-pack input').first().fill('4');
+  await page.locator('.status-update').click({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Download the update' }).click();
+  const install = page.getByRole('button', { name: 'Close and update' });
+  await install.click();
+  await question(h).waitFor({ timeout: 3000 });
+  check('the installer waits for the answer', !h.state.installed);
+  await page.locator('[data-cancel]').click();
+  await page.waitForTimeout(200);
+  check('no leaves everything as it was', !h.state.installed && await install.isEnabled());
+  await install.click();
+  await page.locator('[data-confirm]').click();
+  await page.waitForTimeout(200);
+  check('yes starts it', h.state.installed === true);
+  await askToClose(h);
+  check('the closing that follows does not ask again', h.state.closed === true && await question(h).count() === 0);
+});
+
+await scenario('a settings field keeps what was typed, or says that it did not', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openSettings(h, 'parts');
+  const low = page.getByLabel('Low stock', { exact: false }).first();
+  h.delay.set('update_settings', 500);
+  await low.fill('77');
+  await h.emit('tauri://close-requested', null);
+  await page.waitForTimeout(200);
+  check('the window waits for the number', !h.state.closed);
+  await page.waitForTimeout(700);
+  check('and closes when it is stored', h.state.closed === true && (await h.call('get_settings', {})).low_stock_threshold === 77);
+  h.delay.clear();
+  await low.fill('9999999');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('closed with a number out of range, a notice says what stayed', /77 stays/.test(await toastText(h)) && (await h.call('get_settings', {})).low_stock_threshold === 77, await toastText(h));
+  await openSettings(h, 'drive');
+  const name = page.getByLabel('File name', { exact: false }).first();
+  const stored = (await h.call('get_settings', {})).drive_base_name;
+  await name.fill('');
+  await page.locator('[data-section=parts]').click();
+  await page.waitForTimeout(200);
+  check('so does the empty file name when the section changes', (await toastText(h)).includes(`${stored} stays`), await toastText(h));
+});
+
+await scenario('a window button leaves the focus alone, and Tab stays in the dialog', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openSettings(h, 'parts');
+  await page.locator('.win-maximize').click();
+  check('the focus stays in the dialog', await focused(page) === 'parts', await focused(page));
+  const inside = () => page.evaluate(() => !!document.activeElement.closest('.settings'));
+  await page.locator('.win-maximize').evaluate((el) => el.focus());
+  await page.keyboard.press('Tab');
+  check('Tab from outside comes back in', await inside(), await focused(page));
+  await page.locator('.win-maximize').evaluate((el) => el.focus());
+  await page.keyboard.press('Shift+Tab');
+  check('and Shift+Tab as well', await inside(), await focused(page));
+});
+
+await scenario('full screen: the bar does not move the window, and a double click leaves', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const regions = () => page.locator('[data-tauri-drag-region]').count();
+  check('in a window the bar moves it', await regions() > 0);
+  await page.locator('.titlebar-room').dblclick();
+  check('a double click there is left to the shell', h.state.window.length === 0, h.state.window.join());
+  await h.emit('window-state', { maximized: false, fullscreen: true, focused: true });
+  await page.waitForTimeout(100);
+  check('in full screen nothing does', await regions() === 0);
+  await page.locator('.titlebar-room').dblclick();
+  await page.waitForTimeout(100);
+  check('a double click leaves full screen', h.state.window.join() === 'maximize', h.state.window.join());
+});
+
+await scenario('with the bar of Windows no own buttons flash at the start', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('update_settings', { patch: { own_title_bar: false } });
+  // What the shell's first script leaves on the page.
+  await page.addInitScript(() => {
+    new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.dataset.titleBar = 'system'; o.disconnect(); } }).observe(document, { childList: true });
+  });
+  h.delay.set('get_settings', 600);
+  await page.goto(`${h.origin}/`);
+  await page.locator('.boot').waitFor();
+  check('none while the inventory loads', await page.locator('.win-button').count() === 0);
+  await page.waitForSelector('#main');
+  check('and none after', await page.locator('.win-button').count() === 0);
+});
+
+for (const locale of ['tr-TR', 'de-DE', 'ru-RU', 'ar', 'en-US', 'zh-CN']) {
+  await scenario(`the way to a new version fits the smallest window (${locale})`, { locale, viewport: { width: 640, height: 400 } }, async (h) => {
+    const { page } = h;
+    h.state.update = () => NEW;
+    for (let i = 0; i < 30; i++) await h.call('save_component', { component: part(`P${i}`, { quantity: 0 }) });
+    await h.open();
+    await h.emit('backup-created', { file_name: 'x.db', kind: 'auto', size: 1, created_at: '2026-12-22 10:15:00', parts: 30 });
+    const said = page.locator('.status-update');
+    await said.waitFor({ timeout: 8000 });
+    const fits = () => said.evaluate((el) => { const r = el.getBoundingClientRect(); return { ok: r.left >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth, at: `${r.left} to ${r.right}` }; });
+    let at = await fits();
+    check('it is whole', at.ok, at.at);
+    await h.emit('sync-status', { state: 'error', last_error: 'The folder of the Drive copy cannot be reached at the moment, because the drive is gone', last_sync_at: null, folder: 'G:/x', files: [], other: null });
+    await page.waitForTimeout(100);
+    at = await fits();
+    check('also beside a long Drive error', at.ok, at.at);
+    if (locale === 'ar') check('the version is in its order', (await said.innerText()).includes('\u20661.0.0-beta.2\u2069'), await said.innerText());
+  });
+}
+
 finish('window');

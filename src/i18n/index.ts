@@ -112,7 +112,9 @@ function interpolate(text: string, params: Params | undefined, loc: string): str
   return text.replace(/\{(\w+)\}/g, (m, name: string) => {
     const v = params[name];
     if (v === undefined) return m;
-    return typeof v === 'number' ? formatNumber(v, loc) : v;
+    if (typeof v === 'number') return formatNumber(v, loc);
+    // A version keeps its order between right-to-left words: 1.0.0-beta.2, not beta.2-1.0.0.
+    return name === 'version' && dir.value === 'rtl' ? `\u2066${v}\u2069` : v;
   });
 }
 

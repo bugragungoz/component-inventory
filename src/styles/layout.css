@@ -127,7 +127,10 @@ span.titlebar-app > * { pointer-events: none; }
   display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
   padding: 6px var(--space-5); background: var(--accent-quiet); border-bottom: 1px solid var(--line);
 }
-.selection-bar strong { color: var(--accent-ink); margin-inline-end: 8px; }
+.selection-bar strong { margin-inline-end: 8px; }
+/* Red on the tinted ground is too faint. */
+.selection-bar .bg-btn-danger { background: var(--bg); }
+.selection-bar .bg-btn-danger:hover { background: color-mix(in srgb, var(--warn) 12%, var(--bg)); }
 .selection-hidden { font-size: 13px; margin-inline-end: 8px; }
 
 .inventory-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -193,7 +196,11 @@ span.titlebar-app > * { pointer-events: none; }
   border-top: 1px solid var(--line); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden;
 }
 .statusbar .sep { width: 1px; height: 12px; background: var(--line-strong); }
-.statusbar-gap { flex: 1; }
+.statusbar > * { flex: none; }
+.statusbar > .statusbar-gap { flex: 1; }
+/* Only the Drive text gives way, so the way to a new version stays whole. */
+.statusbar > .status-sync { flex: 0 1 auto; min-width: 26px; }
+.status-sync-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .status-item { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border: 0; border-radius: var(--radius-2xs); background: transparent; color: inherit; font-size: 12px; }
 .status-item:hover { color: var(--ink); background: var(--surface-2); }
 .status-low { display: inline-flex; align-items: center; gap: 4px; }
@@ -209,8 +216,9 @@ span.titlebar-app > * { pointer-events: none; }
 }
 
 /* ---- Startup error ---- */
-.startup-error { display: grid; place-items: center; height: 100%; padding: var(--space-6); }
-.startup-error-box { display: flex; flex-direction: column; gap: var(--space-3); max-width: 560px; padding: var(--space-6); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-panel); }
+/* The auto margins center the box and still let its top be reached when it is taller than the window. */
+.startup-error { display: flex; flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-6); }
+.startup-error-box { display: flex; flex-direction: column; gap: var(--space-3); max-width: 560px; margin: auto; padding: var(--space-6); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-panel); }
 .startup-error-box h1 { font-size: 22px; }
 .startup-detail { max-height: 160px; overflow: auto; padding: 10px 12px; background: var(--code-bg); border-radius: var(--radius-panel); font-size: 12px; white-space: pre-wrap; }
 .startup-path { overflow-wrap: anywhere; }
@@ -231,7 +239,8 @@ span.titlebar-app > * { pointer-events: none; }
   .titlebar-sep { display: none; }
 }
 @media (max-width: 860px) {
-  .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .status-version, .status-pieces, .sep:has(+ .status-pieces) { display: none; }
+  .status-sync:is(.sync-ok, .sync-off, .sync-pending) .status-sync-text, .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 560px) {
   .titlebar-name { display: none; }

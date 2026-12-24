@@ -78,7 +78,7 @@ fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
     config.maximized = false;
     config.decorations = !saved.own_title_bar;
     let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
-        .initialization_script(window::first_theme_script(&saved.theme))
+        .initialization_script(window::first_page_script(&saved.theme, saved.own_title_bar))
         .build()?;
     let theme = themes::shown(&saved.theme, window.theme().unwrap_or(tauri::Theme::Dark) != tauri::Theme::Light);
     let _ = window.set_background_color(Some(frame::page_color(theme)));
@@ -132,6 +132,7 @@ pub fn run() {
             } else if let tauri::RunEvent::WindowEvent { event, .. } = event {
                 let Some(w) = app.get_webview_window("main") else { return };
                 match event {
+                    tauri::WindowEvent::CloseRequested { .. } => window::closing(w),
                     tauri::WindowEvent::ThemeChanged(_) => frame::repaint(&w),
                     tauri::WindowEvent::Focused(on) => {
                         if on {

@@ -24,8 +24,11 @@ export function StartupError({ status: first }: { status: StartupStatus }) {
     setProblem(null);
     try {
       const next = await open();
-      if (next.ok) location.reload();
-      else setStatus(next);
+      if (next.ok) {
+        // The window opened without the settings of this database: its title bar and size may be others.
+        await api.applyWindowSettings().catch(() => {});
+        location.reload();
+      } else setStatus(next);
     } catch (e) {
       setProblem(errorMessage(e));
     } finally {

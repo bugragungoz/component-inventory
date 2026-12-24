@@ -19,7 +19,7 @@ import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierI
 import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
 import { categoryAfter, partLookup, planImport, type RemovedPart, type Stock } from './plan';
 import { Done, DoneStrip, History, UndoDialog } from './Result';
-import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, stopReading, switchSheet, waitingCount } from './sources';
+import { changeLines, closeReview, editedLines, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, stopReading, switchSheet, waitingCount } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
@@ -325,7 +325,7 @@ function Earlier({ draft }: { draft: Draft }) {
 }
 
 async function cancelReview(draft: Draft): Promise<void> {
-  const changed = Object.keys(draft.edits).length;
+  const changed = editedLines(draft);
   if (changed && !(await confirm({ title: t('import.discardTitle'), body: t('import.discardBody', { count: changed }), confirmLabel: t('import.discardConfirm'), cancelLabel: t('import.discardKeep'), danger: true }))) return;
   closeReview();
 }

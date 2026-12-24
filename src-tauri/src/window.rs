@@ -2,8 +2,9 @@
 //! page draws (docs/adr/0011-own-title-bar.md).
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use inventory_core::settings::{self, AppSettings};
 use inventory_core::themes;
@@ -11,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use tauri::utils::config::WindowConfig;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 
-use crate::{frame, AppState};
+use crate::{deeplink, frame, AppState};
 
 /// The size after the window stops filling the screen, on a screen that has room for it.
 const USUAL: (f64, f64) = (1440.0, 880.0);
@@ -32,6 +33,37 @@ static LAST: Mutex<Option<Place>> = Mutex::new(None);
 static WAS_MAXIMIZED: AtomicBool = AtomicBool::new(false);
 /// What the page heard last, so that it hears each change once.
 static TOLD: Mutex<Option<WindowState>> = Mutex::new(None);
+
+/// How often the page has heard that the window should close.
+static HEARD: AtomicU64 = AtomicU64::new(0);
+/// How long a page may be busy before it counts as broken.
+const PATIENCE: Duration = Duration::from_secs(10);
+
+/// Waits for the page to hear of a request; true when it did not. `before` is the count at the request.
+fn unheard(heard: &AtomicU64, before: u64, patience: Duration) -> bool {
+    std::thread::sleep(patience);
+    heard.load(Ordering::Relaxed) == before
+}
+
+/// The page saves and asks before the window closes, and closes it by itself. A page that does not even
+/// hear of it must not keep the window open.
+pub fn closing(window: WebviewWindow) {
+    let before = HEARD.load(Ordering::Relaxed);
+    std::thread::spawn(move || {
+        if unheard(&HEARD, before, PATIENCE) {
+            let _ = window.destroy();
+        }
+    });
+}
+
+/// The page heard it. When it asks something first, the question has to be seen.
+#[tauri::command]
+pub fn closing_heard(window: WebviewWindow, asks: bool) {
+    HEARD.fetch_add(1, Ordering::Relaxed);
+    if asks {
+        deeplink::bring_to_front(&window);
+    }
+}
 
 /// What the title bar of the page shows.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -84,9 +116,9 @@ fn usual_size(screen: (f64, f64)) -> (f64, f64) {
     }
 }
 
-/// Tells the page its theme before it draws anything, so no other theme flashes by. Only ids of the list
-/// get into the script.
-pub fn first_theme_script(setting: &str) -> String {
+/// Tells the page its theme and whose title bar the window has before it draws anything, so no other theme
+/// and no second row of window buttons flash by. Only ids of the list get into the script.
+pub fn first_page_script(setting: &str, own_title_bar: bool) -> String {
     let choice = |t: &themes::Theme| format!("['{}','{}']", t.id, if t.dark { "dark" } else { "light" });
     let system = format!(
         "matchMedia('(prefers-color-scheme: light)').matches ? {} : {}",
@@ -94,9 +126,10 @@ pub fn first_theme_script(setting: &str) -> String {
         choice(themes::shown(themes::SYSTEM, true))
     );
     let theme = themes::find(setting).map_or(system, choice);
+    let bar = if own_title_bar { "own" } else { "system" };
     format!(
         "(() => {{ const [id, base] = {theme}; const set = () => {{ const d = document.documentElement; if (!d) return false; \
-         d.dataset.palette = id; d.dataset.theme = base; return true; }}; \
+         d.dataset.palette = id; d.dataset.theme = base; d.dataset.titleBar = '{bar}'; return true; }}; \
          if (!set()) {{ const o = new MutationObserver(() => {{ if (set()) o.disconnect(); }}); o.observe(document, {{ childList: true }}); }} }})();"
     )
 }
@@ -241,16 +274,26 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_answers_keeps_its_window() {
+        let heard = AtomicU64::new(3);
+        assert!(unheard(&heard, 3, Duration::ZERO), "a page that is silent does not");
+        heard.fetch_add(1, Ordering::Relaxed);
+        assert!(!unheard(&heard, 3, Duration::ZERO));
+        assert!(unheard(&heard, 4, Duration::ZERO), "a later request needs its own answer");
+    }
+
+    #[test]
     fn the_usual_size_leaves_a_small_screen_visible() {
         assert_eq!(usual_size((1920.0, 1080.0)), USUAL);
         assert_eq!(usual_size((1280.0, 720.0)), (1088.0, 612.0));
     }
 
     #[test]
-    fn the_page_gets_a_theme_of_the_list() {
-        let script = first_theme_script("latte");
-        assert!(script.contains("['latte','light']"), "{script}");
-        let script = first_theme_script("');alert('");
+    fn the_page_gets_a_theme_of_the_list_and_the_title_bar() {
+        let script = first_page_script("latte", true);
+        assert!(script.contains("['latte','light']") && script.contains("titleBar = 'own'"), "{script}");
+        let script = first_page_script("');alert('", false);
         assert!(!script.contains("alert") && script.contains("? ['bugra-light','light'] : ['bugra','dark']"), "{script}");
+        assert!(script.contains("titleBar = 'system'"), "{script}");
     }
 }
