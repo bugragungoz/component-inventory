@@ -22,7 +22,7 @@ import { confirm } from '../../state/dialogs';
 import { categoryTree, customColumns, showStoragePlace, storagePlaces } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
-import { detailId, editing, newPartDraft } from '../../state/ui';
+import { editing, newPartDraft, openPart } from '../../state/ui';
 import { adjustQuantity, blankInput, findByCode, savePart, toInput } from './actions';
 import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
@@ -306,7 +306,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
       toast(isNew ? t('edit.added', { code: saved.part_code }) : t('edit.saved', { code: saved.part_code }), {
         tone: 'ok',
         actionLabel: isNew ? t('edit.show') : undefined,
-        onAction: isNew ? () => { detailId.value = saved.id; } : undefined,
+        onAction: isNew ? () => openPart(saved.id) : undefined,
       });
     } catch (err) {
       if ((err as AppError).code === 'duplicate_part_code') setErrors({ part_code: t('errors.duplicate_part_code') });
@@ -328,7 +328,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
     setBusy(false);
     if (!added) return;
     editing.value = null;
-    detailId.value = existing.id;
+    openPart(existing.id);
     toast(t('edit.addedToExisting', { count: n, code: existing.part_code }), { tone: 'ok' });
   };
 
@@ -400,7 +400,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
           {existing ? (
             <div class="inline-actions">
               <Button size="sm" variant="primary" icon="plus" onClick={() => void addToExisting()}>{t('edit.addToExisting', { count: existing.quantity })}</Button>
-              <Button size="sm" onClick={() => { editing.value = null; detailId.value = existing.id; }}>{t('edit.openExisting')}</Button>
+              <Button size="sm" onClick={() => { editing.value = null; openPart(existing.id); }}>{t('edit.openExisting')}</Button>
             </div>
           ) : null}
           {isNew || dirty ? <Suggestions code={form.part_code} onUse={fill} /> : null}
