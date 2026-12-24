@@ -11,7 +11,8 @@ version of the app cannot open the database afterwards.
 ### Added
 
 - Scanned orders: the text of a PDF without a text layer is recognized by Windows, on the computer and
-  without internet. Every line is marked to be compared with the paper.
+  without internet. Every line is marked to be compared with the paper. Pages that are pictures in an
+  otherwise readable PDF are recognized too, and a long reading can be stopped.
 - Projects can be planned for several boards, and their parts taken out of stock in one step.
 - A parts list from a KiCad schematic shows its changes first and can be undone. Several sheets, chips
   with several units and parts marked as not populated are counted right.
@@ -32,11 +33,19 @@ version of the app cannot open the database afterwards.
 - The app's own CSV, Excel and JSON files come back without doubled counts or second parts, with places,
   prices and own columns.
 - "Set counts" leaves descriptions, packages and links alone. Excel numbers and barcodes are read exactly.
-- Undoing an import no longer takes back what was changed by hand or by a later import.
+- Undoing an import no longer takes back what was changed by hand or by a later import, and says which
+  parts were merged into another one since.
+- "Replace everything" keeps the picture of a part and what the list has no column for.
+- Two parts whose codes differ only in case, such as 10m and 10M, keep their own counts in an import.
+- The part form saves only what was changed in it, so a count that changed meanwhile stays.
+- A count larger than the app can store is refused in the part form and the detail panel.
 - Merging duplicates keeps the place, price and notes of the other part in the notes.
-- Auto-categorize no longer joins different parts, and never ticks duplicates by itself.
+- Auto-categorize no longer joins different parts, and never ticks duplicates by itself. It does not
+  fill in the package and maker of another version of a part.
+- Printed lines that are marked as cancelled or returned are pointed out.
 - The own columns of the old app show their values again and can be imported.
 - 4.7k in a schematic is no longer taken for 47K.
+- Bulk changes can be undone one after another, the last one first.
 - Restoring a backup can itself be undone, and the Drive copy of another computer is not replaced
   without a question.
 
@@ -51,7 +60,9 @@ version of the app cannot open the database afterwards.
 - Labels show the whole code and place, and the sheet with 2 x 7 labels has the usual measures.
 - The PDF list shows long texts completely and reads correctly in Arabic.
 - The Excel export and the Drive workbook no longer stop at unusual names or very long texts.
-- The extension no longer offers removed or refunded parts, and names the lines it could not read.
+- Projects and wide dialogs fit into a small or enlarged window.
+- The extension no longer offers removed or refunded parts, emptied carts or cancelled orders,
+  and names the lines it could not read.
 
 ### Security
 
