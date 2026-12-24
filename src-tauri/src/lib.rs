@@ -76,6 +76,11 @@ fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
     let dark = frame::starts_dark(saved.as_deref(), window.theme().unwrap_or(tauri::Theme::Dark));
     let _ = window.set_background_color(Some(frame::page_color(dark)));
     frame::paint(&window, dark);
+    // The window library ignores a place outside the screens when it makes a window; the test build has one,
+    // so that it does not cover the work of whoever runs it.
+    if let (Some(x), Some(y)) = (config.x, config.y) {
+        window.set_position(tauri::LogicalPosition::new(x, y))?;
+    }
     if shown {
         window.show()?;
     }
