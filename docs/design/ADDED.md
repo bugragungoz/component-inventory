@@ -38,7 +38,7 @@ artifact if the owner wants it there.
 | Progress, spinner | A thin line and an inline spinner. |
 | Kbd | Keyboard keys in the shortcut list and the search hint. |
 | Virtual table | Fixed rows, one scroller, sticky header, `role="grid"` with keyboard navigation. |
-| Category icons | A 24 px, 1.6 stroke glyph for every category and subcategory (`src/components/categoryIcons.ts`, gallery in `docs/design/category-icons.png`). |
+| Category icons | A 24 px, 1.6 stroke glyph for every category and subcategory: the IEC or IEEE symbol for circuit parts, a plain view for physical ones, checked at 18 px (`src/components/categoryIcons.ts`, gallery in `docs/design/category-icons.png` and `category-icons-light.png`). |
 | Mode choice (added) | Three radio cards with a sentence each for add, set and replace, in a bar that stays in view with the import button. |
 | Sheet switches (added) | Which sheets of a workbook the review reads. |
 | Removal list (added) | The parts that "Replace everything" removes, before the button. |

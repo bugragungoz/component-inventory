@@ -102,8 +102,9 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
 
   // ---- Potentiometers ----
   trimpot: [R(4.5, 2.5, 15, 15, 1.5), C(12, 10, 4.5), 'M10.5 11.5l3-3', 'M8 17.5v4M12 17.5v4M16 17.5v4'],
-  'trimpot-multiturn': [R(2.5, 8, 19, 9, 1), 'M5 8V4.5h4.5V8', 'M7 17v4M12 17v4M17 17v4'],
+  'trimpot-multiturn': [R(2.5, 4, 19, 13, 1.5), C(8.5, 10.5, 3.5), 'M7.5 11.5l2-2', 'M7 17v4M12 17v4M17 17v4'],
   knob: [C(12, 12.5, 5), 'M12 12.5L15.5 9', 'M5.6 18.9a9 9 0 1 1 12.8 0'],
+  'knob-linear': ['M3.5 3v17.5H21', 'M7 17L18.5 5.5'],
   'knob-log': ['M3.5 3v17.5H21', 'M7 17c6.5-.5 11-4 11.5-13'],
   slider: ['M8.5 8H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h4.5', 'M15.5 8H20a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4.5', R(8.5, 4.5, 7, 15, 1), 'M12 9v6'],
 
@@ -135,7 +136,7 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   'transformer-down': [winding('left', 4, 4, 20), winding('right', 2, 8, 16), ...CORE],
   'transformer-isolation': [winding('left', 3, 4, 20), winding('right', 3, 4, 20), 'M12 3v3.5M12 10.25v3.5M12 17.5V21'],
   'transformer-audio': [winding('left', 3, 4, 20), 'M10.25 4v16', 'M13.5 9.5H16l5-4v13l-5-4h-2.5z'],
-  'toroid-transformer': [winding('left', 3, 4, 20), winding('right', 3, 4, 20), C(12, 12, 2.5)],
+  'toroid-transformer': [winding('left', 4, 4, 20), winding('right', 4, 4, 20), C(12, 12, 3.25)],
   'transformer-pulse': [winding('left', 2, 10, 20), winding('right', 2, 10, 20), 'M10.25 10v10M13.75 10v10', 'M6 6.5h3.5V3h5v3.5H18'],
 
   // ---- Transistors ----
@@ -146,6 +147,7 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   igbt: ['M2.5 12H7', 'M7 7v10', 'M10.5 5.5v13', 'M10.5 10l7-7', 'M10.5 14l7 7', 'M16 15.5v4h-4'],
   jfet: ['M3 12h8', 'M11 5v14', 'M11 8h7V3', 'M11 16h7v5', 'M7 9l3 3-3 3'],
   darlington: ['M2.5 9H6', 'M6 5.5v7', 'M6 7.5L10.5 3h8', 'M6 10.5l4.5 4.5H13', 'M13 11.5v7', 'M13 13.5L18.5 8V3', 'M13 16.5l5 5', 'M17.5 17.5V21H14'],
+  'darlington-pnp': ['M2.5 15H6', 'M6 11.5v7', 'M6 16.5l4.5 4.5h8', 'M6 13.5L10.5 9H13', 'M13 5.5v7', 'M13 10.5l5.5 5.5v5', 'M13 7.5l5-5', 'M15 2.5v3h3'],
 
   // ---- Thyristors ----
   scr: SCR,
@@ -215,6 +217,7 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
 
   // ---- Relays ----
   'relay-dpdt': [R(2.5, 8, 6.5, 8, 1), 'M5.75 3v5M5.75 16v5', 'M10 6h2.5l5.5-3h3.5', 'M18 9h3.5', 'M10 18h2.5l5.5-3h3.5', 'M18 21h3.5'],
+  'relay-spdt': [R(2.5, 8, 8, 8, 1), 'M2.5 16l8-8', 'M6.5 3v5M6.5 16v5', 'M13 12h1.5', 'M18.5 21v-5l-3-8V3', 'M21.5 3v5'],
   'relay-ssr': [...LIGHT_INPUT, CONTACT],
   reed: [R(4, 6.5, 16, 11, 5.5), 'M2 10.25h12.5', 'M22 13.75H9.5'],
 
@@ -230,7 +233,7 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   'dc-jack': [R(3, 9, 8, 6, 0.5), R(11, 6.5, 6.5, 11, 1.5), 'M6 9v6', 'M17.5 12h4'],
   bullet: ['M4.5 6h11.5l5 3.5v5L16 18H4.5A1.5 1.5 0 0 1 3 16.5v-9A1.5 1.5 0 0 1 4.5 6z', C(8, 12, 2), C(15, 12, 2)],
   coax: [C(12, 12, 7), C(12, 12, 3.5), DOT(12, 12), 'M2.5 12H5M19 12h2.5'],
-  idc: [R(3, 3, 5, 18, 1), R(16, 3, 5, 18, 1), 'M8 6h8M8 10h8M8 14h8M8 18h8'],
+  idc: ['M9.5 18.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5h16A1.5 1.5 0 0 1 21.5 7v10a1.5 1.5 0 0 1-1.5 1.5h-5.5', DOT(6.5, 10), DOT(10.25, 10), DOT(13.75, 10), DOT(17.5, 10), DOT(6.5, 14), DOT(10.25, 14), DOT(13.75, 14), DOT(17.5, 14)],
 
   // ---- Crystals ----
   oscillator: [R(3, 5, 18, 14, 1.5), 'M6.5 12c1.8-5.5 3.7-5.5 5.5 0s3.7 5.5 5.5 0'],
@@ -249,7 +252,7 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   // ---- Modules ----
   'module-power': [...MODULE, 'M13 6l-3.5 4.5h5L11 14'],
   'module-sensor': [...MODULE, DOT(12, 10), 'M9 7a4.25 4.25 0 0 0 0 6M15 7a4.25 4.25 0 0 1 0 6'],
-  display: [...MODULE, R(6, 6.5, 12, 7, 0.5)],
+  display: [R(2.5, 7, 19, 13, 2), R(6, 10.5, 12, 6, 0.5), 'M7.5 7V3.5M12 7V3.5M16.5 7V3.5'],
   'module-rf': [...MODULE, DOT(12, 13), 'M9.75 10.25a3.2 3.2 0 0 1 4.5 0', 'M7.5 8a6.4 6.4 0 0 1 9 0'],
   devboard: [R(5, 5.5, 16, 13, 2), 'M5 9.5H2.5v5H5', R(10.5, 9.5, 5, 5, 0.5), 'M9 5.5V3M13 5.5V3M17 5.5V3M9 18.5V21M13 18.5V21M17 18.5V21'],
   programmer: ['M8.5 8V3h7v5', R(5, 8, 14, 13, 2), 'M8.5 12l2.5 2.5L8.5 17', 'M13 17h2.5'],
@@ -257,26 +260,26 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
 
   // ---- Mechanical ----
   heatsink: [R(3, 16, 18, 4, 0.5), 'M4 16V4M8 16V4M12 16V4M16 16V4M20 16V4'],
-  standoff: ['M3 7.5h18M3 16.5h18', 'M8.5 7.5v9M15.5 7.5v9', 'M9.5 7.5V4h5v3.5M9.5 16.5V20h5v-3.5'],
+  standoff: ['M10 8V2.5h4V8', R(7, 8, 10, 13.5, 1), 'M10.25 8v13.5M13.75 8v13.5'],
   screw: ['M6 8a6 5 0 0 1 12 0z', 'M9 8v9.5l3 3.5 3-3.5V8', 'M9 13l6-2M9 17l6-2'],
   fan: [R(3, 3, 18, 18, 2.5), C(12, 12, 2), 'M12 10c-1-3 0-5 3-5', 'M14 12c3-1 5 0 5 3', 'M12 14c1 3 0 5-3 5', 'M10 12c-3 1-5 0-5-3'],
   cable: [R(2.5, 8, 9.5, 8, 1.5), 'M12 12h9.5', 'M12 10c3 0 3-4.5 6-4.5h3.5', 'M12 14c3 0 3 4.5 6 4.5h3.5'],
   pcb: PCB,
   enclosure: [R(5, 4, 14, 16, 2), DOT(8.5, 7.5), DOT(15.5, 7.5), DOT(8.5, 16.5), DOT(15.5, 16.5), 'M5 10H2.5v4H5M19 10h2.5v4H19'],
-  'battery-holder': ['M3 6.5V17a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 17V6.5', R(6, 6.5, 9, 8.5, 1), 'M17.5 9.5v2.5'],
+  'battery-holder': [R(2.5, 5, 19, 14, 2), R(6, 8.5, 9.5, 7, 1), 'M18 11v2'],
 
   // ---- Consumables ----
   // A spool of solder wire seen from the side, with the free end hanging down.
   solder: ['M4.5 4v16M16.5 4v16', 'M4.5 7h12M4.5 17h12', 'M8 17L9.5 7M12 17l1.5-10', 'M16.5 7h1a3 3 0 0 1 3 3v10'],
   flux: ['M9.5 2.5h5V6h-5z', 'M9.5 6L6.5 9.5V20a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5V9.5L14.5 6', 'M12 11c1.6 2 2.5 3.2 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.3.9-2.5 2.5-4.5z'],
-  'heat-shrink': ['M5 9a2 3 0 1 0 0 6a2 3 0 1 0 0-6z', 'M5 9h14a2 3 0 0 1 0 6H5', 'M13 2.5v3.5M10.5 3.5L13 6l2.5-2.5', 'M13 21.5V18M10.5 20.5L13 18l2.5 2.5'],
+  'heat-shrink': ['M4.5 9.5a2 2.5 0 1 0 0 5a2 2.5 0 1 0 0-5z', 'M4.5 9.5h15a2 2.5 0 0 1 0 5h-15', 'M12 2.5V7M9 4l3 3 3-3', 'M12 21.5V17M9 20l3-3 3 3'],
   tape: [C(11, 11.5, 8), C(11, 11.5, 3.5), 'M11 19.5h10.5'],
   spray: ['M5 21v-8.5a3.5 3.5 0 0 1 3.5-3.5h2a3.5 3.5 0 0 1 3.5 3.5V21z', 'M7.5 9V5h4v4', 'M15.5 5l5-2M15.5 7h5.5M15.5 9l5 2'],
   tool: ['M17.7 3.5l-3.3 3.2 2.9 2.9 3.2-3.3a5.5 5.5 0 0 1-7.1 7.3l-6.3 6.3a2.1 2.1 0 0 1-3-3l6.3-6.3a5.5 5.5 0 0 1 7.3-7.1z'],
   // A small jar (paste, flux) with its lid and label.
-  jar: [R(4.5, 4, 15, 4, 1), 'M6 8v10.5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8', 'M9.5 14h5'],
-  pliers: [C(12, 10.5, 2.5), 'M10 9l.5-6M14 9l-.5-6', 'M10.5 12.5c-3 1.5-4 4.5-4 8.5M13.5 12.5c3 1.5 4 4.5 4 8.5'],
-  screwdriver: [R(8.5, 12.5, 7, 9, 2), 'M12 16v2.5', 'M12 12.5V7', 'M10 2.5h4L13 7h-2z'],
+  jar: [R(6.5, 3, 11, 3.5, 1), 'M7.5 6.5C5.5 7 4.5 8.5 4.5 10.5v8a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-8c0-2-1-3.5-3-4', 'M4.5 11.5h15M4.5 16.5h15'],
+  pliers: ['M8.5 8.5v-3l2-3M15.5 8.5v-3l-2-3', 'M8.5 8.5l7 4.5c2.5 2 2.5 5 1.5 8.5', 'M15.5 8.5l-7 4.5c-2.5 2-2.5 5-1.5 8.5'],
+  screwdriver: [R(7.5, 11.5, 9, 10, 2.5), 'M12 15v3', 'M12 11.5v-5', 'M9.5 2.5h5l-1 4h-3z'],
   // A ferrite toroid: the ring core alone, no winding.
   'toroid-core': [C(12, 12, 8.5), C(12, 12, 4)],
   'pcb-board': PCB,

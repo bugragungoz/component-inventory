@@ -75,7 +75,7 @@ export const UI_ICONS: Record<string, string[]> = {
   stock: [R(7.5, 3.5, 9, 8.5), R(3, 12, 9, 8.5), R(12, 12, 9, 8.5)],
   calendar: [R(4, 5, 16, 15, 2), 'M4 10h16', 'M8 3v4', 'M16 3v4'],
   // A drawing sheet with a capacitor symbol on it.
-  schematic: [R(2.5, 4.5, 19, 15, 2), 'M6 12h4', 'M10 8.5v7', 'M14 8.5v7', 'M14 12h4'],
+  schematic: [R(2.5, 4, 19, 16, 2), 'M5.5 10h4M13 10h4', 'M9.5 7v6M13 7v6', 'M13 20v-3.5h8.5'],
   zoomIn: [C(10.5, 10.5, 6.5), 'M15.5 15.5L20 20', 'M10.5 8v5', 'M8 10.5h5'],
   zoomOut: [C(10.5, 10.5, 6.5), 'M15.5 15.5L20 20', 'M8 10.5h5'],
   fit: ['M4 9V4h5', 'M20 9V4h-5', 'M4 15v5h5', 'M20 15v5h-5'],

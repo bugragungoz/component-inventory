@@ -61,6 +61,9 @@ version of the app cannot open the database afterwards.
 - The PDF list shows long texts completely and reads correctly in Arabic.
 - The Excel export and the Drive workbook no longer stop at unusual names or very long texts.
 - Projects and wide dialogs fit into a small or enlarged window.
+- The icons of the menus, buttons, categories and subcategories are redrawn as one set: standard circuit
+  symbols and plain views of the parts that stay clear at a small size. Linear potentiometers, SPDT relays
+  and PNP Darlingtons have icons of their own.
 - The extension no longer offers removed or refunded parts, emptied carts or cancelled orders,
   and names the lines it could not read.
 
