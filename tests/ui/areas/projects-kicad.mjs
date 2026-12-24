@@ -78,6 +78,19 @@ await scenario('typed counts and notes stay when a parts list is built again', {
   await page.locator('.snackbars').getByRole('button', { name: 'Undo' }).last().click();
   await page.waitForTimeout(400);
   check('one Undo puts counts and notes back', JSON.stringify(await list()) === before, JSON.stringify(await list()));
+
+  dialog = await openDialog();
+  await dialog.getByLabel('Lines that are on the list already').selectOption({ label: 'Take the counts of the schematic; notes stay' });
+  await dialog.getByRole('button', { name: 'Add 2 lines, change 2' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  await page.getByRole('tab', { name: 'Parts list' }).click();
+  await page.getByRole('button', { name: 'Remove 10K from the list' }).click();
+  await page.locator('.bg-snackbar', { hasText: '10K removed' }).waitFor();
+  await page.keyboard.press('Control+z');
+  await page.getByRole('button', { name: 'Remove 10K from the list' }).waitFor();
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(500);
+  check('it still does after a line was removed and brought back', JSON.stringify(await list()) === before, `${JSON.stringify(await list())} ${await page.locator('.snackbars').innerText()}`);
 });
 
 await scenario('a picture as schematic can be zoomed and moved', { locale: 'en-US' }, async (h) => {

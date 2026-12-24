@@ -149,4 +149,46 @@ await scenario('the browser extension is set up from the settings', { locale: 't
   check('lists from it can be switched off', (await h.call('get_settings', {})).browser_links === false);
 });
 
+await scenario('the shortcuts work on a Russian and an Arabic keyboard', { locale: 'ru-RU' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const press = (key, code) => page.evaluate(([k, c]) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: c, ctrlKey: true, bubbles: true, cancelable: true })), [key, code]);
+  for (const [name, key, code] of [['Russian Ctrl+K', 'л', 'KeyK'], ['Russian Ctrl+comma', 'б', 'Comma'], ['Arabic Ctrl+K', 'ن', 'KeyK'], ['Arabic Ctrl+comma', 'و', 'Comma']]) {
+    await press(key, code);
+    check(`${name} opens its window`, await page.locator('.bg-scrim').waitFor({ timeout: 2000 }).then(() => true, () => false));
+    await page.keyboard.press('Escape');
+    await page.locator('.bg-scrim').waitFor({ state: 'detached' });
+  }
+  await press('а', 'KeyF');
+  check('Russian Ctrl+F goes to the search', await page.locator('#inventory-search:focus').waitFor({ timeout: 2000 }).then(() => true, () => false));
+});
+
+await scenario('an open menu closes when something else is used', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  // What Tauri does on a drag region, set up before the app: the press goes no further than the document.
+  await page.addInitScript(() => document.addEventListener('mousedown', (e) => {
+    if (!e.target.hasAttribute?.('data-tauri-drag-region')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }));
+  await h.open();
+  const menu = page.getByRole('menu');
+  const gone = () => menu.waitFor({ state: 'detached', timeout: 1500 }).then(() => true, () => false);
+  await page.locator('.titlebar-app').click();
+  await menu.waitFor();
+  const bar = await page.locator('.titlebar').boundingBox();
+  const free = await page.evaluate(({ y, width }) => {
+    for (let x = 200; x < width; x += 10) if (document.elementFromPoint(x, y)?.hasAttribute('data-tauri-drag-region')) return x;
+    return null;
+  }, { y: bar.y + bar.height / 2, width: bar.width });
+  await page.mouse.click(free, bar.y + bar.height / 2);
+  check('a press on the free room of the title bar', await gone(), `x ${free}`);
+  await page.locator('.titlebar-app').click();
+  if (!(await menu.count())) await page.locator('.titlebar-app').click();
+  await menu.waitFor();
+  await page.keyboard.press('Control+k');
+  await page.locator('.bg-scrim').waitFor();
+  check('the command search', await gone());
+});
+
 finish('shell-controls');

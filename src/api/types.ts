@@ -69,6 +69,9 @@ export interface BomLink {
   updated_at: string;
 }
 
+/** What a delete took away. It goes back as it is; `generation` is the state right after the delete. */
+export type Deleted<T> = T & { generation: number };
+
 export interface DeletedSnapshot {
   components: Component[];
   bom_rows: BomLink[];
@@ -372,11 +375,15 @@ export interface ComponentPatch {
   quantity_delta?: number;
 }
 
-/** What a bulk change did. `undoBulk` takes it back as long as nothing else was written since. */
-export interface CountResult {
-  count: number;
+/** A change with a backup right before it. `undoBulk` takes it back as long as nothing else was written since. */
+export interface BackedChange {
   backup_file: string;
   generation: number;
+}
+
+/** What a bulk change did. `backup_file` is empty when it is not undone with one. */
+export interface CountResult extends BackedChange {
+  count: number;
 }
 
 /** Duplicates to put together: `merge_ids` go into `keep_id`. */
@@ -402,6 +409,8 @@ export interface RestoreReport {
 export interface RestoreBackupResult {
   safety_backup: BackupEntry;
   migration: MigrationReport;
+  /** With `safety_backup`, what `undoBulk` takes to undo this restore. */
+  generation: number;
 }
 
 export interface SyncStatus {

@@ -1,5 +1,6 @@
 /** Keyboard shortcuts of the whole app. The list for people is `SHORTCUTS` in SmallDialogs.tsx. */
 import { useEffect } from 'preact/hooks';
+import { shortcutKey } from '../../domain/shortcutKey';
 import { t } from '../../i18n';
 import { toast } from '../../state/toasts';
 import { commandsOpen, editing, settingsOpen, shortcutsOpen, view } from '../../state/ui';
@@ -8,9 +9,11 @@ import { stepInterfaceSize, toggleFullscreen } from '../../state/window';
 import { errorMessage } from '../inventory/labels';
 import { focusSearch, openExport } from './commands';
 
-function typing(e: KeyboardEvent): boolean {
-  const el = e.target as HTMLElement | null;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+/** Whether the key belongs to the field that has the focus. A choice takes letters, but no Ctrl+Z; a checkbox takes neither. */
+function typing(e: KeyboardEvent, mod: boolean): boolean {
+  const el = e.target;
+  if (!(el instanceof HTMLElement)) return false;
+  return el.matches('input:not([type="checkbox"], [type="radio"]), textarea') || (!mod && el.matches('select')) || el.isContentEditable;
 }
 
 const resize = (step: 1 | -1 | 0) => () => void stepInterfaceSize(step).catch((e: unknown) => toast(errorMessage(e), { tone: 'warn' }));
@@ -50,9 +53,9 @@ export function useShortcuts(): void {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       if (e.altKey) return;
-      const key = `${mod ? 'Ctrl+' : ''}${e.key.length === 1 ? e.key.toLowerCase() : e.key}`;
+      const key = shortcutKey(e);
       const run = ALWAYS[key]
-        ?? (document.querySelector('.bg-scrim') ? undefined : ON_THE_PAGE[key] ?? (typing(e) || (mod && e.shiftKey) ? undefined : NOT_WHILE_TYPING[key]));
+        ?? (document.querySelector('.bg-scrim') ? undefined : ON_THE_PAGE[key] ?? (typing(e, mod) || (mod && e.shiftKey) ? undefined : NOT_WHILE_TYPING[key]));
       if (!run) return;
       e.preventDefault();
       // A key that is held only sizes the interface further.

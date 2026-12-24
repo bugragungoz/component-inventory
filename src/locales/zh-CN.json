@@ -184,7 +184,9 @@
     },
     "restoredSkipped": {
       "other": "{count} 种元件无法恢复：型号已被其他元件使用。"
-    }
+    },
+    "bodyUsedOne": "该元件在项目清单中，也会从那里删除。",
+    "bodyHiddenOne": "它不在当前列表中。"
   },
   "detail": {
     "label": "{code} 详情",
@@ -523,7 +525,8 @@
     },
     "taken": {
       "other": "已为 {name} 从库存中扣除 {count} 件。"
-    }
+    },
+    "lineThereAgain": "{code} 已重新在清单中，该行保持不变。"
   },
   "schematic": {
     "emptyTitle": "没有原理图",

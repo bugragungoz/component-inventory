@@ -201,7 +201,9 @@
     "restoredSkipped": {
       "one": "{count} Teil konnte nicht wiederhergestellt werden: sein Code gehört jetzt einem anderen Teil.",
       "other": "{count} Teile konnten nicht wiederhergestellt werden: ihre Codes gehören jetzt anderen Teilen."
-    }
+    },
+    "bodyUsedOne": "Das Teil steht auf einer Projektliste und wird auch dort entfernt.",
+    "bodyHiddenOne": "Das Teil ist nicht in der aktuellen Liste."
   },
   "detail": {
     "label": "Details zu {code}",
@@ -579,7 +581,8 @@
     "taken": {
       "one": "{count} Stück für {name} aus dem Bestand genommen.",
       "other": "{count} Stück für {name} aus dem Bestand genommen."
-    }
+    },
+    "lineThereAgain": "{code} steht wieder auf der Liste. Diese Zeile blieb, wie sie ist."
   },
   "schematic": {
     "emptyTitle": "Kein Schaltplan",

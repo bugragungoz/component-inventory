@@ -201,7 +201,9 @@
     "restoredSkipped": {
       "one": "{count} part could not be restored: its code is used by another part now.",
       "other": "{count} parts could not be restored: their codes are used by other parts now."
-    }
+    },
+    "bodyUsedOne": "It is on a project parts list; that goes too.",
+    "bodyHiddenOne": "It is not in the current list."
   },
   "detail": {
     "label": "Details of {code}",
@@ -579,7 +581,8 @@
     "taken": {
       "one": "{count} piece taken out of stock for {name}.",
       "other": "{count} pieces taken out of stock for {name}."
-    }
+    },
+    "lineThereAgain": "{code} is on the list again. That line was left as it is."
   },
   "schematic": {
     "emptyTitle": "No schematic",
