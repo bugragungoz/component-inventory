@@ -24,6 +24,12 @@ describe('pages of the printed list', () => {
     expect(paginate([], 100, 200)).toEqual([[]]);
   });
 
+  it('have room for a large count in one line', () => {
+    // A digit of the fixed-width font is 0.6 of its size of 2.8 mm; 2 mm stay free.
+    const count = pdfColumns(true).find((c) => c.key === 'quantity')!;
+    expect('10,000,000'.length * 0.6 * 2.8).toBeLessThanOrEqual(count.width - 2);
+  });
+
   it('are filled by the columns, with and without the storage place', () => {
     for (const withPlace of [true, false]) expect(pdfColumns(withPlace).reduce((n, c) => n + c.width, 0)).toBe(186);
   });

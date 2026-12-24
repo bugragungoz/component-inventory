@@ -461,6 +461,8 @@ const PATTERNS: PartPattern[] = [
   // Resistors — Carbon Film (CFRxxSJT-xxx, CFRxxJ-xxx)
   { pattern: /^CFR\d/,        result: { category:'Resistors',   subcategory:'Carbon Film',     package:'0207',    description:'Carbon Film Resistor' } },
   // Resistors — Metal Film (MFxx)
+  // MF52, MF58, MF72 and MF73 are series of NTC thermistors.
+  { pattern: /^MF(52|58|72|73)/, result: { category:'Thermistors', subcategory:'NTC', description:'NTC Thermistor' } },
   { pattern: /^MF\d/,         result: { category:'Resistors',   subcategory:'Metal Film',      description:'Metal Film Resistor 1%' } },
   // Resistors — Wirewound (SQP, AKA RX)
   { pattern: /^SQP\d/,        result: { category:'Resistors',   subcategory:'Wirewound',       package:'SQP',     description:'Wirewound Resistor' } },

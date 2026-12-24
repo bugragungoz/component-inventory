@@ -66,10 +66,27 @@ describe('bulk auto-categorize', () => {
     const library = [answer({ part_code: 'ZZ9000' }), answer({ part_code: 'ZZ9000DR' }), answer({ part_code: 'ZZ90001' })];
     const filled = enrichSuggestions(parts, library);
     expect(filled).toHaveLength(2);
-    expect(filled[0]).toMatchObject({ confidence: 'high', patch: { package: 'SOT-23', manufacturer: 'Maker', description: 'From the library' } });
+    expect(filled[0]).toMatchObject({ confidence: 'medium', patch: { package: 'SOT-23', manufacturer: 'Maker', description: 'From the library' } });
     expect(filled[1]).toMatchObject({ confidence: 'medium', patch: { description: 'From the library' } });
     expect(filled[1]).not.toHaveProperty('patch.package');
     expect(categorizeSuggestions(parts, library).map((s) => s.kind === 'categorize' && s.source)).toEqual(['library', 'library']);
+  });
+
+  it('does not take the package and the maker of the library for those in the drawer', () => {
+    // Half of the makers sell S8050 in TO-92; the library knows one of the others.
+    const smd: LibraryHint = { part_code: 'ZZ8050', category: 'Transistors', subcategory: 'BJT NPN', description: 'NPN SOT-23', package: 'SOT-23', manufacturer: 'Shikues', datasheet_url: 'https://example.com/zz.pdf' };
+    const fill = (p: Partial<BulkPart>, hint = smd) => enrichSuggestions([part({ part_code: 'ZZ8050', ...p })], [hint])[0];
+    expect(fill({})).toMatchObject({ confidence: 'medium' });
+    expect(fill({ package: 'TO-92' })).toMatchObject({ confidence: 'high', patch: { category: 'Transistors', subcategory: 'BJT NPN' } });
+    expect(Object.keys((fill({ package: 'TO-92' }) as { patch: object }).patch)).toEqual(['category', 'subcategory']);
+    expect(fill({ package: 'SOT-23-3', manufacturer: 'Other' })).toMatchObject({ confidence: 'high', patch: { description: 'NPN SOT-23' } });
+    expect(fill({ package: 'SOIC-8' }, { ...smd, package: 'SOP-8' })).toHaveProperty('patch.description');
+    expect(fill({ package: 'SOT-223' })).not.toHaveProperty('patch.description');
+  });
+
+  it('knows an NTC of the MF series from a metal film resistor', () => {
+    for (const code of ['MF52-103', 'MF52A103J3950', 'MF58 10K', 'MF72 5D-9']) expect(heuristicClassify(part({ part_code: code })), code).toMatchObject({ category: 'Thermistors', subcategory: 'NTC' });
+    for (const code of ['MF25 10K', 'MF50 4K7', 'MF0207']) expect(heuristicClassify(part({ part_code: code })), code).toMatchObject({ category: 'Resistors' });
   });
 
   it('leaves parts that are filed right where they are', () => {
@@ -99,6 +116,9 @@ describe('bulk auto-categorize', () => {
     expect(mergeSuggestions([a, part({ part_code: '7805', mpn: 'l7805-cv' })])).toMatchObject([{ kind: 'merge', confidence: 'medium', canonical: 'Regulator' }]);
     expect(mergeSuggestions([part({ part_code: '10K', package: '0603' }), part({ part_code: '10k', package: '0805' })])).toEqual([]);
     expect(mergeSuggestions([part({ part_code: '10K', category: 'Resistors' }), part({ part_code: '10k', category: 'Potentiometers' })])).toEqual([]);
+    expect(mergeSuggestions([part({ part_code: '100uF', voltage_max: 16 }), part({ part_code: '100 uF', voltage_max: 50 })])).toEqual([]);
+    expect(mergeSuggestions([part({ part_code: '10K', power_rating: 0.25 }), part({ part_code: '10 K', power_rating: 2 })])).toEqual([]);
+    expect(mergeSuggestions([part({ part_code: '100uF', voltage_max: 16 }), part({ part_code: '100 uF', voltage_max: null })])).toHaveLength(1);
     expect(mergeSuggestions([part({ part_code: 'X', mpn: 'N/A' }), part({ part_code: 'Y', mpn: 'N/A' })])).toEqual([]);
   });
 });

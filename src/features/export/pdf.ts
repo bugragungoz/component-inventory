@@ -26,7 +26,7 @@ export function pdfColumns(withPlace: boolean): Col[] {
   const cols: Col[] = [
     { key: 'part_code', width: 38, get: (c) => c.part_code, mono: true },
     { key: 'category', width: 30, get: (c) => [categoryLabel(categoryOf(c)), c.subcategory ? subcategoryLabel(c.subcategory) : ''].filter(Boolean).join(' / ') },
-    { key: 'quantity', width: 16, get: (c) => formatNumber(c.quantity), end: true, mono: true },
+    { key: 'quantity', width: 20, get: (c) => formatNumber(c.quantity), end: true, mono: true },
     { key: 'package', width: 20, get: (c) => c.package, mono: true },
     { key: 'description', width: 0, get: (c) => c.description },
   ];
