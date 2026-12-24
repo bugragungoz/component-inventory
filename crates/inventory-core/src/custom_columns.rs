@@ -81,6 +81,12 @@ fn retired(conn: &Connection) -> Result<Vec<String>> {
     Ok(settings::internal(conn, RETIRED)?.and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default())
 }
 
+/// The keys of deleted columns that are not there again, as after the restore of a backup.
+pub(crate) fn deleted_keys(conn: &Connection) -> Result<Vec<String>> {
+    let there = list(conn)?;
+    Ok(retired(conn)?.into_iter().filter(|key| there.iter().all(|c| c.col_key != *key)).collect())
+}
+
 /// Whether a column has or had this key. Values under it may still come back: with the undo of an
 /// import, or in parts from which version 1 did not remove them.
 fn is_used(conn: &Connection, key: &str) -> Result<bool> {

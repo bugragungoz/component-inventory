@@ -369,6 +369,22 @@ fn a_part_that_only_imports_brought_goes_with_the_last_of_them() {
     }
 }
 
+#[test]
+fn a_deleted_column_is_not_a_change_to_a_part() {
+    let (_d, core) = common::fresh();
+    let column = json!({ "column": { "col_label": "Raf", "col_type": "text", "is_visible": true } });
+    let column = api::save_custom_column(&core, serde_json::from_value(column).unwrap()).unwrap();
+    let raf = |value: &str| json!({ "cc_raf": value }).as_object().unwrap().clone();
+    save(&core, ComponentInput { custom_fields: raf("1"), ..part("OLD", 1) });
+    let rows = ["OLD", "NEW"].map(|code| ImportRow { custom_fields: raf("2"), ..row(code, 5) });
+    let id = import(&core, ImportMode::Sync, rows.into());
+    api::delete_custom_column(&core, IdArgs { id: column.id }).unwrap();
+    let r = undo(&core, id);
+    assert_eq!(notes(&r), []);
+    assert_eq!(counts(&core), [("OLD".into(), 1)]);
+    assert!(find(&core, "OLD").custom_fields.is_empty());
+}
+
 /// Every line looks for its part under the later import; that must not take a walk through all of them.
 #[test]
 fn a_large_replace_under_another_one_is_undone_in_seconds() {

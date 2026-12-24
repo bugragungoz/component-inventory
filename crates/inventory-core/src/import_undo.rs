@@ -15,6 +15,7 @@ use rusqlite::{params, Connection, OptionalExtension, Params, Transaction};
 use serde_json::Value;
 
 use crate::components::{self, bom_links_for, code_taken, delete_in, join_line, restore_in, update};
+use crate::custom_columns;
 use crate::db::{int, now, text};
 use crate::diff::{blank, changes, field, same, set_field};
 use crate::error::{CoreError, Result};
@@ -248,6 +249,9 @@ struct Undo<'a> {
     wanted: HashSet<String>,
     /// The parts that a "Replace everything" made, by batch and code.
     heirs: HashMap<i64, HashMap<String, i64>>,
+    /// The owner's columns that were deleted, as names of fields. Their values went away in every part,
+    /// which is not a change to the part.
+    gone: Vec<String>,
     res: UndoResult,
 }
 
@@ -261,7 +265,8 @@ fn undo_in(tx: &Transaction, batch: i64, backup_file: &str) -> Result<UndoResult
     let next_replace = "SELECT MIN(id) FROM import_batches WHERE id > ?1 AND mode = 'replace' AND status = 'applied'";
     let replaced_by = tx.query_row(next_replace, [batch], |r| r.get(0))?;
     let res = UndoResult { batch_id: batch, backup_file: backup_file.to_string(), ..Default::default() };
-    let mut undo = Undo { tx, batch, replaced_by, wanted: HashSet::new(), heirs: HashMap::new(), res };
+    let gone = custom_columns::deleted_keys(tx)?.iter().map(|key| format!("custom_fields.{key}")).collect();
+    let mut undo = Undo { tx, batch, replaced_by, wanted: HashSet::new(), heirs: HashMap::new(), gone, res };
 
     let (removals, mut lines): (Vec<Item>, Vec<Item>) =
         items(tx, "i.batch_id = ?1", [batch])?.into_iter().partition(|it| it.action == "removed");
@@ -311,6 +316,11 @@ impl Undo<'_> {
         let there = self.tx.prepare_cached("SELECT 1 FROM components WHERE part_code = ?1")?.exists([code])?;
         self.note(code, if there { "counted_since" } else { "deleted_since" }, None);
         Ok(())
+    }
+
+    /// Whether something was done to a part, other than to its count.
+    fn is_edited(&self, before: &Component, after: &Component) -> bool {
+        changes(before, after).iter().any(|f| f.field != "quantity" && !self.gone.contains(&f.field))
     }
 
     /// Finds what stands in the place of the removed parts: a part the import made with the same code,
@@ -387,7 +397,7 @@ impl Undo<'_> {
             return Ok(());
         };
         let code = today.part.part_code.clone();
-        let edited = changes(&it.made()?, &today.part).iter().any(|f| f.field != "quantity");
+        let edited = self.is_edited(&it.made()?, &today.part);
         let left = if later.counted { today.part.quantity } else { effect.off(today.part.quantity) };
         let goes = left == 0 && !later.touched && !edited && today.lines.is_empty();
         if today.found_by.is_some() {
@@ -430,10 +440,7 @@ impl Undo<'_> {
         let found = state_on(&new, &it.before)?;
         let pieces = if it.mode == "add" { it.qty_after - it.qty_before } else { it.qty_after };
         let from_elsewhere = it.mode != "add" && it.qty_before != 0;
-        if !matches!(it.action.as_str(), "updated" | "unchanged")
-            || from_elsewhere
-            || changes(&new, &found).iter().any(|f| f.field != "quantity")
-        {
+        if !matches!(it.action.as_str(), "updated" | "unchanged") || from_elsewhere || self.is_edited(&new, &found) {
             return Ok(());
         }
         let left = Component { quantity: pieces, ..state_on(&found, &it.after)? };
@@ -465,8 +472,9 @@ impl Undo<'_> {
     /// The part as it is today, without what is left of the effect. The notes go to `code`.
     fn without(&mut self, today: &Today, effect: &Effect, later: &Later, code: &str) -> Result<Component> {
         let mut edited = later.edited.clone();
+        edited.retain(|name| !self.gone.contains(name));
         let mut next = serde_json::to_value(&today.part)?;
-        for f in &effect.fields {
+        for f in effect.fields.iter().filter(|f| !self.gone.contains(&f.field)) {
             let value = field(&next, &f.field);
             if same(&f.field, value, &f.after) {
                 set_field(&mut next, &f.field, f.before.clone());
