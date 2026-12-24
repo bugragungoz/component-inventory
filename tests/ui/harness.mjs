@@ -95,9 +95,11 @@ const DESKTOP = {
     return s.startup ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] };
   },
   'plugin:window|destroy': (_a, s) => { s.closed = true; return null; },
+  set_window_theme: (a, s) => { s.frame = a.dark ? 'dark' : 'light'; return null; },
   take_deep_links: (_a, s) => s.deepLinks.splice(0),
   check_update: (a, s) => s.update(a),
   open_url: (a, s) => { s.opened.push(a.url); return null; },
+  extension_folder: (_a, s) => (s.extensionFolder === undefined ? 'C:\\Program Files\\Component Inventory\\extension' : s.extensionFolder),
   open_folder: (a, s) => { s.opened.push(`folder:${a.target}`); return null; },
   pick_folder: async (a, s) => {
     const p = s.nextFolder;

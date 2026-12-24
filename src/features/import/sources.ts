@@ -9,7 +9,9 @@ import type { ImportMode, LibraryPart, RecognizedPage } from '../../api/types';
 import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
 import { customColumns } from '../../state/inventory';
-import { toast } from '../../state/toasts';
+import { errorMessage } from '../inventory/labels';
+import { saveSettings, settings } from '../../state/settings';
+import { dismissToast, toast, toasts } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type DraftRow, type Edit, type SourceTable } from './draft';
 import { decodeText, MAX_FILE_BYTES, ownExport, tableFromCsv, tableFromJson, tablesFromXlsx } from './parsers';
@@ -191,6 +193,42 @@ export async function openFiles(files: File[]): Promise<void> {
 /** Deep links the shell queued (from the extension). */
 export async function openDeepLinks(): Promise<void> {
   const taken = await api.takeDeepLinks().catch(() => [] as string[]);
+  if (!taken.length) return;
+  if (settings.value?.browser_links === false) {
+    offerLinks(taken);
+    return;
+  }
+  await queueLinks(taken);
+}
+
+/** Lists that arrived while they are switched off, and the one notice that offers them. */
+let held: string[] = [];
+let heldNotice = 0;
+
+function offerLinks(taken: string[]): void {
+  // A closed notice is a no to its lists.
+  if (!toasts.value.some((x) => x.id === heldNotice)) held = [];
+  held = [...new Set([...held, ...taken])];
+  dismissToast(heldNotice);
+  heldNotice = toast(t('import.linksOff'), {
+    tone: 'warn',
+    actionLabel: t('import.linksTurnOn'),
+    onAction: async () => {
+      const links = held;
+      held = [];
+      try {
+        await saveSettings({ browser_links: true });
+      } catch (e) {
+        toast(errorMessage(e), { tone: 'warn' });
+        offerLinks(links);
+        return;
+      }
+      await queueLinks(links);
+    },
+  });
+}
+
+async function queueLinks(taken: string[]): Promise<void> {
   let queued = false;
   for (const url of new Set(taken)) {
     if (waiting.value.some((w) => 'url' in w && w.url === url)) continue;

@@ -1,7 +1,7 @@
 {
   "name": "component-inventory",
   "private": true,
-  "version": "1.0.0-beta.7",
+  "version": "1.0.0-beta.8",
   "type": "module",
   "description": "Local-first inventory of electronic components, with a browser extension for Turkish electronics shops.",
   "license": "MIT",
@@ -9,10 +9,10 @@
     "node": ">=22.22.2"
   },
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "npm run ext:build && tauri dev",
     "dev:web": "vite",
     "build": "tauri build",
-    "build:web": "npm run tokens && vite build",
+    "build:web": "npm run tokens && vite build && npm run ext:build",
     "tauri": "tauri",
     "tokens": "node tools/tokens/build-tokens.mjs",
     "check:tokens": "node tools/tokens/build-tokens.mjs --check",

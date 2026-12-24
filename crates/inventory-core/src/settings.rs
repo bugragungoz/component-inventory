@@ -57,6 +57,8 @@ pub struct AppSettings {
     pub drive_folder: Option<String>,
     pub drive_base_name: String,
     pub update_check: bool,
+    /// Lists that the browser extension sends open in the app.
+    pub browser_links: bool,
     pub table_columns: Vec<ColumnPref>,
     pub table_sort: SortPref,
     /// The old app's WebView settings were read once.
@@ -79,6 +81,7 @@ impl Default for AppSettings {
             drive_folder: None,
             drive_base_name: DEFAULT_DRIVE_BASE_NAME.into(),
             update_check: true,
+            browser_links: true,
             table_columns: Vec::new(),
             table_sort: SortPref::default(),
             legacy_imported: false,

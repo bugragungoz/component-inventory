@@ -2,9 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/commands';
 import { AppError } from '../../api/invoke';
-import type { Component, ImportRequest, ImportResult } from '../../api/types';
+import type { AppSettings, Component, ImportRequest, ImportResult } from '../../api/types';
 import { confirmQueue } from '../../state/dialogs';
 import { components } from '../../state/inventory';
+import { settings } from '../../state/settings';
 import { toasts } from '../../state/toasts';
 import { applyDraft, applying, findEarlier, lastImport, lastUndo, undoImport } from './apply';
 import { changeLines, closeReview, openDeepLinks, openFiles, pendingDraft, readErrors, remap, setMode, waitingCount } from './sources';
@@ -173,6 +174,38 @@ describe('the same link again', () => {
     toasts.value = [];
     await arrive(a);
     expect([waitingCount.value, toasts.value.length]).toEqual([0, 1]);
+  });
+});
+
+describe('a list from the extension while such lists are switched off', () => {
+  afterEach(() => { settings.value = null; });
+  it('is not opened, and not lost when the owner switches them on', async () => {
+    const stored = vi.spyOn(api, 'updateSettings').mockImplementation(async (patch) => ({ ...settings.value!, ...patch }));
+    settings.value = { browser_links: false } as AppSettings;
+    await arrive(link('NE555 Timer'));
+    expect([open(), waitingCount.value, toasts.value.length]).toEqual([null, 0, 1]);
+    await toasts.value[0]!.onAction!();
+    expect(stored).toHaveBeenCalledWith({ browser_links: true });
+    expect(open()).toBe('NE555');
+  });
+
+  it('is offered once however often it is sent, and again when the switch cannot be stored', async () => {
+    vi.spyOn(api, 'updateSettings').mockRejectedValueOnce(new Error('disk full')).mockImplementation(async (patch) => ({ ...settings.value!, ...patch }));
+    settings.value = { browser_links: false } as AppSettings;
+    const a = link('NE555 Timer');
+    await arrive(a);
+    await arrive(a);
+    expect(toasts.value.filter((x) => x.onAction).length).toBe(1);
+    // The snackbar closes a notice before it runs its action.
+    const press = async () => {
+      const n = toasts.value.find((x) => x.onAction)!;
+      toasts.value = toasts.value.filter((x) => x !== n);
+      await n.onAction!();
+    };
+    await press();
+    expect([open(), toasts.value.filter((x) => x.onAction).length]).toEqual([null, 1]);
+    await press();
+    expect([open(), waitingCount.value]).toEqual(['NE555', 0]);
   });
 });
 

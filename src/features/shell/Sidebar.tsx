@@ -82,14 +82,14 @@ export function Sidebar() {
             <h2 class="sidebar-title">{t('sidebar.categories')}</h2>
           </div>
           <label class="sidebar-search">
-            <Icon name="search" size={15} />
+            <Icon name="search" size={16} />
             <span class="sr-only">{t('sidebar.filterCategories')}</span>
             <input id="category-search" type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { search((e.currentTarget as HTMLInputElement).value); }} />
           </label>
           <ul class="tree" aria-label={t('sidebar.categories')}>
             <li>
               <button type="button" class="tree-row" aria-current={filterCategory.value === null && filterLocation.value === null ? 'true' : undefined} onClick={() => selectCategory(null)}>
-                <Icon name="inventory" size={20} class="cat-icon" />
+                <Icon name="all" size={20} class="cat-icon" />
                 <span class="tree-label">{t('sidebar.allParts')}</span>
                 <span class="tree-count num">{formatNumber(stats.value.parts)}</span>
               </button>

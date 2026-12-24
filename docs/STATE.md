@@ -1,9 +1,30 @@
 # State of the work
 
-Updated 2026-12-24, after the review for 1.0.0-beta.7. Short on purpose: what was proven, what is only
+Updated 2026-12-24, after the work for 1.0.0-beta.8. Short on purpose: what was proven, what is only
 unit-tested, what is unproven. History is in git; owner reports are in `FEEDBACK.md`.
 
-## Review for 1.0.0-beta.7, 2026-12-24 (branch `review-2026-12`, not merged)
+## Window, icons and extension for 1.0.0-beta.8, 2026-12-24 (branch `window-icons-extension`, not merged)
+
+### Verified on Windows 11 (ran, with the result)
+
+| Check | Result |
+|---|---|
+| Static checks and unit tests | versions, tokens, 6 locale files of 1010 messages, lint, types; 566 unit tests |
+| Rust | `cargo test --workspace` (126), `clippy -D warnings`, `rustfmt` |
+| UI on the real core | 681 of 681 checks in 19 areas; `performance` 14 of 14 |
+| Layout and extension | `tests/ui/visual.mjs` (111), `npm run test:ext`, with the switches and the removal of an older panel |
+| The built app in WebView2 (test identifier) | 33 of 33; the extension lies beside the app |
+| Window | A test copy opens maximized; its title bar has the `surface` color in the dark and the light theme (pixel read) |
+| Icons | All 247 looked at in one sheet at 18 px and enlarged |
+
+### Not verified
+
+- The MSI installers, and an update over an older version. CI installs the NSIS setup and drives that app.
+- The extension loaded from the install folder in the owner's browser, and on live shop pages.
+- The dark and light frame on Windows 10: written after the source of the window library, never run there.
+- The new texts in `de`, `ru`, `zh-CN` and `ar`; the owner's taste in the icons.
+
+## Review for 1.0.0-beta.7, 2026-12-24 (released)
 
 The branch holds the unpublished beta.6 commits too. The changes are in `CHANGELOG.md`; the decisions
 in ADR 0008 (scanned orders) and 0009 (undo and schema 2).

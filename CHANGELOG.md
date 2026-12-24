@@ -3,7 +3,26 @@
 Versions follow `1.0.0-beta.N` until 1.0.0 (docs/adr/0006-versions-and-releases.md). Dates are when a
 version was tagged.
 
-## 1.0.0-beta.7 (not released)
+## 1.0.0-beta.8 (not released)
+
+### Added
+
+- The browser extension is installed with the app and updated with it. The settings show the steps and
+  the path for loading it into the browser once.
+- The button of the extension in the browser switches its panel off, everywhere or in one shop; open pages
+  follow at once. The settings of the app can refuse lists from the extension.
+
+### Changed
+
+- The app opens maximized. On Windows 11 the frame of the window has the colors of the theme, on Windows 10
+  it is dark or light with it.
+- The icons of the menus, buttons, categories and subcategories are redrawn as one set: standard circuit
+  symbols and plain views of the parts that stay clear at a small size. Linear potentiometers, SPDT relays
+  and PNP Darlingtons have icons of their own.
+- The extension has the same id from every folder and runs on https pages only. It removes the panel of an
+  older copy that is still loaded.
+
+## 1.0.0-beta.7 (2026-12-24)
 
 The first start brings the database to schema 2 and keeps a copy of the old one in `backups`. An older
 version of the app cannot open the database afterwards.

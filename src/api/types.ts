@@ -247,6 +247,8 @@ export interface AppSettings {
   drive_folder: string | null;
   drive_base_name: string;
   update_check: boolean;
+  /** Lists that the browser extension sends open in the app. */
+  browser_links: boolean;
   table_columns: ColumnPref[];
   table_sort: { column: string; direction: 'asc' | 'desc' };
   legacy_imported: boolean;

@@ -42,6 +42,8 @@ jobs:
         run: npm run verify
       - name: Rust format
         run: cargo fmt --all -- --check
+      - name: The extension, which the shell bundles
+        run: npm run ext:build
       - name: Clippy (whole workspace, warnings are errors)
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests
@@ -88,8 +90,18 @@ jobs:
         run: npx vitest run
       - name: Build the installers
         run: npx tauri build
-      - name: The real app in WebView2
-        run: node tests/real-app/run.mjs
+      # What people get, not the build folder: cargo and Tauri do not promise that the resources lie there.
+      - name: Install it
+        shell: pwsh
+        run: |
+          $setup = @(Get-ChildItem target/release/bundle/nsis/*-setup.exe | Where-Object Name -Like "*_$((Get-Content package.json | ConvertFrom-Json).version)_*")
+          if ($setup.Count -ne 1) { throw "expected one installer of this version, found $($setup.Count)" }
+          $p = Start-Process $setup[0].FullName -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
+          Get-ChildItem "$env:LOCALAPPDATA/Component Inventory" -Recurse -Name
+      - name: The installed app in WebView2
+        shell: pwsh
+        run: node tests/real-app/run.mjs "$env:LOCALAPPDATA/Component Inventory/component-inventory.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

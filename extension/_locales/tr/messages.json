@@ -1,4 +1,5 @@
 {
+  "lang": { "message": "tr" },
   "name": { "message": "Component Inventory Aktarıcı" },
   "description": { "message": "Elektronik mağazalarındaki sipariş, sepet ve ürün bilgisini Component Inventory uygulamasına aktarır." },
   "panelTitle": { "message": "Component Inventory" },
@@ -30,5 +31,9 @@
   "tooBig": { "message": "$1 kalem bağlantıya sığmadığı için dosya olarak indirildi; uygulamada İçe aktar ekranına bırakın." },
   "tooBigOne": { "message": "1 kalem bağlantıya sığmadığı için dosya olarak indirildi; uygulamada İçe aktar ekranına bırakın." },
   "diagCopied": { "message": "Tanı raporu panoya kopyalandı." },
-  "diagSaved": { "message": "Pano kullanılamadı; tani-raporu.json olarak indirildi." }
+  "diagSaved": { "message": "Pano kullanılamadı; tani-raporu.json olarak indirildi." },
+  "showPanel": { "message": "Mağaza sayfalarında panel" },
+  "shops": { "message": "Mağazalar" },
+  "panelOn": { "message": "Panel bu mağazaların sayfalarında sağ altta açılır. Açık sayfalar hemen uyum sağlar." },
+  "panelOff": { "message": "Kapalı. Hiçbir sayfa okunmaz." }
 }

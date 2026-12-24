@@ -1,34 +1,26 @@
-# Component Inventory 1.0.0-beta.7
+# Component Inventory 1.0.0-beta.8
 
-Adetlerin ve verilerin doğruluğuna odaklanan büyük bir düzeltme sürümü. Önceki sürümün üzerine kurun.
-
-**Önemli:** İlk açılışta veritabanı yeni biçime geçer; eski halinin bir kopyası `backups` klasörüne
-alınır. Bundan sonra eski bir sürüm bu veritabanını açamaz.
+Pencere, simgeler ve tarayıcı eklentisi yenilendi. Önceki sürümün üzerine kurun; verileriniz yerinde kalır.
 
 **Kurulum:** aşağıdan birini seçin.
 
-- `Component.Inventory_1.0.0-beta.7_x64-setup.exe`: yalnızca sizin kullanıcınıza, yönetici izni istemez.
-- `Component.Inventory_1.0.0-beta.7_x64_tr-TR.msi` / `_en-US.msi`: bilgisayarın tamamına, yönetici onayı ister.
+- `Component.Inventory_1.0.0-beta.8_x64-setup.exe`: yalnızca sizin kullanıcınıza, yönetici izni istemez.
+- `Component.Inventory_1.0.0-beta.8_x64_tr-TR.msi` / `_en-US.msi`: bilgisayarın tamamına, yönetici onayı ister.
 
-**Tarayıcı eklentisi:** `component-inventory-extension-1.0.0-beta.7.zip` dosyasını sabit kalacağı bir
-klasöre açın; Brave, Chrome ya da Edge'de eklentiler sayfasında **Geliştirici modu** > **Paketlenmemiş
-öğe yükle** ile bu klasörü seçin. Önceki sürümün klasörü varsa içeriğini bununla değiştirip eklentiyi
-yenilemeniz yeterli.
+**Tarayıcı eklentisi:** Artık uygulamayla birlikte kuruluyor. Tarayıcıya bir kez tanıtın: uygulamada
+**Ayarlar** > **Tarayıcı eklentisi** adımları ve klasörün yolunu gösterir. Eski sürümden kalan eklentiyi
+tarayıcının eklentiler sayfasından kaldırın. İsterseniz `component-inventory-extension-1.0.0-beta.8.zip`
+dosyasını kendiniz de açıp yükleyebilirsiniz.
 
 **Bu sürümde:**
 
-- PDF siparişler çok daha güvenilir okunuyor. Taranmış (görüntü olan) PDF'ler de okunuyor; bunlarda her
-  satırı kâğıtla karşılaştırın.
-- İçe aktarma ekranı her satırın şimdiki ve sonraki stoğunu, okunmayan sütunları ve silinecek parçaları
-  önceden gösteriyor. Aynı sipariş iki kez işlenemiyor.
-- İçe aktarmayı geri almak, sonradan elle yaptığınız değişiklikleri artık bozmuyor.
-- Toplu işlemlerin her biri tek yedek ve tek "Geri al" ile çalışıyor.
-- Projeler birden çok kart için planlanabiliyor, parçaları tek adımda stoktan düşülebiliyor.
-- Virgüllü sayılar ("4,7") doğru okunuyor. Belirsiz bir adet tahmin edilmiyor, soruluyor.
-- Arama, sıralama, etiketler, KiCad şemaları ve küçük pencereler için çok sayıda düzeltme.
-- Güvenlik: açığı bilinen paketler güncellendi.
+- Uygulama ekranı kaplayarak açılıyor. Windows 11'de pencere çerçevesi temanın renklerini alıyor.
+- Tarayıcıdaki eklenti düğmesi paneli tamamen ya da tek bir mağazada açıp kapatıyor.
+- Eklentiden gelen listelerin uygulamada açılması Ayarlar'dan kapatılabiliyor.
+- Menü, düğme ve kategori simgeleri tek bir takım olarak yeniden çizildi.
 
 Bütün değişiklikler `CHANGELOG.md` dosyasında.
 
-**Bilinen:** Kurulum dosyaları imzasız; SmartScreen sorarsa **Ek bilgi** > **Yine de çalıştır**.
-Etiket sayfasının ölçüleri kâğıtta denenmedi; önce düz kâğıda bir sayfa basın.
+**Bilinen:** Beta.6 ya da daha eski bir sürümden geçiyorsanız veritabanı ilk açılışta yeni biçime geçer;
+eski halinin kopyası `backups` klasöründedir ve eski sürümler yeni veritabanını açamaz. Kurulum dosyaları
+imzasız; SmartScreen sorarsa **Ek bilgi** > **Yine de çalıştır**.

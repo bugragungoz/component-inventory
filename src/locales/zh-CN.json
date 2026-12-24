@@ -648,7 +648,8 @@
     "sources": {
       "extension": {
         "title": "来自商店页面",
-        "body": "浏览器扩展读取你在 Özdisan、Motorobit 或 Robocombo 的订单并在这里打开。"
+        "body": "浏览器扩展读取你在 Özdisan、Motorobit 或 Robocombo 的订单并在这里打开。",
+        "setup": "设置扩展"
       },
       "pdf": {
         "title": "打印的页面",
@@ -889,7 +890,9 @@
     "doneRemoved": {
       "other": "已删除 {count} 种元件。"
     },
-    "undoIntro": "会先备份。以下是将发生的变化："
+    "undoIntro": "会先备份。以下是将发生的变化：",
+    "linksOff": "浏览器扩展发来了一个列表，但打开此类列表的功能已关闭。",
+    "linksTurnOn": "开启并打开"
   },
   "settings": {
     "range": "请输入 {min} 到 {max} 之间的整数。",
@@ -986,6 +989,21 @@
       "libraryOff": "未找到",
       "languages": "语言",
       "translate": "帮助翻译"
+    },
+    "extension": {
+      "title": "浏览器扩展",
+      "hint": "读取商店页面上的订单，并在此处打开供你核对。它随应用一起安装，可在 Brave、Chrome 和 Edge 中使用。",
+      "links": "打开扩展发送的列表",
+      "linksHint": "商店页面上的面板有单独的开关：浏览器中的扩展按钮。",
+      "setup": "只需设置一次",
+      "step1": "在浏览器中打开 brave://extensions、chrome://extensions 或 edge://extensions。",
+      "step2": "打开开发者模式。如果列表中有该扩展的旧副本，请将其移除。",
+      "step3": "选择“加载已解压的扩展程序”，粘贴此路径并选择该文件夹。",
+      "copy": "复制路径",
+      "copied": "路径已复制。",
+      "open": "打开文件夹",
+      "update": "更新应用时会一并更新扩展。浏览器会在下次启动时，或在你点击扩展卡片上的重新加载后使用新版本。",
+      "missing": "此应用副本在构建时未包含扩展。"
     }
   },
   "field": {

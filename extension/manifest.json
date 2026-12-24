@@ -3,18 +3,27 @@
   "name": "__MSG_name__",
   "description": "__MSG_description__",
   "default_locale": "tr",
-  "version": "1.0.0.7",
-  "version_name": "1.0.0-beta.7",
+  "version": "1.0.0.8",
+  "version_name": "1.0.0-beta.8",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoAM3Kry2LMc10nzAK8eeBuOb2I4ut0llXAtPQW2dOsob5GehnGcftXhjS9EhKAgq/P/tlbtQUjw7G7TqfJ96RXj5Mdn1Wu6dHbEmw7cnl7ADanPxv7QJ7mxxRcGDWo8+XAvLTjxiDFZLltOB6f+MTfFfpdLVwAIWkneMa1E/cgSTyn+4TDdI6XCb5wMAWsRLnokrAapNzrPBXqaZCtsZxpgRyLr6kewl8BGeLfz2ubHAL17yx1yoT3EJHeEu9fLctr0nCZwR4jKmM4SuOMPfoF6Beysqk3rfbUbFB3cfA227eG9rcn6zzPPusQTA1WKIjWukLoyEI3BVG40vq7+AoQIDAQAB",
+  "minimum_chrome_version": "111",
+  "homepage_url": "https://github.com/bugragungoz/component-inventory",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "__MSG_panelTitle__",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "content_scripts": [
     {
-      "matches": ["*://*.ozdisan.com/*", "*://*.direnc.net/*", "*://*.motorobit.com/*", "*://*.robocombo.com/*", "*://*.robiz.com.tr/*", "*://*.robotistan.com/*"],
+      "matches": ["https://*.ozdisan.com/*", "https://*.direnc.net/*", "https://*.motorobit.com/*", "https://*.robocombo.com/*", "https://*.robiz.com.tr/*", "https://*.robotistan.com/*"],
       "js": ["bridge.js"],
       "world": "MAIN",
       "run_at": "document_start"
     },
     {
-      "matches": ["*://*.ozdisan.com/*", "*://*.direnc.net/*", "*://*.motorobit.com/*", "*://*.robocombo.com/*", "*://*.robiz.com.tr/*", "*://*.robotistan.com/*"],
+      "matches": ["https://*.ozdisan.com/*", "https://*.direnc.net/*", "https://*.motorobit.com/*", "https://*.robocombo.com/*", "https://*.robiz.com.tr/*", "https://*.robotistan.com/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }

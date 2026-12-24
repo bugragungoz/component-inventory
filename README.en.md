@@ -40,16 +40,21 @@ Data folder: `%APPDATA%\com.bugragungoz.component-inventory` (also shown in Sett
 
 ### Browser extension (Brave, Chrome, Edge)
 
-1. From the same release download `component-inventory-extension-<version>.zip` and unzip it into a
-   folder you keep (for example `Documents\component-inventory-extension`).
-2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on **Developer
-   mode** at the top right.
-3. Choose **Load unpacked** and pick the folder.
-4. Open an order page of a supported shop. The panel at the bottom right says how many lines it found:
+The extension is installed with the app; the browser has to be told once. **Settings** > **Browser
+extension** in the app shows the steps and the path of the folder:
+
+1. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on **Developer
+   mode**. Remove an older copy of the extension if one is listed.
+2. Choose **Load unpacked**, paste the path copied from the settings and select the folder.
+3. Open an order page of a supported shop. The panel at the bottom right says how many lines it found:
    **Send to the app** opens the review in the app. If the browser asks whether to open the app, allow it.
 
+**On and off:** the button of the extension in the browser switches the panel off everywhere or in one
+shop. The settings of the app can refuse lists from the extension.
+
 If the app does not open, use **Save as file** in the panel and drop the `.cinv.json` file on the
-app's Import screen. For a new version, unzip into the same folder and press reload on the extension.
+app's Import screen. An update of the app brings the new extension along; the browser takes it at its next
+start. The extension is also on the release page as a zip.
 
 ## Coming later
 

@@ -714,7 +714,8 @@
     "sources": {
       "extension": {
         "title": "Von einer Shopseite",
-        "body": "Die Browsererweiterung liest Ihre Bestellung bei Özdisan, Motorobit oder Robocombo und öffnet sie hier."
+        "body": "Die Browsererweiterung liest Ihre Bestellung bei Özdisan, Motorobit oder Robocombo und öffnet sie hier.",
+        "setup": "Erweiterung einrichten"
       },
       "pdf": {
         "title": "Eine gedruckte Seite",
@@ -979,7 +980,9 @@
       "one": "{count} Teil wurde entfernt.",
       "other": "{count} Teile wurden entfernt."
     },
-    "undoIntro": "Vorher wird gesichert. Das ändert sich:"
+    "undoIntro": "Vorher wird gesichert. Das ändert sich:",
+    "linksOff": "Die Browsererweiterung hat eine Liste gesendet, aber das Öffnen solcher Listen ist ausgeschaltet.",
+    "linksTurnOn": "Einschalten und öffnen"
   },
   "settings": {
     "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
@@ -1079,6 +1082,21 @@
       "libraryOff": "Nicht gefunden",
       "languages": "Sprachen",
       "translate": "Beim Übersetzen helfen"
+    },
+    "extension": {
+      "title": "Browsererweiterung",
+      "hint": "Liest Ihre Bestellung auf einer Shopseite und öffnet sie hier zur Prüfung. Sie wird mit der App geliefert und läuft in Brave, Chrome und Edge.",
+      "links": "Listen aus der Erweiterung öffnen",
+      "linksHint": "Das Feld auf den Shopseiten hat einen eigenen Schalter: die Schaltfläche der Erweiterung im Browser.",
+      "setup": "Einmal einrichten",
+      "step1": "Öffnen Sie im Browser brave://extensions, chrome://extensions oder edge://extensions.",
+      "step2": "Schalten Sie den Entwicklermodus ein. Entfernen Sie eine ältere Kopie der Erweiterung, falls eine aufgeführt ist.",
+      "step3": "Wählen Sie Entpackte Erweiterung laden, fügen Sie diesen Pfad ein und bestätigen Sie den Ordner.",
+      "copy": "Pfad kopieren",
+      "copied": "Pfad kopiert.",
+      "open": "Ordner öffnen",
+      "update": "Ein Update der App bringt die neue Erweiterung mit. Der Browser übernimmt sie beim nächsten Start oder wenn Sie auf ihrer Karte auf Neu laden klicken.",
+      "missing": "Diese Kopie der App wurde ohne die Erweiterung gebaut."
     }
   },
   "field": {

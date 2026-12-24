@@ -33,17 +33,17 @@ export function StatusBar() {
       {s.low > 0 ? (
         <>
           <span class="sep" aria-hidden="true" />
-          <span class="tone-warn status-low"><Icon name="alert" size={13} /> {t('status.lowStock', { count: s.low })}</span>
+          <span class="tone-warn status-low"><Icon name="alert" size={14} /> {t('status.lowStock', { count: s.low })}</span>
         </>
       ) : null}
       <span class="statusbar-gap" />
       {backupFailed.value ? (
         <button type="button" class="status-item tone-warn" onClick={() => { view.value = 'backups'; }}>
-          <Icon name="alert" size={13} /> {t('status.backupFailed')}
+          <Icon name="alert" size={14} /> {t('status.backupFailed')}
         </button>
       ) : lastBackup.value ? (
         <button type="button" class="status-item" onClick={() => { view.value = 'backups'; }}>
-          <Icon name="backup" size={13} /> {t('status.lastBackup', { time: formatTime(parseLocalDate(lastBackup.value.created_at)) })}
+          <Icon name="backup" size={14} /> {t('status.lastBackup', { time: formatTime(parseLocalDate(lastBackup.value.created_at)) })}
         </button>
       ) : null}
       <button type="button" class={`status-item sync-${sync?.state ?? 'off'}`} onClick={() => { view.value = 'settings'; }} title={sync?.folder ?? undefined}>

@@ -20,7 +20,10 @@ export const theme = computed<'dark' | 'light'>(() => {
 });
 
 effect(() => {
-  if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme.value;
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.theme = theme.value;
+  // Until the settings are read the shell has painted the frame by itself.
+  if (settings.value) api.setWindowTheme(theme.value === 'dark').catch(() => {});
 });
 
 effect(() => {

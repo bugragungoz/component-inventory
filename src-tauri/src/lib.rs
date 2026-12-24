@@ -4,6 +4,7 @@
 mod commands;
 mod deeplink;
 mod desktop;
+mod frame;
 mod ocr;
 mod timers;
 
@@ -67,7 +68,22 @@ fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
             config.additional_browser_args = Some(format!("{WEBVIEW2_DEFAULT_ARGS} {}", extra.trim()));
         }
     }
-    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()?;
+    // Shown only with its colors on, so no frame in the other theme flashes by.
+    let shown = config.visible;
+    config.visible = false;
+    let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()?;
+    let saved = app.state::<AppState>().core().ok().and_then(|core| frame::saved_theme(&core));
+    let dark = frame::starts_dark(saved.as_deref(), window.theme().unwrap_or(tauri::Theme::Dark));
+    let _ = window.set_background_color(Some(frame::page_color(dark)));
+    frame::paint(&window, dark);
+    // The window library ignores a place outside the screens when it makes a window; the test build has one,
+    // so that it does not cover the work of whoever runs it.
+    if let (Some(x), Some(y)) = (config.x, config.y) {
+        window.set_position(tauri::LogicalPosition::new(x, y))?;
+    }
+    if shown {
+        window.show()?;
+    }
     Ok(())
 }
 
@@ -101,6 +117,14 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 if let Ok(core) = app.state::<AppState>().core() {
                     core.finish();
+                }
+            } else if let tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::ThemeChanged(_) | tauri::WindowEvent::Focused(true),
+                ..
+            } = event
+            {
+                if let Some(w) = app.get_webview_window("main") {
+                    frame::repaint(&w);
                 }
             }
         });
