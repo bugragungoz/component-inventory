@@ -52,6 +52,8 @@ await scenario('the arrow of the chosen category closes and opens it', { locale:
   const node = page.locator('.tree > li', { has: page.locator('.tree-label', { hasText: /^ICs$/ }) });
   const subs = () => node.locator('.tree-sub').count();
   await node.locator('.tree-row').first().click();
+  // The page may draw only every 33 ms.
+  await node.locator('.tree-sub').waitFor({ timeout: 2000 }).catch(() => {});
   check('choosing a category opens it', await subs() === 1);
   await node.locator('.tree-toggle').click();
   check('the arrow closes it', await subs() === 0, String(await subs()));
