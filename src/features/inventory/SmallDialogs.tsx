@@ -10,7 +10,7 @@ import { IconButton } from '../../components/IconButton';
 import { Kbd, Note } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
 import { t } from '../../i18n';
-import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, selectedElsewhere, storagePlaces } from '../../state/inventory';
+import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, selectedElsewhere, showStoragePlace, storagePlaces } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { columnsOpen, placeTarget, renameTarget, shortcutsOpen } from '../../state/ui';
@@ -146,6 +146,9 @@ function partsIn(place: string): Component[] {
   return allComponents.value.filter((c) => c.location === place);
 }
 
+/** Marks a column in the list that Save has yet to make. New columns are not stored before, so that Cancel leaves none behind. */
+const DRAFT = 'new:';
+
 export function ColumnsDialog() {
   const all = [...BASE_COLUMNS, ...customColumnDefs(customColumns.value)].filter((c) => !c.fixed);
   const saved = settings.value?.table_columns ?? [];
@@ -156,7 +159,15 @@ export function ColumnsDialog() {
   const [prefs, setPrefs] = useState<ColumnPref[]>(initial);
   const [newLabel, setNewLabel] = useState('');
   const [busy, setBusy] = useState(false);
-  const label = (key: string) => all.find((c) => c.key === key)?.label() ?? key;
+  // The storage place shows and hides itself (Settings) until it is ticked here, so its tick follows the table.
+  const [place, setPlace] = useState(showStoragePlace.value);
+  const label = (key: string) => (key.startsWith(DRAFT) ? key.slice(DRAFT.length) : all.find((c) => c.key === key)?.label() ?? key);
+  const shown = (p: ColumnPref) => p.visible && (p.key !== 'location' || place);
+  const show = (key: string, on: boolean) => {
+    const auto = key === 'location' && !showStoragePlace.value;
+    if (auto) setPlace(on);
+    if (!auto || on) setPrefs(prefs.map((x) => (x.key === key ? { ...x, visible: on } : x)));
+  };
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= prefs.length) return;
@@ -165,29 +176,35 @@ export function ColumnsDialog() {
     setPrefs(next);
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-col-row="${j}"] [data-move="${d}"]`)?.focus());
   };
+  const reset = () => {
+    setPrefs([...all.map((c) => ({ key: c.key, visible: c.defaultVisible })), ...prefs.filter((p) => p.key.startsWith(DRAFT))]);
+    setPlace(showStoragePlace.value);
+  };
   const close = () => { columnsOpen.value = false; };
+  /** The list with the name that is typed below it. */
+  const withDraft = (): ColumnPref[] => {
+    const key = DRAFT + newLabel.trim();
+    return key === DRAFT || prefs.some((p) => p.key === key) ? prefs : [...prefs, { key, visible: true }];
+  };
   const save = async () => {
     setBusy(true);
     try {
-      await saveSettings({ table_columns: prefs });
+      let next = withDraft();
+      setPrefs(next);
+      setNewLabel('');
+      for (const { key } of next.filter((p) => p.key.startsWith(DRAFT))) {
+        const col = await api.saveCustomColumn({ id: null, col_label: label(key), col_type: 'text', is_visible: true, order_index: customColumns.value.length });
+        // Kept step by step: another try after a failure does not make a column twice.
+        customColumns.value = [...customColumns.value, col];
+        next = next.map((p) => (p.key === key ? { key: col.col_key, visible: p.visible } : p));
+        setPrefs(next);
+      }
+      await saveSettings({ table_columns: next, ...(place && !showStoragePlace.value ? { show_storage_place: 'show' as const } : {}) });
       close();
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     } finally {
       setBusy(false);
-    }
-  };
-  const addCustom = async (e: Event) => {
-    e.preventDefault();
-    const name = newLabel.trim();
-    if (!name) return;
-    try {
-      const col = await api.saveCustomColumn({ id: null, col_label: name, col_type: 'text', is_visible: true, order_index: customColumns.value.length });
-      customColumns.value = [...customColumns.value, col];
-      setPrefs((p) => [...p, { key: col.col_key, visible: true }]);
-      setNewLabel('');
-    } catch (err) {
-      toast(errorMessage(err), { tone: 'warn' });
     }
   };
   return (
@@ -197,7 +214,7 @@ export function ColumnsDialog() {
       busy={busy}
       actions={
         <>
-          <Button variant="quiet" onClick={() => setPrefs(all.map((c) => ({ key: c.key, visible: c.defaultVisible })))}>{t('columns.reset')}</Button>
+          <Button variant="quiet" onClick={reset}>{t('columns.reset')}</Button>
           <span class="grow" />
           <Button onClick={close}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={() => void save()} disabled={busy}>{t('common.save')}</Button>
@@ -208,14 +225,14 @@ export function ColumnsDialog() {
       <ul class="column-list">
         {prefs.map((p, i) => (
           <li key={p.key} data-col-row={i}>
-            <Checkbox label={label(p.key)} checked={p.visible} onChange={(on) => setPrefs(prefs.map((x) => (x.key === p.key ? { ...x, visible: on } : x)))} />
+            <Checkbox label={label(p.key)} checked={shown(p)} onChange={(on) => show(p.key, on)} />
             <span class="grow" />
             <IconButton size="sm" icon="chevronUp" label={t('columns.moveUp', { name: label(p.key) })} onClick={() => move(i, -1)} disabled={i === 0} data-move="-1" />
             <IconButton size="sm" icon="chevronDown" label={t('columns.moveDown', { name: label(p.key) })} onClick={() => move(i, 1)} disabled={i === prefs.length - 1} data-move="1" />
           </li>
         ))}
       </ul>
-      <form class="inline-form" onSubmit={(e) => void addCustom(e)}>
+      <form class="inline-form" onSubmit={(e) => { e.preventDefault(); setPrefs(withDraft()); setNewLabel(''); }}>
         <TextField label={t('columns.newCustom')} value={newLabel} onValue={setNewLabel} hint={t('columns.newCustomHint')} />
         <Button type="submit" icon="plus" disabled={!newLabel.trim()}>{t('columns.add')}</Button>
       </form>

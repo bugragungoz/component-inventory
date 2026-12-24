@@ -73,7 +73,7 @@ export function useVisibleColumns(): ColumnDef[] {
       if (at >= 0 && at < ordered.length) ordered.splice(at, 0, c);
       else ordered.push(c);
     }
-    const withPlace = ordered.filter((c) => c.key !== 'location' || showStoragePlace.value || prefs.some((p) => p.key === 'location' && p.visible));
+    const withPlace = ordered.filter((c) => c.key !== 'location' || showStoragePlace.value);
     const attrs = attributeColumnDefs(filterCategory.value, filterSubcategory.value);
     const qtyAt = withPlace.findIndex((c) => c.key === 'quantity');
     return qtyAt === -1 ? [...withPlace, ...attrs] : [...withPlace.slice(0, qtyAt + 1), ...attrs, ...withPlace.slice(qtyAt + 1)];
