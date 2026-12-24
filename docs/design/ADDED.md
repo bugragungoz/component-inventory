@@ -51,6 +51,9 @@ artifact if the owner wants it there.
 | Schematic changes dialog (added) | What a schematic adds to a parts list, with a choice of sheet files. |
 | Picture zoom (added) | Zoom and move for a schematic that is a picture. |
 | Progress bar with Cancel (added) | While labels or the PDF list are made. |
+| Window frame (added) | The frame of Windows in `surface`, `ink` and `line-strong` (`src-tauri/src/frame.rs`). |
+| Browser extension section (added) | Numbered steps, the path of the folder and a switch in the settings. |
+| Menu of the extension (added) | A switch for the panel and one for each shop, in the tokens of the app. |
 
 ## Print output
 
