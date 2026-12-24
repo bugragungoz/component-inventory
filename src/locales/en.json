@@ -871,7 +871,8 @@
       },
       "replace": "Replace it with this one",
       "replaceTitle": "Replace the copy in the Drive folder?",
-      "replaceBody": "The inventory of this app is written to the folder. The other copy stays there under a new name, so nothing is lost."
+      "replaceBody": "The inventory of this app is written to the folder. The other copy stays there under a new name, so nothing is lost.",
+      "errBaseName": "The files need a name. They stay {name} until you type one."
     },
     "columns": {
       "title": "Your columns",

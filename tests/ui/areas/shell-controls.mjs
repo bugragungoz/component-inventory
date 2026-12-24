@@ -76,4 +76,27 @@ await scenario('a theme that cannot be stored is said', { locale: 'en-US' }, asy
   check('the theme goes back', await page.evaluate(() => document.documentElement.dataset.theme) === 'dark');
 });
 
+await scenario('the Drive file name cannot be emptied without a word', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.locator('.nav').getByRole('button', { name: 'Settings' }).click();
+  const field = page.getByLabel('File name');
+  const stored = async () => (await h.call('get_settings', {})).drive_base_name;
+  const before = await stored();
+  await field.fill('');
+  await field.blur();
+  await page.waitForTimeout(150);
+  check('the empty name is refused at its field, which names the one in use', (await page.locator('.settings-main .bg-field-msg-error').allInnerTexts()).join(' ').includes(before),
+    (await page.locator('.settings-main .bg-field-msg-error').allInnerTexts()).join(' '));
+  check('the stored name stays', await stored() === before);
+  await field.fill('my parts');
+  await field.press('Enter');
+  await page.waitForTimeout(300);
+  check('Enter stores a name, and the field shows it as it is used', await stored() === 'my_parts' && await field.inputValue() === 'my_parts', `${await stored()} / ${await field.inputValue()}`);
+  await field.fill('my parts');
+  await field.blur();
+  await page.waitForTimeout(300);
+  check('also when the used name did not change', await field.inputValue() === 'my_parts', await field.inputValue());
+});
+
 finish('shell-controls');

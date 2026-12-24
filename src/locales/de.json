@@ -871,7 +871,8 @@
       },
       "replace": "Durch diesen ersetzen",
       "replaceTitle": "Die Kopie im Drive-Ordner ersetzen?",
-      "replaceBody": "Der Bestand dieser App wird in den Ordner geschrieben. Die andere Kopie bleibt dort unter einem neuen Namen, es geht also nichts verloren."
+      "replaceBody": "Der Bestand dieser App wird in den Ordner geschrieben. Die andere Kopie bleibt dort unter einem neuen Namen, es geht also nichts verloren.",
+      "errBaseName": "Die Dateien brauchen einen Namen. Sie heißen weiter {name}, bis Sie einen eingeben."
     },
     "columns": {
       "title": "Eigene Spalten",

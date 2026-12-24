@@ -58,6 +58,7 @@ export function SettingsView() {
   const s = settings.value;
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [baseName, setBaseName] = useState(s?.drive_base_name ?? '');
+  const [baseError, setBaseError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   useEffect(() => {
     api.appInfo().then(setInfo, () => {});
@@ -93,6 +94,16 @@ export function SettingsView() {
     await saveSettings(patch);
     syncStatus.value = await api.syncNow();
   });
+  const saveBaseName = async (e: Event) => {
+    const name = (e.currentTarget as HTMLInputElement).value.trim();
+    if (!name) {
+      setBaseError(t('settings.drive.errBaseName', { name: s.drive_base_name }));
+      return;
+    }
+    if (name !== s.drive_base_name) await saveDrive({ drive_base_name: name });
+    // The core replaces characters that a file name cannot have.
+    setBaseName(settings.value?.drive_base_name ?? '');
+  };
   const loadDriveCopy = async () => {
     const ok = await confirm({
       title: t('settings.drive.loadTitle'), body: t('settings.drive.loadBody', { count: components.value.length }),
@@ -179,9 +190,9 @@ export function SettingsView() {
             <Button size="sm" icon="folder" onClick={() => void pick('drive')}>{t('settings.choose')}</Button>
             {s.drive_folder ? <Button size="sm" variant="quiet" onClick={() => void saveDrive({ drive_folder: null, drive_enabled: false })}>{t('settings.clear')}</Button> : null}
           </div>
-          <TextField label={t('settings.drive.baseName')} value={baseName} onValue={setBaseName} mono fieldClass="field-narrow"
-            hint={t('settings.drive.baseNameHint', { name: baseName || 'croxz' })}
-            onBlur={() => { if (baseName.trim() && baseName !== s.drive_base_name) void saveDrive({ drive_base_name: baseName.trim() }); }} />
+          <TextField label={t('settings.drive.baseName')} value={baseName} onValue={(v) => { setBaseName(v); setBaseError(null); }} error={baseError} mono fieldClass="field-narrow"
+            hint={t('settings.drive.baseNameHint', { name: baseName.trim() || s.drive_base_name })}
+            onBlur={(e) => void saveBaseName(e)} onKeyDown={(e) => { if (e.key === 'Enter') void saveBaseName(e); }} />
           {sync?.state === 'other' && sync.other ? (
             <Note icon="alert" tone="warn">
               {sync.other.parts === null

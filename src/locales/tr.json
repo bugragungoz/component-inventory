@@ -871,7 +871,8 @@
       },
       "replace": "Yerine bunu yaz",
       "replaceTitle": "Drive klasöründeki kopyanın yerine yazılsın mı?",
-      "replaceBody": "Bu uygulamadaki envanter klasöre yazılır. Diğer kopya yeni bir adla orada kalır; hiçbir şey kaybolmaz."
+      "replaceBody": "Bu uygulamadaki envanter klasöre yazılır. Diğer kopya yeni bir adla orada kalır; hiçbir şey kaybolmaz.",
+      "errBaseName": "Dosyaların bir adı olmalı. Yeni bir ad yazana kadar {name} olarak kalır."
     },
     "columns": {
       "title": "Sizin sütunlarınız",
