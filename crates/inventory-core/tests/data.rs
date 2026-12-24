@@ -434,3 +434,75 @@ fn a_count_never_leaves_its_range() {
     let after = |delta| api::adjust_quantity(&core, AdjustArgs { id, delta }).unwrap().quantity;
     assert_eq!([after(i64::MAX), after(1), after(i64::MIN), after(-1)], [MAX_QUANTITY, MAX_QUANTITY, 0, 0]);
 }
+
+#[test]
+fn a_backup_is_compared_in_every_field_and_with_its_projects() {
+    let (_d, core) = common::fresh();
+    let object = |v: serde_json::Value| v.as_object().unwrap().clone();
+    let part = |code: &str| ComponentInput {
+        part_code: code.into(),
+        quantity: 3,
+        attributes: object(json!({ "gbw": 1.1, "channels": 2 })),
+        custom_fields: object(json!({ "cc_shelf": "4" })),
+        ..Default::default()
+    };
+    let a = api::save_component(&core, SaveComponentArgs { component: part("A") }).unwrap().id;
+    let b = api::save_component(&core, SaveComponentArgs { component: part("B") }).unwrap().id;
+    let project = |name: &str| api::create_project(&core, CreateProjectArgs { name: name.into() }).unwrap().id;
+    let (amp, old) = (project("Amp"), project("Gone"));
+    let list = |component_id, required_qty, note: &str| {
+        let line = BomLineInput { project_id: amp, component_id, required_qty, note: note.into(), ..Default::default() };
+        api::upsert_bom_line(&core, UpsertBomArgs { line }).unwrap().id
+    };
+    let line = list(a, 2, "U1, U2");
+    let backup = api::create_backup(&core, CreateBackupArgs { kind: String::new() }).unwrap().file_name;
+    let compare = || api::diff_backup(&core, FileArgs { file_name: backup.clone() }).unwrap();
+    assert_eq!(compare(), Default::default(), "nothing changed");
+
+    let changed = ComponentInput {
+        id: Some(a),
+        image_path: "a.png".into(),
+        attributes: object(json!({ "gbw": 1.2, "slew": 0.5, "channels": 2 })),
+        custom_fields: object(json!({})),
+        ..part("A")
+    };
+    api::save_component(&core, SaveComponentArgs { component: changed }).unwrap();
+    list(a, 5, "U1");
+    let new_line = list(b, 1, "");
+    let patch = ProjectPatch { id: amp, boards: Some(3), notes: Some("two layers".into()), ..Default::default() };
+    api::update_project(&core, UpdateProjectArgs { patch }).unwrap();
+    api::delete_project(&core, IdArgs { id: old }).unwrap();
+    project("New");
+
+    let diff = compare();
+    let fields = |f: &[inventory_core::model::FieldChange]| -> Vec<_> {
+        f.iter().map(|f| (f.field.clone(), f.before.clone(), f.after.clone())).collect()
+    };
+    assert_eq!(diff.changed.len(), 1);
+    assert_eq!(
+        fields(&diff.changed[0].fields),
+        [
+            ("image_path".into(), json!(""), json!("a.png")),
+            ("attributes.gbw".into(), json!(1.1), json!(1.2)),
+            ("attributes.slew".into(), json!(null), json!(0.5)),
+            ("custom_fields.cc_shelf".into(), json!("4"), json!(null)),
+        ]
+    );
+    let projects: Vec<_> = diff.projects.iter().map(|p| (p.name.as_str(), p.change.as_str())).collect();
+    assert_eq!(projects, [("Amp", "changed"), ("Gone", "removed"), ("New", "added")]);
+    assert_eq!(
+        fields(&diff.projects[0].fields),
+        [
+            ("notes".into(), json!(""), json!("two layers")),
+            ("boards".into(), json!(1), json!(3)),
+            ("bom.A".into(), json!(2), json!(5)),
+            ("bom.A".into(), json!("U1, U2"), json!("U1")),
+            ("bom.B".into(), json!(null), json!(1)),
+        ]
+    );
+    for id in [line, new_line] {
+        api::delete_bom_line(&core, IdArgs { id }).unwrap();
+    }
+    let gone = compare().projects.remove(0).fields.pop().unwrap();
+    assert_eq!((gone.field.as_str(), gone.before, gone.after), ("bom.A", json!(2), json!(null)));
+}

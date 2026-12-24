@@ -442,8 +442,11 @@ pub fn restore_backup(core: &Core, a: FileArgs) -> Result<RestoreBackupResult> {
 
 pub fn diff_backup(core: &Core, a: FileArgs) -> Result<BackupDiff> {
     let path = backup::resolve(&core.paths.backups_dir, &a.file_name)?;
-    let old = backup::read_components(&path)?;
-    let now = core.read(components::list)?;
+    backup::check(&path)?;
+    // Compared as it would come back: an old backup gets today's schema first.
+    let staged = backup::Staged::new(&path, &core.paths.data_dir)?;
+    let old = diff::State::read(staged.conn()?)?;
+    let now = core.read(diff::State::read)?;
     Ok(diff::diff(&old, &now))
 }
 

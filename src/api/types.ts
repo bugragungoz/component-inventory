@@ -187,8 +187,11 @@ export interface ProjectChange {
   name: string;
   /** added: not in the backup; removed: only in the backup. */
   change: 'added' | 'removed' | 'changed';
-  /** For "changed". */
-  fields: Array<'description' | 'notes' | 'schematic_path' | 'parts_list'>;
+  /**
+   * For "changed": "description", "notes", "schematic_path", "boards", and "bom.<part code>" for a line of
+   * the parts list, with its counts and, when they differ, with its designators.
+   */
+  fields: FieldChange[];
 }
 
 export interface MigrationReport {

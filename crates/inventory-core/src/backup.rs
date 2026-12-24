@@ -11,6 +11,7 @@
 use rusqlite::{backup::Backup, Connection, OpenFlags};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use crate::components::from_row;
@@ -240,13 +241,17 @@ pub struct Staged {
     conn: Option<Connection>,
     path: PathBuf,
     pub migration: MigrationReport,
+    /// One copy at a time: a comparison and a restore use the same file.
+    _turn: MutexGuard<'static, ()>,
 }
 
 impl Staged {
     pub fn new(backup: &Path, data_dir: &Path) -> Result<Staged> {
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
         let path = data_dir.join("restoring.tmp");
         remove_database(&path);
-        let mut staged = Staged { conn: None, path, migration: MigrationReport::default() };
+        let mut staged = Staged { conn: None, path, migration: MigrationReport::default(), _turn: turn };
         copy_whole(&open_copy(backup)?, &staged.path)?;
         let mut conn = db::open(&staged.path)?;
         staged.migration = schema::migrate(&mut conn)?;
