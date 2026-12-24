@@ -21,3 +21,9 @@ button.all { min-height: 42px; padding: 0 10px; font-weight: 600; border: 1px so
 [aria-checked='true'] .track { background: var(--accent); border-color: var(--accent-ink); }
 [aria-checked='true'] .track::after { inset-inline-start: 19px; background: var(--on-accent); }
 button:disabled .track { opacity: 0.5; }
+/* A contrast theme of Windows drops the backgrounds that draw the switch. */
+@media (forced-colors: active) {
+  .track::after { background: ButtonText; }
+  [aria-checked='true'] .track { background: Highlight; forced-color-adjust: none; }
+  [aria-checked='true'] .track::after { background: HighlightText; }
+}

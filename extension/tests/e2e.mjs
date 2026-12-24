@@ -159,9 +159,20 @@ await one.click();
 // An old copy that is still loaded from another folder.
 await shop.goto('https://www.robotistan.com/sepet');
 await panelOf(shop);
-await shop.evaluate(() => { const old = document.createElement('div'); old.setAttribute('data-cinv', ''); old.id = 'old-copy'; document.documentElement.append(old); });
+const oldCopy = () => shop.evaluate(() => { const old = document.createElement('div'); old.setAttribute('data-cinv', ''); old.id = 'old-copy'; document.documentElement.append(old); });
+await oldCopy();
 await shop.waitForTimeout(3000);
 check('a second, older panel is taken away', await panels() === 1 && await shop.locator('#old-copy').count() === 0);
+await all.click();
+await oldCopy();
+await shop.waitForTimeout(3000);
+check('also while this one is switched off', await panels() === 0);
+await all.click();
+check('the panel is back', await panels() === 1);
+// An update or a reload cuts the script in open pages off from its switches.
+await menu.evaluate(() => { globalThis.chrome.runtime.reload(); }).catch(() => {});
+await shop.waitForTimeout(3500);
+check('a page whose extension was reloaded keeps no panel that cannot be switched off', await panels() === 0);
 
 check('no page errors', errors.length === 0, errors.join(' ; '));
 check('no requests to other hosts', external.length === 0, external.slice(0, 5).join(' '));

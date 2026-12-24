@@ -1,4 +1,5 @@
 {
+  "lang": { "message": "en" },
   "name": { "message": "Component Inventory Importer" },
   "description": { "message": "Sends the order, cart or product open in an electronics shop to the Component Inventory app." },
   "panelTitle": { "message": "Component Inventory" },

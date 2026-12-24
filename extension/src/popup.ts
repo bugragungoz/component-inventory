@@ -10,7 +10,7 @@ import { loadSwitches, saveSwitches, type Switches } from './switches';
 const style = document.createElement('style');
 style.textContent = tokens + popupCss;
 document.head.append(style);
-document.documentElement.lang = browser?.i18n?.getUILanguage?.() ?? 'en';
+document.documentElement.lang = msg('lang');
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const setTheme = () => { document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light'; };
 setTheme();
@@ -36,7 +36,7 @@ const all = switchRow(msg('showPanel'), 'all');
 const head = document.createElement('h2');
 head.textContent = msg('shops');
 const shops = SHOPS.map((shop) => ({ shop, row: switchRow(shop.label) }));
-main.append(all, head, ...shops.map((s) => s.row));
+// The rows appear with their stored state, so that no click starts from another one.
 
 let now: Switches = { on: true, off: [] };
 function draw(): void {
@@ -48,9 +48,12 @@ function draw(): void {
   }
 }
 async function change(next: Switches): Promise<void> {
-  await saveSwitches(next);
   now = next;
   draw();
+  await saveSwitches(next).catch(async () => {
+    now = await loadSwitches();
+    draw();
+  });
 }
 all.addEventListener('click', () => void change({ ...now, on: !now.on }));
 for (const { shop, row } of shops) {
@@ -59,4 +62,5 @@ for (const { shop, row } of shops) {
 void loadSwitches().then((s) => {
   now = s;
   draw();
+  main.append(all, head, ...shops.map((x) => x.row));
 });

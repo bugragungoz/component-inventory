@@ -27,6 +27,8 @@ program add an extension that is not from a store.
 ## Consequences
 
 - `npm run build:web` builds the extension too, and the shell compiles only when `extension/dist` is there
-  (`npm run ext:build`).
+  (`npm run ext:build`; `npm run dev` does it).
+- A shop page that was open while the extension was updated or reloaded shows no panel until the page is
+  reloaded: its old script stops as soon as it notices.
 - Uninstalling the app removes the folder; the browser then shows an error on the extension's card until
   it is removed there.

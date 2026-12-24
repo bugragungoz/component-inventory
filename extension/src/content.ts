@@ -5,6 +5,7 @@
  * one click away: the page cannot tell whether Windows opened the app.
  */
 import { DEEP_LINK_MAX_CHARS, encodeDeepLink, type CinvPayload } from '@cinv/core';
+import { alive } from './chrome';
 import tokens from '../../src/styles/tokens.css?inline';
 import { collect, type Collected } from './collect';
 import { diagnose } from './diagnose';
@@ -145,6 +146,7 @@ function ready(): CinvPayload | null {
 }
 
 panel.addEventListener('click', async (e) => {
+  if (!alive()) return stop();
   const act = (e.target as HTMLElement).closest('button')?.dataset.act;
   if (act === 'min') showPanel(false);
   if (act === 'send' || act === 'file') {
@@ -178,34 +180,45 @@ panel.addEventListener('click', async (e) => {
   }
 });
 
-// Single-page shops add their data after load and change the URL without reloading.
-let timer = 0;
-function show(): void {
-  removeOthers();
-  if (host.isConnected) return;
-  document.documentElement.appendChild(host);
-  void refresh();
-  let checks = 0;
-  timer = window.setInterval(() => {
-    removeOthers();
-    void refresh();
-    if (++checks >= 12) clearInterval(timer);
-  }, 2500);
-}
-
-function hide(): void {
-  clearInterval(timer);
-  host.remove();
-}
-
-/** An older copy of the extension that is still loaded from another folder would show a second panel. */
+/** An older copy of the extension that is still loaded from another folder would show a second panel, also while this one is off. */
 function removeOthers(): void {
   for (const other of document.querySelectorAll('[data-cinv]')) if (other !== host) other.remove();
 }
 
-const follow = (s: Switches) => (shownOn(s, location.hostname) ? show() : hide());
+/** Single-page shops add their data after load and change the URL without reloading: read again for half a minute. */
+const CHECKS = 12;
+let checks = 0;
+function show(): void {
+  if (host.isConnected) return;
+  document.documentElement.appendChild(host);
+  checks = 0;
+  void refresh();
+}
+
+/** Reads the page again while the panel is on; a script that lost its extension takes its panel away instead. */
+function again(): void {
+  if (!alive()) stop();
+  else if (host.isConnected) void refresh();
+}
+
+const timer = window.setInterval(() => {
+  if (!alive()) return stop();
+  if (checks >= CHECKS) return;
+  checks++;
+  removeOthers();
+  again();
+}, 2500);
+
+function stop(): void {
+  clearInterval(timer);
+  window.removeEventListener('popstate', again);
+  window.removeEventListener('hashchange', again);
+  host.remove();
+}
+
+const follow = (s: Switches) => (shownOn(s, location.hostname) ? show() : host.remove());
+removeOthers();
 void loadSwitches().then(follow);
 onSwitches(follow);
-const moved = () => { if (host.isConnected) void refresh(); };
-window.addEventListener('popstate', moved);
-window.addEventListener('hashchange', moved);
+window.addEventListener('popstate', again);
+window.addEventListener('hashchange', again);
