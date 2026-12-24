@@ -780,9 +780,9 @@
       "edited_since": "Changed by you since, so your change stays: {codes}",
       "used_in_project": "On a project list, so the part stays: {codes}",
       "stock_below": "Fewer pieces left than the import added, the count becomes 0: {codes}",
-      "code_taken": "{code} is used by another part now, so this one has a different code.",
-      "counted_since": "The count of {code} comes from a later import, so it stays as it is.",
-      "imported_since": "{code} is in a later import too; what that one added was kept."
+      "code_taken": "The code belongs to another part now, so the part comes back under a new code: {codes}",
+      "counted_since": "The count comes from a later import, so it stays: {codes}",
+      "imported_since": "Also in a later import, whose entries stay: {codes}"
     },
     "history": {
       "title": "Past imports",

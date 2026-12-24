@@ -780,9 +780,9 @@
       "edited_since": "Sonradan siz değiştirdiniz, değişikliğiniz kalır: {codes}",
       "used_in_project": "Bir proje listesinde olduğu için parça kalır: {codes}",
       "stock_below": "Elde, içe aktarmanın eklediğinden az var, adet 0 olur: {codes}",
-      "code_taken": "{code} artık başka bir parçada; bu parçanın kodu bu yüzden farklı.",
-      "counted_since": "{code} adedi daha sonraki bir içe aktarmadan geliyor; olduğu gibi kaldı.",
-      "imported_since": "{code} daha sonraki bir içe aktarmada da var; onun ekledikleri korundu."
+      "code_taken": "Kod artık başka bir parçada, bu yüzden parça yeni bir kodla geri gelir: {codes}",
+      "counted_since": "Adet daha sonraki bir içe aktarmadan geliyor, olduğu gibi kalır: {codes}",
+      "imported_since": "Daha sonraki bir içe aktarmada da var, onun ekledikleri kalır: {codes}"
     },
     "history": {
       "title": "Geçmiş içe aktarmalar",

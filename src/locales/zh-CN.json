@@ -716,9 +716,9 @@
       "edited_since": "之后由你修改过，你的修改会保留：{codes}",
       "used_in_project": "在项目清单中，因此元件会保留：{codes}",
       "stock_below": "剩余数量少于导入所加的数量，数量变为 0：{codes}",
-      "code_taken": "{code} 现在属于另一个元件，因此这个元件改用了别的型号。",
-      "counted_since": "{code} 的数量来自之后的一次导入，因此保持不变。",
-      "imported_since": "{code} 也在之后的一次导入中；那次导入的内容已保留。"
+      "code_taken": "型号现在属于另一个元件，因此该元件会以新型号恢复：{codes}",
+      "counted_since": "数量来自之后的一次导入，因此保持不变：{codes}",
+      "imported_since": "也在之后的一次导入中，那次的内容会保留：{codes}"
     },
     "history": {
       "title": "以往的导入",

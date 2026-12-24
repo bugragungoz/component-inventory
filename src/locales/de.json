@@ -780,9 +780,9 @@
       "edited_since": "Seitdem von Ihnen geändert, Ihre Änderung bleibt: {codes}",
       "used_in_project": "Auf einer Projektliste, daher bleibt das Teil: {codes}",
       "stock_below": "Weniger Stück übrig, als der Import hinzufügte, die Menge wird 0: {codes}",
-      "code_taken": "{code} gehört jetzt einem anderen Teil; dieses hat deshalb einen anderen Code.",
-      "counted_since": "Die Stückzahl von {code} stammt aus einem späteren Import und bleibt, wie sie ist.",
-      "imported_since": "{code} kommt auch in einem späteren Import vor; was dieser eingetragen hat, blieb erhalten."
+      "code_taken": "Der Code gehört jetzt einem anderen Teil, daher kommt das Teil mit neuem Code zurück: {codes}",
+      "counted_since": "Die Stückzahl stammt aus einem späteren Import und bleibt: {codes}",
+      "imported_since": "Auch in einem späteren Import, dessen Angaben bleiben: {codes}"
     },
     "history": {
       "title": "Frühere Importe",
