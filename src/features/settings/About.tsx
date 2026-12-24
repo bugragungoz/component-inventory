@@ -34,14 +34,11 @@ export function About() {
       <Switch label={t('settings.updates.auto')} checked={settings.value?.update_check ?? true} hint={t('settings.updates.hint')}
         onChange={(on) => void saveSettings({ update_check: on }).catch((e: unknown) => toast(errorMessage(e), { tone: 'warn' }))} />
       <p>{t('about.what')}</p>
-      <div>
-        <p><strong>{t('about.madeBy')}</strong></p>
-        <div class="inline-actions">
-          {link('github.com/bugragungoz', AUTHOR_URL)}
-          {link(t('about.github'), PROJECT_URL)}
-          {link(t('menu.guide'), guideUrl())}
-          {link(t('settings.about.translate'), `${PROJECT_URL}/blob/master/CONTRIBUTING.md#translations`)}
-        </div>
+      <div class="inline-actions">
+        {link('github.com/bugragungoz', AUTHOR_URL)}
+        {link(t('about.github'), PROJECT_URL)}
+        {link(t('menu.guide'), guideUrl())}
+        {link(t('settings.about.translate'), `${PROJECT_URL}/blob/master/CONTRIBUTING.md#translations`)}
       </div>
       <div class="settings-group">
         <h3>{t('shortcuts.title')}</h3>

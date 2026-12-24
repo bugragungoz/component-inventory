@@ -292,9 +292,10 @@
 .settings-tab[aria-current]::before { content: ''; position: absolute; inset-block: 8px; inset-inline-start: 0; width: 3px; border-radius: var(--radius-2xs); background: var(--accent-ink); }
 .settings-app { margin: auto 6px 0; padding-top: 12px; font-size: 11.5px; }
 .settings-section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.settings-head { padding: 18px 26px 12px; border-bottom: 1px solid var(--line); }
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 18px 26px 12px; border-bottom: 1px solid var(--line); }
 .settings-head h2 { font-size: 17px; line-height: 1.3; }
 .settings-head p { font-size: 12.5px; }
+.settings-author { color: var(--muted); font-size: 13px; font-weight: 600; }
 .settings-main { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; min-height: 0; overflow-y: auto; padding: 18px 26px; font-size: 13px; }
 .settings-main > * { flex: none; }
 .settings-group { display: flex; flex-direction: column; gap: 10px; }

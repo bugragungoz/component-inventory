@@ -44,7 +44,6 @@
     "github": "Projekt auf GitHub",
     "version": "Version {version}, MIT-Lizenz",
     "what": "Führt ein Inventar elektronischer Bauteile auf Ihrem Computer und liest Bestellungen aus Shops, PDF- und Excel-Dateien.",
-    "madeBy": "Von bugra",
     "details": "Technische Angaben",
     "themes": "Woher die Themen stammen",
     "madeWith": "Erstellt mit Rust, Tauri und Preact. Keine Verbindung zu den Shops und Marken, deren Bestellungen gelesen werden."

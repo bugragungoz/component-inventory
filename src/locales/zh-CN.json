@@ -43,7 +43,6 @@
     "github": "GitHub 上的项目",
     "version": "版本 {version}，MIT 许可",
     "what": "在你的电脑上管理电子元件库存，并读取商店订单、PDF 和 Excel 文件。",
-    "madeBy": "由 bugra 制作",
     "details": "技术信息",
     "themes": "主题来源",
     "madeWith": "使用 Rust、Tauri 和 Preact 制作。与所读取订单的商店和品牌没有关联。"

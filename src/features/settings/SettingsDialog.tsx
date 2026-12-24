@@ -39,6 +39,9 @@ const SECTIONS: Array<{ id: SettingsSection; icon: string }> = [
   { id: 'about', icon: 'info' },
 ];
 
+/** A name, so it is the same in every language. */
+const AUTHOR = 'bugra';
+
 function Group({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ComponentChildren }) {
   return (
     <div class="settings-group" data-group={id}>
@@ -185,8 +188,11 @@ export function SettingsDialog() {
         </nav>
         <section class="settings-section" aria-labelledby={`settings-${section}`}>
           <header class="settings-head">
-            <h2 id={`settings-${section}`}>{t(`settings.${section}.title`)}</h2>
-            <p class="muted">{t(`settings.${section}.hint`)}</p>
+            <div>
+              <h2 id={`settings-${section}`}>{t(`settings.${section}.title`)}</h2>
+              <p class="muted">{t(`settings.${section}.hint`)}</p>
+            </div>
+            {section === 'about' ? <span class="settings-author" translate={false} dir="ltr">{AUTHOR}</span> : null}
           </header>
           {/* The key makes a new box for each section, so each opens at its top. */}
           <div class="settings-main" key={section}>

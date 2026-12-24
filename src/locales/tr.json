@@ -44,7 +44,6 @@
     "github": "GitHub'daki proje",
     "version": "Sürüm {version}, MIT lisansı",
     "what": "Elektronik parçaların envanterini bilgisayarınızda tutar; mağaza siparişlerini, PDF ve Excel dosyalarını okur.",
-    "madeBy": "bugra yaptı",
     "details": "Teknik bilgiler",
     "themes": "Temaların kaynakları",
     "madeWith": "Rust, Tauri ve Preact ile yapıldı. Siparişlerini okuduğu mağaza ve markalarla bağlantısı yoktur."

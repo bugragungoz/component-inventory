@@ -183,6 +183,17 @@ await scenario('an update that fails says why and can be tried again', { locale:
   check('the second try gets it', await box.getByRole('button', { name: 'Close and update' }).waitFor({ timeout: 3000 }).then(() => true, () => false));
 });
 
+for (const locale of ['tr-TR', 'ar-SA']) {
+  await scenario(`the author's name in About, ${locale}`, { locale }, async (h) => {
+    await h.open();
+    await h.page.keyboard.press('Control+,');
+    check(`${locale}: only About names the author`, await h.page.locator('.settings-author').count() === 0);
+    await h.page.locator('[data-section=about]').click();
+    check(`${locale}: the name is the same in every language`, await h.page.locator('.settings-author').innerText() === 'bugra');
+    await h.page.screenshot({ path: `test-results/about-${locale}.png` });
+  });
+}
+
 await scenario('an update that was not installed is told once', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   h.state.updateFailure = { version: '1.0.0-beta.2', code: 'cancelled', detail: '' };

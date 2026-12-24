@@ -44,7 +44,6 @@
     "github": "Project on GitHub",
     "version": "Version {version}, MIT license",
     "what": "Keeps an inventory of electronic parts on your computer and reads orders from shops, PDF and Excel files.",
-    "madeBy": "Made by bugra",
     "details": "Technical details",
     "themes": "Where the themes come from",
     "madeWith": "Made with Rust, Tauri and Preact. Not affiliated with the shops and brands whose orders it reads."
