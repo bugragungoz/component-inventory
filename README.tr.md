@@ -23,7 +23,7 @@ elektronik mağazalarındaki siparişler tarayıcı eklentisiyle, dosyalar içe 
 - **Projeler:** eksikleri gösteren parça listesi, yanında şema (PDF, görsel ya da KiCad).
 - **Etiket ve dışa aktarma:** QR etiketleri; Excel, CSV, JSON ve PDF liste.
 - **Yedekler:** her toplu işlemden önce; istenirse Google Drive klasörüne de kopya, telefondan bakmak için.
-- **33 tema:** başlık çubuğu dahil bütün pencere temaya uyar; Ctrl+K her komutu ve ayarı bulur.
+- **33 tema:** başlık çubuğu dahil bütün pencere temaya uyar; Ctrl+K komutları ve ayarları adıyla bulur.
 - **Güncelleme:** uygulamanın içinden, siz isteyince.
 
 ![Ctrl+K ile tema değiştirme ve silinen parçayı geri alma](docs/demo-themes.gif)

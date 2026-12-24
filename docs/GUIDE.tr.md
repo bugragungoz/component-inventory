@@ -6,7 +6,7 @@
 
 - **Parça ekle** (Ctrl+N) tek parça ekler. **İçe aktar** (Ctrl+I) bir siparişi ya da listeyi okur: Excel, CSV, PDF
   ya da tarayıcı eklentisinin kaydettiği dosya. İnceleme ekranında her satır eklenmeden önce değiştirilebilir.
-- Ctrl+K her komutu ve ayarı adıyla bulur. F1 tuşları listeler.
+- Ctrl+K komutları ve ayarları adıyla bulur. F1 tuşları listeler.
 - Silinen, **Geri al** ya da Ctrl+Z ile geri gelir. İçe aktarmalar içe aktarma sayfasından, envanterin tamamı
   **Yedekler** sayfasından geri alınır.
 
@@ -35,16 +35,19 @@ karıştırabilir: inceleme ekranında her satırı kâğıtla karşılaştırı
 
 Uygulama açılışta GitHub'a yeni sürüm olup olmadığını sorar; **Ayarlar** > **Hakkında** bölümündeki anahtar bunu
 kapatır. Yeni sürüm durum çubuğunda yazar. Yalnızca siz isteyince iner ve kurulur; dosya, GitHub'ın onun için
-verdiği sağlama toplamıyla karşılaştırılır.
+verdiği sağlama toplamıyla karşılaştırılır. Kurulum dosyasıyla kurulmamış bir kopya kendini güncelleyemez; uygulama
+o zaman sürümün sayfasını gösterir.
 
 ## Veriler ve gizlilik
 
-Her şey `%APPDATA%\com.bugragungoz.component-inventory` klasöründedir (**Ayarlar** > **Hakkında** bölümünde de
-yazar). Uygulama yalnızca yeni sürümü sormak ve indirmek için internete çıkar. Drive kopyasını açarsanız,
-bilgisayarınızdaki Google Drive programının eşitlediği bir klasöre dosya yazar. Eklenti sayfadan yalnızca ürün adlarını
-ve adetleri okur, yalnızca bu bilgisayardaki uygulamaya gönderir.
+Parçalarınız, projeleriniz, ayarlarınız ve yedekleriniz `%APPDATA%\com.bugragungoz.component-inventory`
+klasöründedir (**Ayarlar** > **Hakkında** bölümünde de yazar). `%LOCALAPPDATA%` içindeki aynı adlı klasörde yalnızca
+pencerenin yeri, inen güncelleme ve sayfa görünümünün dosyaları durur. Uygulama yalnızca GitHub'a yeni sürümü sormak ve
+onu indirmek için internete çıkar; GitHub'a adını söyler, sürümünü söylemez. Drive kopyasını açarsanız,
+bilgisayarınızdaki Google Drive programının eşitlediği bir klasöre dosya yazar. Eklenti sayfadan ürün adlarını, kodlarını
+ve adetleri okur; bunları mağazanın adı ve sayfanın adresiyle birlikte yalnızca bu bilgisayardaki uygulamaya gönderir.
 
 ## Diller
 
 Türkçe ve İngilizce tamam. Almanca, Rusça, Basitleştirilmiş Çince ve Arapça çevrildi ama ana dili olan biri henüz
-okumadı; uygulama bunları "gözden geçirilmedi" diye işaretler. Nasıl düzeltilir: [CONTRIBUTING.md](../CONTRIBUTING.md#translations).
+okumadı; uygulama bunları "henüz gözden geçirilmedi" diye işaretler. Nasıl düzeltilir: [CONTRIBUTING.md](../CONTRIBUTING.md#translations).
