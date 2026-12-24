@@ -52,6 +52,8 @@ pub struct AppSettings {
     pub fill_screen: bool,
     /// The tips on the empty inventory were closed.
     pub tips_seen: bool,
+    /// The name of the author at the foot of the PDF list.
+    pub pdf_signature: bool,
     pub default_quantity: i64,
     /// "detailed" or "simple".
     pub form_mode: String,
@@ -83,6 +85,7 @@ impl Default for AppSettings {
             own_title_bar: true,
             fill_screen: true,
             tips_seen: false,
+            pdf_signature: true,
             default_quantity: 1,
             form_mode: "detailed".into(),
             low_stock_threshold: 1,

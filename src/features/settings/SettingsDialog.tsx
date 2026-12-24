@@ -253,6 +253,7 @@ export function SettingsDialog() {
                     <Button size="sm" icon="folder" onClick={() => void pick('export')}>{t('settings.choose')}</Button>
                     {s.export_folder ? <Button size="sm" variant="quiet" onClick={() => save({ export_folder: null })}>{t('settings.clear')}</Button> : null}
                   </div>
+                  <Switch label={t('settings.export.signature')} checked={s.pdf_signature} onChange={(on) => save({ pdf_signature: on })} hint={t('settings.export.signatureHint')} />
                 </Group>
               </>
             ) : null}

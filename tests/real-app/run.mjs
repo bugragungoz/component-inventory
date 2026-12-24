@@ -261,16 +261,59 @@ await part('the old database, questions, backups, a deep link and single instanc
   check('a copy of the old file was kept before the migration', backups.some((f) => f.startsWith('pre-migration-v0')), backups.join(', '));
   await shot(page, 'inventory');
 
-  // Delete through the in-app question: Cancel must keep the part (B7, B8).
+  // Delete acts at once; Ctrl+Z brings the part back.
   const first = page.locator('.tr').first();
   const code = (await first.locator('.code-cell').innerText()).trim();
+  const stored = () => query('SELECT COUNT(*) AS n FROM components WHERE part_code = ?', code)[0].n;
   await first.click();
   await page.locator('.detail-actions .bg-btn-danger').click();
-  await page.waitForSelector('.bg-dialog-question');
-  await shot(page, 'delete-question');
-  await page.locator('.bg-dialog-question [data-cancel]').click();
-  await page.waitForSelector('.bg-dialog-question', { state: 'detached' });
-  check('Cancel in the delete question keeps the part (B7, B8)', query('SELECT COUNT(*) AS n FROM components WHERE part_code = ?', code)[0].n === 1);
+  await page.locator('.snackbar-action', { hasText: 'Undo' }).waitFor({ timeout: 5000 });
+  check('Delete takes the part out of the database', stored() === 0);
+  await page.keyboard.press('Control+z');
+  await sleep(700);
+  check('Ctrl+Z puts it back', stored() === 1);
+
+  // The page sizes itself and asks the shell for everything else about the window.
+  const width = () => page.evaluate(() => window.innerWidth);
+  const usual = await width();
+  await page.keyboard.press('Control+=');
+  await sleep(700);
+  const larger = await width();
+  check('Ctrl and + makes the interface larger', Math.abs(usual / larger - 1.1) < 0.02, `${usual} -> ${larger} px wide`);
+  await page.keyboard.press('Control+0');
+  await sleep(700);
+  check('Ctrl+0 goes back', await width() === usual, `${await width()}`);
+  check('no page of its own scrolls', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight));
+
+  // These cover the screen for a moment: on a runner, or when they are asked for.
+  if (process.env.CI || process.argv.includes('--window')) {
+    const state = () => page.evaluate(() => window.__TAURI_INTERNALS__.invoke('window_state'));
+    const said = async (want) => {
+      for (let i = 0; i < 20; i++) {
+        const now = await state();
+        if (Object.entries(want).every(([k, v]) => now[k] === v)) return true;
+        await sleep(100);
+      }
+      return false;
+    };
+    const height = () => page.evaluate(() => window.innerHeight);
+    if (!(await state()).maximized) await page.locator('.win-maximize').click();
+    check('the middle button fills the screen', await said({ maximized: true }));
+    await sleep(400);
+    const filled = await height();
+    await page.keyboard.press('F11');
+    check('F11 covers the whole screen', await said({ fullscreen: true }));
+    await sleep(600);
+    const whole = await page.evaluate(() => [innerHeight, screen.height]);
+    check('without a strip where the taskbar was', Math.abs(whole[0] - whole[1]) <= 1, `${whole[0]} of ${whole[1]}, before ${filled}`);
+    await shot(page, 'fullscreen');
+    await page.keyboard.press('F11');
+    check('F11 again fills the screen as before', await said({ fullscreen: false, maximized: true }));
+    await sleep(600);
+    check('with the same height', Math.abs(await height() - filled) <= 1, `${await height()} / ${filled}`);
+    await page.locator('.win-maximize').click();
+    check('the middle button goes back to a size with room around it', await said({ maximized: false }));
+  }
 
   // A second copy started by hand hands over to this one and exits.
   const second = spawn(exe, [], { env: ENV, stdio: 'ignore' });

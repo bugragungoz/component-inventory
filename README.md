@@ -1,119 +1,60 @@
-<p align="center"><img src="docs/brand/social-tr.png" alt="Component Inventory: her parça, tam adediyle." width="720"></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" alt="Component Inventory icon" width="96"></p>
 
-# Component Inventory
+<h1 align="center">Component Inventory</h1>
 
-Elektronik bileşenler için Windows'ta çalışan, verisi bilgisayarınızda kalan bir stok yönetimi uygulaması.
-Elinizdeki parçaları, hangi kutularda durduklarını ve projelerinizin neye ihtiyaç duyduğunu tutar; Türk
-elektronik mağazalarından verdiğiniz siparişler veya seçtiğiniz komponentler tarayıcı eklentisiyle uygulama içine doğrudan eklenebilir ya da uygun formatlarda içeri aktarılabilir.
+<p align="center"><b>A Windows app that keeps an inventory of your electronic parts on your computer.</b></p>
 
-[English](README.en.md) · [Değişiklikler](CHANGELOG.md) · [Katkı](CONTRIBUTING.md) · [İndir](https://github.com/bugragungoz/component-inventory/releases/latest)
+<p align="center">English · <a href="README.tr.md">Türkçe</a></p>
+<p align="center"><a href="https://github.com/bugragungoz/component-inventory/releases/latest">Download</a> · <a href="docs/GUIDE.md">Guide</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
 
-![Envanter, koyu tema](docs/screenshots/inventory-dark.png)
+![Inventory, dark theme](docs/screenshots/inventory-dark.png)
 
-## Özellikler
+## What it does
 
-- **Akıcı arayüz** Sayfasız, 100.000 satırda bile akıcı bir tablo; Türkçe harfleri doğru eşleyen arama
-  (`direnc` yazınca `DİRENÇ` eşleşmesi); her kategori ve alt kategori için simge; azalan stok işareti ve
-  her değişikliğin stok geçmişi.
-- **Kapsamlı içe aktarma yapısı** Mağaza siparişleri eklentiyle; Excel, CSV ve PDF dosyaları içe aktarma
-  ekranıyla gelir. Her satırda adedin neden öyle olduğu görünür ("10 birim x 10'lu paket = 100 adet").
-  İçe aktarma esnasında düzenleme yapabilme,içe aktarmayı daha sonra geri alabilme gibi özellikler mevcut.
-- **Saklama yerleri** Daha gerçeğe yakın ve tutarlı bir görünüm için komponentleri masanızdaki kutu ve çekmecelerle aynı adlı yerlere koyabilirsiniz, böylece neyin nerede olduğunu takip etmek daha da kolaylaşır.
-- **Projeler** Proje oluşturma ve komponentleri istenen projelere atayabilme,proje için eksikleri gösteren parça listesi ve yanında şema (PDF, görsel ya da
-  KiCad).
-- **Etiket ve dışa aktarma** Etiket oluşturma özelliği ile gerçek kutulamanıza uygun olacak şekilde kutularınıza yapıştırabileceğiniz etiketler hazırlama; Excel, CSV, JSON ve PDF olarak envanter listenizi dışa aktarabilme.
-- **Yerel çalışma** Her şey bilgisayarınızdaki bir SQLite veritabanında durur. Her toplu işlemden önce
-  yedek alınır. Sadece GitHub üzerinden internete  çıkar ve otomatik güncelleme kontrolü yapar, başka herhangi bir amaçla uygulama internet erişimini kullanmaz, istenirse internet erişimi kapatılabilir. Ayrıca eğer istenirse bilgisayarınızda kurulu Google Drive uygulamasının yedekleme klasörlerinin senkronize edebileceği bir klasöre yazma yapabilir, böylece hem sizin isteğinizle Drive hesabınıza otomatik yedekleme sağlanmış olur hem de telefonunuzdan Google Sheets üzerinden envanterinizi görebilirsiniz.
+It keeps the parts you have, the boxes they are in and what your projects need. Orders from Turkish
+electronics shops come in through a browser extension, files through the import screen; you see every line
+before it is added. The data stays on your computer: no account, no telemetry.
 
-| İçe aktarma incelemesi | Proje parça listesi |
+## Features
+
+- **Table:** no pages, also with 100,000 parts; `direnc` finds `DİRENÇ`; low stock is marked.
+- **Import:** extension, Excel, CSV, PDF and scanned PDF; each count says where it comes from ("10 units x 10-piece pack = 100 pieces"); an import can be undone later.
+- **Storage places:** the same names as the boxes and drawers on your desk.
+- **Projects:** a parts list that shows what is missing, with the schematic beside it (PDF, picture or KiCad).
+- **Labels and export:** QR labels; Excel, CSV, JSON and a PDF list.
+- **Backups:** before every bulk change; a copy in a Google Drive folder if you want one, to look at from a phone.
+- **33 themes:** the whole window follows the theme, title bar included; Ctrl+K finds every command and setting.
+- **Updates:** from inside the app, when you ask for them.
+
+![Changing the theme with Ctrl+K and taking back a deleted part](docs/demo-themes.gif)
+
+| Import review | Parts list of a project |
 |---|---|
-| ![İçe aktarma incelemesi](docs/screenshots/import-review-tr.png) | ![Proje parça listesi](docs/screenshots/projects-dark.png) |
+| ![The lines of an order with their counts and the new stock](docs/screenshots/import-review-tr.png) | ![The parts of a project and what is missing](docs/screenshots/projects-dark.png) |
 
-## Kurulum
+## Installation
 
-1. [Releases](https://github.com/bugragungoz/component-inventory/releases/latest) sayfasından **birini**
-   indirin:
-   - `Component.Inventory_<sürüm>_x64-setup.exe`: yalnızca sizin kullanıcınıza kurulur, yönetici izni
-     istemez (önerilen).
-   - `Component.Inventory_<sürüm>_x64_tr-TR.msi`: bilgisayarın tamamına kurulur, yönetici onayı ister.
-2. Çalıştırın. Kurulum dosyaları henüz imzalı değil; Windows SmartScreen sorarsa **Ek bilgi** >
-   **Yine de çalıştır**.
-3. Eski bir sürüm kuruluysa aynı türden kurulumla üzerine kurun. İlk açılışta veritabanınızın bir
-   kopyası `backups` klasörüne alınır, sonra yeni biçime taşınır.
+Windows 10 and 11, 64 bit. The window and the installation were tried on Windows 11, not on Windows 10.
 
-Verilerin yeri: `%APPDATA%\com.bugragungoz.component-inventory` (Ayarlar'da da yazar).
+1. Download **one** file from the [latest release](https://github.com/bugragungoz/component-inventory/releases/latest):
+   `Component.Inventory_<version>_x64-setup.exe` installs for your user only and needs no administrator
+   (recommended); `Component.Inventory_<version>_x64_en-US.msi` installs for the whole computer.
+2. Run it. The files are not signed: if SmartScreen asks, choose **More info** > **Run anyway**.
+3. Over an older version, install the same kind on top. If the format of the database changes, a copy goes to the folder `backups` first.
+4. For shop orders, show the extension to the browser once: **Settings** > **Browser extension**
+   ([steps](docs/GUIDE.md#browser-extension)).
 
-### Tarayıcı eklentisi (Brave, Chrome, Edge)
+## How it was made
 
-Eklenti uygulamayla birlikte kurulur; tarayıcıya bir kez tanıtmanız gerekir. Uygulamada **Ayarlar** >
-**Tarayıcı eklentisi** bölümü adımları ve klasörün yolunu gösterir:
+With Rust, [Tauri](https://tauri.app), [Preact](https://preactjs.com) and SQLite. An AI assistant wrote the code;
+bugra decided what it does. The colors of some themes come from open source projects such as Nord, Catppuccin and
+Gruvbox; all of them are named in the app under **Settings** > **About**. The app has no connection to the shops and
+brands whose orders it reads.
 
-1. Adres çubuğuna `brave://extensions` (ya da `chrome://extensions`, `edge://extensions`) yazın,
-   **Geliştirici modu**nu açın. Eklentinin eski bir kopyası listedeyse kaldırın.
-2. **Paketlenmemiş öğe yükle**'ye basın, Ayarlar'dan kopyaladığınız yolu yapıştırıp klasörü seçin.
-3. Desteklenen bir mağazanın sipariş sayfasını açın. Sağ alttaki panel kaç satır bulduğunu yazar:
-   **Uygulamaya aktar** uygulamada inceleme ekranını açar. Tarayıcı "uygulama açılsın mı?" diye
-   sorarsa izin verin.
-
-**Açıp kapatma:** Tarayıcıdaki eklenti düğmesi paneli tamamen ya da tek bir mağazada kapatır. Eklentiden
-gelen listelerin uygulamada açılması da Ayarlar'dan kapatılabilir.
-
-Uygulama açılmazsa panelde **Dosya olarak kaydet**'e basın ve inen `.cinv.json` dosyasını uygulamanın
-İçe aktar ekranına bırakın. Uygulama güncellenince eklenti de yenilenir; tarayıcı yenisini bir sonraki
-açılışında alır. Eklenti ayrıca sürüm sayfasında zip olarak da durur.
-
-## Sonra eklenecekler
-
-- Mağaza ürün sayfasından kılıf bilgisini otomatik doldurma.
-- İmzalı kurulum dosyaları.
-
-Bilinen sınır: taranmış (görüntü olan) PDF'lerde metni Windows tanır. Satır atlayabilir, 0 ile O gibi
-benzer karakterleri karıştırabilir; inceleme ekranında her satırı kâğıtla karşılaştırın.
-
-## Çeviriler
-
-Türkçe ve İngilizceyi kontrol ettim. Almanca, Rusça, Basitleştirilmiş Çince ve Arapça çevirmenliğini yapay zeka yaptı ve anadili olan
-biri tarafından okunmadı; uygulamada "gözden geçirilmedi" diye görünürler. Ana dili olan kişiler ilgili çevirileri düzeltmek için bana ulaşabilir.
-
-Düzeltmek ya da yeni dil eklemek için `src/locales/<dil>.json` dosyasını düzenleyin, `npm run
-check:locales` ile denetleyin ve bir pull request açın. Ayrıntılar:
-[CONTRIBUTING.md](CONTRIBUTING.md#translations).
-
-## Geliştirme
-
-Node.js 22.22.2+, Rust stable ve Windows'ta WebView2 gerekir.
-
-```bash
-npm ci                 # bağımlılıklar
-npm run dev            # uygulama, canlı
-npm run build          # kurulum dosyaları: target/release/bundle
-npm run ext:build      # eklenti: extension/dist
-npm run verify         # sürümler, diller, lint, tipler, birim testleri
-cargo test --workspace # Rust çekirdeği
-```
-
-| Bölüm | Ne |
-|---|---|
-| `crates/inventory-core` | Tüm veri: SQLite şeması ve geçişleri, içe aktarma ve geri alma, yedekler, dışa aktarma. |
-| `src-tauri` | Tauri kabuğu: pencereler, `component-inventory://` bağlantısı, zamanlayıcılar. |
-| `src` | Arayüz: TypeScript, Preact, [Bugra tasarım sistemi](docs/design/bugra/README.md). |
-| `packages/cinv` | Eklenti ile uygulamanın ortak biçimi ve mağaza paket kuralları. |
-| `extension` | Manifest V3 tarayıcı eklentisi. |
-
-## Gizlilik
-
-Hesap yok, telemetri yok. Uygulama internete yalnızca yeni sürüm kontrolü için (kapatılabilir) çıkar. Envanter listeniz ise eğer siz ayarlardan 
-açarsanız Google Drive klasörünüze kopya yazmak için kullanılabilir, varsayılan olarak kapalı. Eklenti sayfadan yalnızca ürün adlarını ve
-adetleri okur, veriyi yalnızca sizin bilgisayarınızdaki uygulamaya gönderir.
-
-## Lisans
+## License
 
 [MIT](LICENSE)
 
 ---
 
-Opus 5.5 ile kodlanmıştır.
-
-Uygulama teması için kullandığım referans: https://github.com/cobanov (tv debloat reposu)
-
-Henüz tam test etmedim, olası sorunlar için geri dönüş yapabilirsiniz. 
+Coded with Opus 5.5.

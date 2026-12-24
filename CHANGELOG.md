@@ -3,7 +3,34 @@
 Versions follow `1.0.0-beta.N` until 1.0.0 (docs/adr/0006-versions-and-releases.md). Dates are when a
 version was tagged.
 
-## 1.0.0-beta.8 (not released)
+## 1.0.0-beta.9 (not released)
+
+### Added
+
+- 33 themes, dark and light. The settings show each one as a small window; choosing it changes the app at
+  once. The foreign ones are named with their source in About. The dark and light theme of before are the
+  first two.
+- The window has one bar of its own: the menu with the name, the pages, the search, the settings and the
+  buttons of the window. Double click, dragging and the arrow keys with Win work as before. A setting brings the
+  title bar of Windows back.
+- Ctrl+K finds every command, every setting and every theme by name or by a related word.
+- The interface can be made larger or smaller, from 90 to 150 percent (settings, Ctrl with + and -).
+- F11 covers the whole screen.
+- A new version is downloaded, checked against the checksum of GitHub and installed from inside the app. It
+  is only looked for at the start; nothing is downloaded without a click.
+- About: version, license, what the app does, links, keys and where the themes come from.
+
+### Changed
+
+- The settings are a window over the page, in six sections, and keep their size.
+- Deleting parts or a project happens at once. Undo is in the notice, and Ctrl+Z works after the notice is
+  gone, also for several steps. A question comes only when ticked parts are not in the open list.
+- One notice at a time, for 5 seconds; it stays while the pointer is on it. Warnings stay until closed.
+- A new version is named in the status bar and no longer in a notice.
+- The window comes back with the size and place it had when it does not fill the screen.
+- The READMEs are shorter; the steps for the browser extension are in the guide.
+
+## 1.0.0-beta.8 (2026-12-24)
 
 ### Added
 

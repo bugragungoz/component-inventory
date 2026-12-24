@@ -6,7 +6,7 @@ import { api } from '../../api/commands';
 import type { MenuItem } from '../../components/Menu';
 import { fold } from '../../domain/search';
 import { SYSTEM, THEMES } from '../../domain/themes';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 import { saveSettings, settings, theme } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { bulkOpen, columnsOpen, commandsOpen, editing, exportOpen, settingsGroup, settingsOpen, shortcutsOpen, view, type SettingsSection } from '../../state/ui';
@@ -27,8 +27,9 @@ export interface Command {
   run: () => void;
 }
 
-export const GUIDE_URL = 'https://github.com/bugragungoz/component-inventory#readme';
 export const PROJECT_URL = 'https://github.com/bugragungoz/component-inventory';
+/** The guide is written in the owner's two languages. */
+export const guideUrl = () => `${PROJECT_URL}/blob/master/docs/${locale.value === 'tr' ? 'GUIDE.tr.md' : 'GUIDE.md'}`;
 export const AUTHOR_URL = 'https://github.com/bugragungoz';
 
 const warn = (e: unknown) => toast(errorMessage(e), { tone: 'warn' });
@@ -97,7 +98,7 @@ export function allCommands(): Command[] {
     { id: 'larger', label: t('window.larger'), icon: 'zoomIn', keys: 'Ctrl++', run: () => void stepInterfaceSize(1).catch(warn) },
     { id: 'smaller', label: t('window.smaller'), icon: 'zoomOut', keys: 'Ctrl+-', run: () => void stepInterfaceSize(-1).catch(warn) },
     { id: 'data', label: t('settings.backups.openData'), icon: 'folder', where: t('app.name'), run: () => void api.openFolder('data').catch(warn) },
-    { id: 'guide', label: t('menu.guide'), icon: 'external', where: t('app.name'), run: () => openUrl(GUIDE_URL) },
+    { id: 'guide', label: t('menu.guide'), icon: 'external', where: t('app.name'), run: () => openUrl(guideUrl()) },
     { id: 'update', label: t('update.look'), icon: 'refresh', where: t('settings.about.title'), words: t('commands.words.update'), run: findUpdate },
     { id: 'quit', label: t('menu.quit'), icon: 'power', where: t('app.name'), run: quit },
     ...SETTINGS.map(([label, section, icon, words, group]) => ({
@@ -136,7 +137,7 @@ export function appMenu(): Array<MenuItem | 'separator'> {
     { label: t('settings.backups.openData'), icon: 'folder', onSelect: () => void api.openFolder('data').catch(warn) },
     'separator',
     { label: t('shortcuts.title'), icon: 'keyboard', keys: 'F1', onSelect: () => { shortcutsOpen.value = true; } },
-    { label: t('menu.guide'), icon: 'external', onSelect: () => openUrl(GUIDE_URL) },
+    { label: t('menu.guide'), icon: 'external', onSelect: () => openUrl(guideUrl()) },
     'separator',
     { label: t('window.fullscreen'), icon: 'fullscreen', keys: 'F11', onSelect: () => void toggleFullscreen() },
     { label: t('nav.settings'), icon: 'settings', keys: 'Ctrl+,', onSelect: () => { settingsOpen.value = 'appearance'; } },

@@ -243,6 +243,7 @@ export interface AppSettings {
   fill_screen: boolean;
   /** The tips on the empty inventory were closed. */
   tips_seen: boolean;
+  pdf_signature: boolean;
   default_quantity: number;
   form_mode: 'detailed' | 'simple';
   low_stock_threshold: number;

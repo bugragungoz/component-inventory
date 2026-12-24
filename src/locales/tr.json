@@ -43,7 +43,7 @@
   "about": {
     "github": "GitHub'daki proje",
     "version": "Sürüm {version}, MIT lisansı",
-    "what": "Elektronik parçaların envanterini bilgisayarında tutar; mağaza siparişlerini, PDF ve Excel dosyalarını okur.",
+    "what": "Elektronik parçaların envanterini bilgisayarınızda tutar; mağaza siparişlerini, PDF ve Excel dosyalarını okur.",
     "madeBy": "bugra yaptı",
     "details": "Teknik bilgiler",
     "themes": "Temaların kaynakları",
@@ -93,14 +93,14 @@
     "loading": "{version} iniyor: {total} MB içinden {done} MB",
     "loadingLabel": "İndirme",
     "ready": "{version} sürümü indi ve denetlendi.",
-    "readyBody": "Uygulama kapanır, Windows izin sorabilir, sonra yeni sürüm açılır. Parçaların ve ayarların durur.",
+    "readyBody": "Uygulama kapanır, Windows izin sorabilir, sonra yeni sürüm açılır. Parçalarınız ve ayarlarınız durur.",
     "install": "Kapat ve güncelle",
-    "onlyPage": "Bu kopya bir kurulumla gelmemiş, bu yüzden kendini yenileyemez. Yeni sürümü sayfasından indir.",
+    "onlyPage": "Bu kopya bir kurulumla gelmemiş, bu yüzden kendini yenileyemez. Yeni sürümü sayfasından indirin.",
     "errors": {
-      "network": "Yeni sürüme ulaşılamadı. İnternet bağlantına bak ve yeniden dene.",
-      "checksum": "Dosya eksik ya da bozuk indi ve kullanılmadı. Yeniden indir.",
-      "disk": "Dosya kaydedilemedi. Diskte yer aç ve yeniden dene.",
-      "other": "Güncelleme olmadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indir."
+      "network": "Yeni sürüme ulaşılamadı. İnternet bağlantısına bakıp yeniden deneyin.",
+      "checksum": "Dosya eksik ya da bozuk indi ve kullanılmadı. Yeniden indirin.",
+      "disk": "Dosya kaydedilemedi. Diskte yer açıp yeniden deneyin.",
+      "other": "Güncelleme olmadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin."
     }
   },
   "table": {
@@ -1044,7 +1044,9 @@
     },
     "export": {
       "title": "Dışa aktarma klasörü",
-      "none": "Seçilmedi: kaydetme penceresi her seferinde sorar."
+      "none": "Seçilmedi: kaydetme penceresi her seferinde sorar.",
+      "signature": "PDF listesinde yapanın imzası",
+      "signatureHint": "Her sayfanın altında \"bugra, github.com/bugragungoz\" yazar. Uygulamanın adı ve dosya bilgileri her zaman kalır."
     },
     "drive": {
       "title": "Google Drive eşitleme",
@@ -1087,7 +1089,7 @@
     },
     "updates": {
       "auto": "Açılışta yeni sürüme bak",
-      "hint": "Yalnızca sorar, sen tıklamadan bir şey inmez. Kapalıyken kendiliğinden hiç sormaz."
+      "hint": "Yalnızca sorar; siz tıklamadan bir şey inmez. Kapalıyken kendiliğinden hiç sormaz."
     },
     "about": {
       "title": "Hakkında",
@@ -1504,8 +1506,8 @@
   },
   "commands": {
     "title": "Komut ara",
-    "placeholder": "Komut ya da ayar yaz",
-    "none": "Eşleşen komut yok. Başka bir sözcük dene.",
+    "placeholder": "Komut ya da ayar yazın",
+    "none": "Eşleşen komut yok. Başka bir sözcük deneyin.",
     "page": "Sayfa",
     "current": "Kullanılıyor",
     "words": {
@@ -1527,8 +1529,8 @@
   "tips": {
     "title": "Bilmekte fayda var",
     "commands": "Ctrl+K her komutu ve her ayarı bulur.",
-    "import": "Siparişi (PDF, Excel, CSV) İçe aktar sayfasına bırak; eklenmeden önce sen gözden geçirirsin.",
-    "undo": "Ctrl+Z sildiğini geri getirir.",
+    "import": "Siparişi (PDF, Excel, CSV) İçe aktar sayfasına bırakın; eklenmeden önce siz gözden geçirirsiniz.",
+    "undo": "Ctrl+Z sildiğinizi geri getirir.",
     "done": "Anladım"
   }
 }

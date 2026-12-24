@@ -10,7 +10,7 @@ import { saveSettings, settings, theme } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { errorMessage } from '../inventory/labels';
 import { ShortcutList } from '../inventory/SmallDialogs';
-import { AUTHOR_URL, GUIDE_URL, openUrl, PROJECT_URL } from '../shell/commands';
+import { AUTHOR_URL, guideUrl, openUrl, PROJECT_URL } from '../shell/commands';
 import { Logo } from '../shell/Logo';
 import { appVersion } from '../shell/StatusBar';
 import { UpdatePanel } from '../shell/UpdatePanel';
@@ -39,7 +39,7 @@ export function About() {
         <div class="inline-actions">
           {link('github.com/bugragungoz', AUTHOR_URL)}
           {link(t('about.github'), PROJECT_URL)}
-          {link(t('menu.guide'), GUIDE_URL)}
+          {link(t('menu.guide'), guideUrl())}
           {link(t('settings.about.translate'), `${PROJECT_URL}/blob/master/CONTRIBUTING.md#translations`)}
         </div>
       </div>

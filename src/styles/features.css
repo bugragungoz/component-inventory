@@ -112,7 +112,7 @@
 .project-row > .muted { font-size: 12px; }
 .project-row .badge { grid-column: 1 / -1; justify-self: start; }
 .project-row:hover { background: var(--surface-2); }
-.project-row[aria-current='true'] { background: var(--accent-quiet); }
+.project-row[aria-current='true'] { background: var(--selected); }
 .project-move { display: flex; flex-direction: column; opacity: 0; }
 .project-item:hover .project-move, .project-move:focus-within { opacity: 1; }
 .project-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-6) var(--space-7); }
@@ -258,7 +258,7 @@
 .review-mode { grid-column: 1 / -1; margin: 0; }
 .review-apply { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
 /* Notices stand above it instead of on the choices. */
-.app:has(.review-foot) .snackbars { bottom: calc(var(--statusbar-h) + 120px); }
+.app:has(.review-foot) .snackbars { bottom: calc(var(--statusbar-h) + 136px); }
 .mapper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; margin-top: 10px; }
 .mapper-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; align-items: center; }
 .mapper-source { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
@@ -344,7 +344,8 @@
 .status-update { color: var(--accent-ink); }
 
 .inventory-empty { display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
-.tips { max-width: 460px; margin-bottom: var(--space-5); padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); font-size: 13px; }
+.inventory-empty .empty-state { margin-bottom: 0; }
+.tips { max-width: 460px; margin-bottom: auto; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); font-size: 13px; }
 .tips h3 { font-size: 13px; }
 .tips ul { margin: 8px 0 12px; padding-inline-start: 18px; }
 .settings-sub { font-size: 13px; font-weight: 600; }

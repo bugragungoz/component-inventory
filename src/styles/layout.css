@@ -225,6 +225,9 @@ span.titlebar-app > * { pointer-events: none; }
 
 /* A narrow window: the names of the pages become icons, then the name of the app goes. The menu, the
    settings and the buttons of the window always stay. */
+@media (max-width: 1000px) {
+  .titlebar:has(.nav) { container: titlebar / inline-size; }
+}
 @media (max-width: 860px) {
   .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .nav-count { display: none; }

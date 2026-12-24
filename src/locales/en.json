@@ -1044,7 +1044,9 @@
     },
     "export": {
       "title": "Export folder",
-      "none": "Not set: the save dialog asks each time."
+      "none": "Not set: the save dialog asks each time.",
+      "signature": "The author's signature on the PDF list",
+      "signatureHint": "\"bugra, github.com/bugragungoz\" at the foot of each page. The name of the app and the information in the file always stay."
     },
     "drive": {
       "title": "Google Drive sync",

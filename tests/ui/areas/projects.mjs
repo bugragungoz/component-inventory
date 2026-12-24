@@ -98,6 +98,9 @@ await scenario('labels, export, a KiCad parts list and auto-categorize', { local
   const pdf = await exportAs('PDF list');
   check('export: the PDF list is saved', !!pdf && pdf.endsWith('.pdf') && pdfPages(pdf) >= 1, pdf ?? 'nothing saved');
 
+  const info = pdf ? fs.readFileSync(pdf, 'latin1') : '';
+  check('export: the file says what made it', info.includes('/Author (bugra)') && info.includes('/Creator (Component Inventory'), info.match(/\/Creator[^\n]*/)?.[0] ?? 'no creator');
+
   // A KiCad schematic builds the project's parts list: two NE555 and one LM7805 match, R1 does not.
   const sym = (ref, value, x) => `  (symbol (lib_id "Device:U") (at ${x} 20 0) (unit 1)
     (property "Reference" "${ref}" (at ${x} 19 0))

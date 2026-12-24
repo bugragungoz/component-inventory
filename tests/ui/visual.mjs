@@ -23,7 +23,7 @@ const part = (code, category, subcategory, quantity, location = '') => ({
 
 /** Elements whose text is wider than their box, outside the places meant to truncate. */
 const CLIPPED = () => [...document.querySelectorAll('.titlebar-name, .settings-tab span, .theme-name, .bg-btn, .tab, .nav-item span, .bg-chip, .badge, .bg-field-label, .choice-text strong, .menu-item, .review-table th, h1, h2')]
-  .filter((el) => el.offsetParent !== null && !el.closest('.truncate, .sr-only') && el.scrollWidth > el.clientWidth + 1)
+  .filter((el) => el.offsetParent !== null && !el.closest('.truncate, .sr-only') && getComputedStyle(el).clipPath === 'none' && el.scrollWidth > el.clientWidth + 1)
   .map((el) => `${el.className || el.tagName}: "${el.textContent.trim().slice(0, 30)}"`);
 
 /** Sidebar names broken inside a word (B14: the owner wants whole words, never "Resi-stors"). */
@@ -52,10 +52,17 @@ const SCREENS = [
   ['projects', async (page) => { await page.locator('.nav-item').nth(1).click(); }],
   ['backups', async (page) => { await page.locator('.nav-item').nth(3).click(); }],
   ['settings', async (page) => { await page.locator('.titlebar-settings').click(); }],
+  ['settings-backups', async (page) => { await page.locator('.titlebar-settings').click(); await page.locator('[data-section=backups]').click(); }],
+  ['settings-about', async (page) => { await page.locator('.titlebar-settings').click(); await page.locator('[data-section=about]').click(); }],
+  ['commands', async (page) => { await page.keyboard.press('Control+k'); }],
 ];
 
-for (const [language, theme] of [['tr', 'dark'], ['en-XA', 'dark'], ['de', 'light'], ['ar', 'dark'], ['zh-CN', 'light'], ['ru', 'dark']]) {
-  const h = await startHarness({ locale: 'en-US', theme, viewport: { width: 960, height: 640 } });
+// The last two are the owner's language on a small screen (1280 x 720), as it is and at 150 percent.
+const SMALLEST = [960, 640];
+const RUNS = [['tr', 'dark', SMALLEST], ['en-XA', 'dark', SMALLEST], ['de', 'light', SMALLEST], ['ar', 'dark', SMALLEST], ['zh-CN', 'light', SMALLEST], ['ru', 'dark', SMALLEST],
+  ['tr', 'light', [1280, 720]], ['tr', 'dark', [853, 480]]];
+for (const [language, theme, [width, height]] of RUNS) {
+  const h = await startHarness({ locale: 'en-US', theme, viewport: { width, height } });
   await h.call('update_settings', { patch: { language } });
   for (const p of [part('LM7805', 'ICs', 'LDO Regulator', 7, 'Drawer C1'), part('IRFZ44N', 'Transistors', 'MOSFET N-Channel - Logic-Level', 1), part('R-10K', 'Resistors', 'SMD', 400),
     part('X-1', 'Uncategorized', '', 2), part('PASTE', 'Consumables', '', 1)]) {
@@ -67,8 +74,8 @@ for (const [language, theme] of [['tr', 'dark'], ['en-XA', 'dark'], ['de', 'ligh
     await go(h.page, h);
     await h.page.waitForTimeout(300);
     const overflow = await h.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    check(`${language} ${name}: no horizontal page overflow`, overflow <= 0, `${overflow}px`);
-    if (name === 'inventory' && language === 'tr') {
+    check(`${language} ${width} px ${name}: no horizontal page overflow`, overflow <= 0, `${overflow}px`);
+    if (name === 'inventory' && language === 'tr' && width >= 960) {
       // The owner's language: the toolbar keeps one line at the smallest window.
       const height = await h.page.locator('.toolbar').first().evaluate((el) => Math.round(el.getBoundingClientRect().height));
       check('tr inventory: the toolbar keeps one line', height < 70, `${height}px high`);
@@ -81,9 +88,14 @@ for (const [language, theme] of [['tr', 'dark'], ['en-XA', 'dark'], ['de', 'ligh
       const split = await h.page.evaluate(SPLIT_WORDS);
       check(`${language} inventory: sidebar names keep their words whole`, split.length === 0, split.join(', '));
     }
+    const off = await h.page.evaluate(() => [...document.querySelectorAll('.win-close, .titlebar-settings, .settings, .settings-foot .bg-btn, .commands, .bg-dialog')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight;
+    }).map((el) => el.className));
+    check(`${language} ${width} px ${name}: the window buttons and the open window are on the screen`, off.length === 0, off.join(', '));
     const clipped = await h.page.evaluate(CLIPPED);
-    check(`${language} ${name}: no label is cut off`, clipped.length === 0, clipped.slice(0, 4).join(' ; '));
-    await h.page.screenshot({ path: path.join(out, `${language}-${theme}-${name}.png`) });
+    check(`${language} ${width} px ${name}: no label is cut off`, clipped.length === 0, clipped.slice(0, 4).join(' ; '));
+    await h.page.screenshot({ path: path.join(out, `${language}-${theme}-${width}-${name}.png`) });
   }
   check(`${language}: dir is ${language === 'ar' ? 'rtl' : 'ltr'}`, (await h.page.evaluate(() => document.documentElement.dir)) === (language === 'ar' ? 'rtl' : 'ltr'));
   check(`${language}: no page errors`, h.state.errors.length === 0, h.state.errors.slice(0, 2).join(' ; '));

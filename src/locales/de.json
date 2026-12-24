@@ -43,7 +43,7 @@
   "about": {
     "github": "Projekt auf GitHub",
     "version": "Version {version}, MIT-Lizenz",
-    "what": "Führt ein Inventar elektronischer Bauteile auf deinem Computer und liest Bestellungen aus Shops, PDF- und Excel-Dateien.",
+    "what": "Führt ein Inventar elektronischer Bauteile auf Ihrem Computer und liest Bestellungen aus Shops, PDF- und Excel-Dateien.",
     "madeBy": "Von bugra",
     "details": "Technische Angaben",
     "themes": "Woher die Themen stammen",
@@ -93,14 +93,14 @@
     "loading": "{version} wird geladen: {done} MB von {total} MB",
     "loadingLabel": "Download",
     "ready": "Version {version} ist geladen und geprüft.",
-    "readyBody": "Die App schließt sich, Windows fragt vielleicht nach Erlaubnis, dann öffnet sich die neue Version. Deine Teile und Einstellungen bleiben.",
+    "readyBody": "Die App schließt sich, Windows fragt vielleicht nach Erlaubnis, dann öffnet sich die neue Version. Ihre Teile und Einstellungen bleiben.",
     "install": "Schließen und aktualisieren",
-    "onlyPage": "Diese Kopie wurde nicht installiert und kann sich nicht selbst ersetzen. Lade die neue Version von ihrer Seite.",
+    "onlyPage": "Diese Kopie wurde nicht installiert und kann sich nicht selbst ersetzen. Laden Sie die neue Version von ihrer Seite.",
     "errors": {
-      "network": "Die neue Version ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
-      "checksum": "Die Datei kam nicht vollständig an und wurde nicht verwendet. Lade sie erneut.",
-      "disk": "Die Datei konnte nicht gespeichert werden. Schaffe Platz auf dem Datenträger und versuche es erneut.",
-      "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; lade die neue von ihrer Seite."
+      "network": "Die neue Version ist nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
+      "checksum": "Die Datei kam nicht vollständig an und wurde nicht verwendet. Laden Sie sie erneut.",
+      "disk": "Die Datei konnte nicht gespeichert werden. Schaffen Sie Platz auf dem Datenträger und versuchen Sie es erneut.",
+      "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; laden Sie die neue von ihrer Seite."
     }
   },
   "table": {
@@ -1044,7 +1044,9 @@
     },
     "export": {
       "title": "Exportordner",
-      "none": "Nicht gesetzt: der Speichern-Dialog fragt jedes Mal."
+      "none": "Nicht gesetzt: der Speichern-Dialog fragt jedes Mal.",
+      "signature": "Signatur des Autors auf der PDF-Liste",
+      "signatureHint": "„bugra, github.com/bugragungoz“ am Fuß jeder Seite. Der Name der App und die Dateiinformationen bleiben immer."
     },
     "drive": {
       "title": "Google-Drive-Abgleich",
@@ -1505,7 +1507,7 @@
   "commands": {
     "title": "Befehle suchen",
     "placeholder": "Befehl oder Einstellung eingeben",
-    "none": "Kein Befehl passt. Versuche ein anderes Wort.",
+    "none": "Kein Befehl passt. Versuchen Sie ein anderes Wort.",
     "page": "Seite",
     "current": "Aktiv",
     "words": {
@@ -1527,7 +1529,7 @@
   "tips": {
     "title": "Gut zu wissen",
     "commands": "Ctrl+K findet jeden Befehl und jede Einstellung.",
-    "import": "Zieh eine Bestellung (PDF, Excel, CSV) auf die Importseite; du prüfst sie, bevor etwas hinzukommt.",
+    "import": "Ziehen Sie eine Bestellung (PDF, Excel, CSV) auf die Importseite; Sie prüfen sie, bevor etwas hinzukommt.",
     "undo": "Ctrl+Z holt Gelöschtes zurück.",
     "done": "Verstanden"
   }

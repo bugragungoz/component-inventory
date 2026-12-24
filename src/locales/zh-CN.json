@@ -954,7 +954,9 @@
     },
     "export": {
       "title": "导出文件夹",
-      "none": "未设置：每次由保存对话框询问。"
+      "none": "未设置：每次由保存对话框询问。",
+      "signature": "PDF 清单上的作者署名",
+      "signatureHint": "每页底部显示“bugra, github.com/bugragungoz”。应用名称和文件信息始终保留。"
     },
     "drive": {
       "title": "Google Drive 同步",

@@ -32,6 +32,7 @@
     "icons": "node tools/brand/icons.mjs",
     "brand": "node tools/brand/icons.mjs && node tools/brand/installer.mjs && node tools/brand/social.mjs",
     "shots": "cargo build -p inventory-bridge && vite build && node tests/ui/screenshots.mjs",
+    "demo": "npm run build:web && node tests/ui/demo.mjs",
     "verify": "npm run check:versions && npm run check:tokens && npm run check:locales && npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {

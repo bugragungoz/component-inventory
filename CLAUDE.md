@@ -5,7 +5,7 @@ Windows desktop app: a Rust core that owns the data (`crates/inventory-core`), a
 browser extension (`extension`) that shares the `packages/cinv` format with the app. Read
 `docs/REBUILD_BRIEF.md` for the owner's decisions, `docs/STATE.md` for where the work stands,
 `docs/FEEDBACK.md` for what the owner reported, `docs/adr/` for why things are as they are, and
-`docs/design/bugra/README.md` before touching the interface.
+`docs/design/bugra/README.md` and `docs/design/desktop-ui/README.md` before touching the interface.
 
 Talk to the owner in Turkish. Write code, comments, commits and docs in English.
 
@@ -20,6 +20,7 @@ npm run test:ui           # the built UI in Chromium against the real core (test
 npm run test:ext          # the built extension in Chromium on the fixture order pages
 npm run test:app          # Windows: the real app in WebView2, built with a test identifier and its own data
 npm run shots             # README screenshots (synthetic data)
+npm run demo              # the moving picture of the READMEs (needs ffmpeg)
 npm run brand             # app icons, installer images, social images
 npm run build             # Windows installers (on Windows)
 ```
@@ -39,6 +40,8 @@ compile it, say so.
 - Never `window.confirm`, `alert` or `prompt`: use `confirm()` from `src/state/dialogs.ts`.
 - Bugra: tokens only for color, no all-caps labels, no emoji, pills, borders instead of shadows except on
   floating layers, a 2 px focus ring; additions are marked "(added)" and listed in `docs/design/ADDED.md`.
+- The app has 33 themes (`docs/design/themes.json`, `npm run tokens`): look at a change in a dark, a light and
+  a square one. Text on `selected` is `ink`, never `accent-ink`.
 - Every visible string goes through `t()` with keys in all six locale files (`npm run check:locales`).
 - Real shop pages hold personal data: only scrubbed fixtures go into `test-fixtures/`.
 - No model or tool names in code, commits or docs; the only exception is the last line of the READMEs,
