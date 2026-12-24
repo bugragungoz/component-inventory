@@ -27,6 +27,9 @@ export interface BulkPart {
   location?: string;
   resistance?: string;
   tolerance?: string;
+  voltage_max?: number | null;
+  current_max?: number | null;
+  power_rating?: number | null;
 }
 
 /** What the bundled library answered for a code. It may be a longer code that only starts alike. */
@@ -148,6 +151,12 @@ export function normalizeSuggestions(parts: BulkPart[], stored: (name: string) =
   return out;
 }
 
+/** The same package under another name: TO-92 and TO-92-3, SOIC-8 and SOP-8, DIP-8 and PDIP-8. */
+function samePackage(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((s) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^SO(IC|P)?(?=\d)/, 'SO').replace(/^[PC]DIP/, 'DIP')) as [string, string];
+  return x.startsWith(y) || y.startsWith(x);
+}
+
 /** Empty fields (and search-page datasheet links) the library or the built-in list knows. */
 export function enrichSuggestions(parts: BulkPart[], library: Array<LibraryHint | null> = []): Suggestion[] {
   const out: Suggestion[] = [];
@@ -155,8 +164,9 @@ export function enrichSuggestions(parts: BulkPart[], library: Array<LibraryHint 
     const match = libraryMatch(part.part_code, library[i]);
     const built = lookupCanonical(part.part_code);
     const sources: Array<[PartHint, boolean]> = [];
+    if (built?.match === 'exact') sources.push([built.data, true]);
     if (match === 'exact') sources.push([library[i]!, true]);
-    if (built && built.match !== 'pattern') sources.push([built.data, built.match === 'exact']);
+    if (built?.match === 'variant') sources.push([built.data, false]);
     // Another ending is often another maker and another package.
     if (match === 'variant') sources.push([{ ...library[i]!, package: '', manufacturer: '' }, false]);
     // A board that carries the name of its chip has neither its package nor its datasheet.
@@ -166,13 +176,19 @@ export function enrichSuggestions(parts: BulkPart[], library: Array<LibraryHint 
     let sure = true;
     for (const [known, exact] of sources) {
       if (!categoryConsistent(part, known)) continue;
+      const fromLibrary = known !== built?.data;
+      const own = part.package.trim();
       const fill = (key: Fillable, value: string | undefined) => {
         if (!value || patch[key]) return;
         patch[key] = value;
-        sure &&= exact;
+        // The library has one maker's version of a number that others sell in another package.
+        const kindOnly = key === 'category' || key === 'subcategory';
+        sure &&= exact && (!fromLibrary || kindOnly || (own !== '' && key !== 'manufacturer'));
       };
-      if (isWeakDatasheetUrl(part.datasheet_url)) fill('datasheet_url', known.datasheet_url);
-      for (const key of ['description', 'manufacturer', 'package'] as const) if (!part[key].trim()) fill(key, known[key]);
+      const packageNow = own || patch.package;
+      const otherVersion = fromLibrary && !!packageNow && !!library[i]!.package && !samePackage(packageNow, library[i]!.package!);
+      if (!otherVersion && isWeakDatasheetUrl(part.datasheet_url)) fill('datasheet_url', known.datasheet_url);
+      for (const key of ['description', 'manufacturer', 'package'] as const) if (!otherVersion && !part[key].trim()) fill(key, known[key]);
       if (isUncategorized(part.category)) fill('category', normalizeCategory(known.category));
       if (!part.subcategory.trim() && (isUncategorized(part.category) ? patch.category : normalizeCategory(part.category)) === normalizeCategory(known.category)) fill('subcategory', known.subcategory);
     }
@@ -193,8 +209,9 @@ function numberKey(p: BulkPart): string {
   return key.length > 3 && /\d/.test(key) ? key : '';
 }
 
-/** Two details that are both known and differ make two parts: 10K in 0603 and 10K in 0805. */
+/** Two details that are both known and differ make two parts: 10K in 0603 and 10K in 0805, 100uF for 16 V and for 50 V. */
 function mayBeSame(a: BulkPart, b: BulkPart): boolean {
+  if ((['voltage_max', 'current_max', 'power_rating'] as const).some((k) => a[k] != null && b[k] != null && a[k] !== b[k])) return false;
   if (!isUncategorized(a.category) && !isUncategorized(b.category) && !sameCategory(a.category, b.category)) return false;
   return (['package', 'resistance', 'tolerance'] as const).every((k) => !a[k]?.trim() || !b[k]?.trim() || normaliseDetail(a[k]!) === normaliseDetail(b[k]!));
 }
