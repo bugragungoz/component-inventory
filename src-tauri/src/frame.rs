@@ -11,6 +11,7 @@ use tauri::{Theme, WebviewWindow};
 static DARK: AtomicBool = AtomicBool::new(true);
 
 /// Colors of the tokens (`src/styles/tokens.css`): `surface`, `ink`, `bg`, and `line-strong` on `surface`.
+#[cfg_attr(not(windows), allow(dead_code))] // Only Windows can color its frame; the tests compare them everywhere.
 struct Colors {
     caption: [u8; 3],
     text: [u8; 3],
