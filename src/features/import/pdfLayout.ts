@@ -576,7 +576,7 @@ function tableRows(table: Table): Read | null {
       if (!c.length) return;
       out[t.columns[k]!.name] = k === t.count ? c.map(countText).join(' ') : codeColumns[k] ? wrappedCode(c) : c.join(' ');
       // Whether the code has a space where it was broken cannot be seen.
-      if (codeColumns[k] && c.some((s, i) => i > 0 && !HYPHEN_END.test(c[i - 1]!))) unsure.add(r);
+      if (codeColumns[k] && c.some((_, i) => i > 0 && !HYPHEN_END.test(c[i - 1]!))) unsure.add(r);
     });
     if (urls[r]) out.Link = urls[r]!;
     if (codeColumn !== -1 && often[codeColumn]! > 0.8 && !row[codeColumn]!.length) unsure.add(r);
