@@ -1,10 +1,86 @@
-//! Difference between a backup and the current database, by part code.
+//! Differences between two states of a part, and between a backup and the current database.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::model::{BackupDiff, ChangedPart, Component, FieldChange};
+use crate::db::is_blank;
+use crate::model::{BackupDiff, ChangedPart, Component, FieldChange, UNCATEGORIZED};
+
+/// The fields of a part. Its parameters and the owner's columns come after them, as
+/// "attributes.<key>" and "custom_fields.<key>".
+const FIELDS: &[&str] = &[
+    "part_code",
+    "category",
+    "subcategory",
+    "quantity",
+    "package",
+    "manufacturer",
+    "mpn",
+    "location",
+    "preferred_supplier",
+    "voltage_max",
+    "current_max",
+    "resistance",
+    "tolerance",
+    "power_rating",
+    "description",
+    "datasheet_url",
+    "unit_price",
+    "notes",
+    "image_path",
+];
+
+/// A field of a part (as JSON) by its name.
+pub fn field<'a>(part: &'a Value, name: &str) -> &'a Value {
+    match name.split_once('.') {
+        Some((group, key)) => &part[group][key],
+        None => &part[name],
+    }
+}
+
+pub fn set_field(part: &mut Value, name: &str, value: Value) {
+    match name.split_once('.') {
+        Some((group, key)) if value.is_null() => {
+            if let Some(values) = part.get_mut(group).and_then(Value::as_object_mut) {
+                values.remove(key);
+            }
+        }
+        Some((group, key)) => part[group][key] = value,
+        None => part[name] = value,
+    }
+}
+
+/// Nothing in a field: missing, null or empty text, and for the category "Uncategorized".
+pub fn blank(name: &str, v: &Value) -> bool {
+    is_blank(Some(v)) || (name == "category" && v == UNCATEGORIZED)
+}
+
+/// Whether two values of a field say the same. A number that went through JSON text may differ from
+/// the one in the database in its last digit.
+pub fn same(name: &str, a: &Value, b: &Value) -> bool {
+    match (a.as_f64(), b.as_f64()) {
+        (Some(x), Some(y)) => x == y || (x - y).abs() <= 1e-12 * x.abs().max(y.abs()),
+        _ => a == b || (blank(name, a) && blank(name, b)),
+    }
+}
+
+/// Every field in which two states of a part differ.
+pub fn changes(before: &Component, after: &Component) -> Vec<FieldChange> {
+    let json = |c: &Component| serde_json::to_value(c).unwrap_or(Value::Null);
+    let (before, after) = (json(before), json(after));
+    let mut names: Vec<String> = FIELDS.iter().map(|f| f.to_string()).collect();
+    for group in ["attributes", "custom_fields"] {
+        let keys: BTreeSet<&String> = [&before, &after].iter().filter_map(|c| c[group].as_object()).flat_map(|o| o.keys()).collect();
+        names.extend(keys.into_iter().map(|key| format!("{group}.{key}")));
+    }
+    let differs = |name: &String| !same(name, field(&before, name), field(&after, name));
+    names
+        .into_iter()
+        .filter(differs)
+        .map(|name| FieldChange { before: field(&before, &name).clone(), after: field(&after, &name).clone(), field: name })
+        .collect()
+}
 
 pub const DIFF_FIELDS: &[&str] = &[
     "category",

@@ -121,9 +121,10 @@ fn undo_reverses_only_that_batch() {
     let first = import(&core, ImportMode::Add, vec![row("A", 10), row("B", 5)]);
     let second = import(&core, ImportMode::Add, vec![row("A", 1), row("C", 7)]);
     let u = api::undo_import(&core, IdArgs { id: first.batch_id }).unwrap();
-    assert!(u.notes.is_empty(), "{:?}", u.notes);
-    // A was created by the first import and got +1 from the second: only the 10 go away.
+    // A was created by the first import and got +1 from the second: only the 10 go away, and a note
+    // says why the part stays.
     assert_eq!(qty(&core, "A"), Some(1));
+    assert_eq!(u.notes.iter().map(|n| (n.part_code.as_str(), n.reason.as_str())).collect::<Vec<_>>(), [("A", "imported_since")]);
     // B came only from the first import: it is removed.
     assert_eq!(qty(&core, "B"), None);
     assert_eq!(qty(&core, "C"), Some(7));
@@ -133,9 +134,9 @@ fn undo_reverses_only_that_batch() {
     assert_eq!(batches.iter().find(|b| b.id == first.batch_id).unwrap().status, "undone");
     assert_eq!(batches.iter().find(|b| b.id == second.batch_id).unwrap().status, "applied");
     let u2 = api::undo_import(&core, IdArgs { id: second.batch_id }).unwrap();
-    // C, and A (created by the first import, emptied now), both go.
-    assert_eq!(u2.deleted, 2);
-    assert!(api::list_components(&core, NoArgs {}).unwrap().is_empty());
+    // C goes. A was there before the second import, so it stays, with no piece left.
+    assert_eq!(u2.deleted, 1);
+    assert_eq!((qty(&core, "A"), qty(&core, "C")), (Some(0), None));
 }
 
 #[test]

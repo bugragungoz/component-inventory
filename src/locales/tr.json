@@ -760,7 +760,9 @@
       "edited_since": "{code} içe aktarmadan sonra düzenlenmiş; düzenlemeniz korundu.",
       "used_in_project": "{code} bir proje listesinde olduğu için silinmedi.",
       "stock_below": "{code} adedi içe aktarılandan az; 0 yapıldı.",
-      "code_taken": "{code} artık başka bir parçada."
+      "code_taken": "{code} artık başka bir parçada; bu parçanın kodu bu yüzden farklı.",
+      "counted_since": "{code} adedi daha sonraki bir içe aktarmadan geliyor; olduğu gibi kaldı.",
+      "imported_since": "{code} daha sonraki bir içe aktarmada da var; onun ekledikleri korundu."
     },
     "history": {
       "title": "Geçmiş içe aktarmalar",

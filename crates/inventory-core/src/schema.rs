@@ -2,8 +2,8 @@
 //!
 //! Version 0 is the old app's database (created by `src/app.js` with columns added later by
 //! `ALTER TABLE` in try/catch, so an old file may lack some of them). Version 1 is the rebuilt app.
-//! Version 2 gives a project a number of boards and brings the values of the owner's own columns
-//! over, which version 1 had left where the old app kept them.
+//! Version 2 gives a project a number of boards, keeps what each line of an import said, and brings
+//! the values of the owner's own columns over, which version 1 had left where the old app kept them.
 //! The caller backs the file up before `migrate` runs; every migration runs in one transaction.
 
 use rusqlite::{params, Connection, Transaction};
@@ -390,6 +390,9 @@ fn migrate_0_to_1(tx: &Transaction) -> Result<Vec<String>> {
 fn migrate_1_to_2(tx: &Transaction) -> Result<Vec<String>> {
     let mut msgs = Vec::new();
     add_column_if_missing(tx, "projects", "boards", "INTEGER NOT NULL DEFAULT 1", &mut msgs)?;
+    // What each line of an import said; an undo looks for the later imports of a part.
+    add_column_if_missing(tx, "import_batch_items", "line_json", "TEXT", &mut msgs)?;
+    tx.execute_batch("CREATE INDEX IF NOT EXISTS idx_batch_items_component ON import_batch_items(component_id)")?;
     let copied = copy_own_columns(tx)?;
     if copied > 0 {
         msgs.push(format!("copied {copied} values of the owner's own columns out of the parameters"));

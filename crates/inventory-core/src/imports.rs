@@ -1,19 +1,18 @@
 //! Atomic imports with an exact undo.
 //!
 //! One transaction per import. Every part the import creates, changes or removes is recorded in
-//! `import_batch_items` with its state before and after, and every stock movement it writes carries
-//! the batch id. Undo reverses only that batch: it gives back the quantity the import added (or
-//! set), restores fields only where nobody changed them since, and reports what it left alone.
+//! `import_batch_items` with its state before and after and with what the line said, and every stock
+//! movement it writes carries the batch id. `import_undo` takes an import back from these records.
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::components::{self, delete_in, find_by_code, get, insert, join_line, restore_in, sanitize, update};
+use crate::components::{self, delete_in, find_by_code, get, insert, join_line, sanitize, update};
 use crate::db::{int, is_blank, now, text};
+use crate::diff::blank;
 use crate::error::{invalid, CoreError, Result};
 use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, JsonObject, MAX_IMPORT_QUANTITY, MAX_QUANTITY, UNCATEGORIZED};
-use crate::movements::record_movement;
 
 /// As many lines as the app promises to hold parts.
 pub const MAX_IMPORT_ROWS: usize = 100_000;
@@ -133,8 +132,11 @@ pub struct ImportBatchDetail {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UndoNote {
     pub part_code: String,
-    /// "deleted_since", "edited_since", "used_in_project", "stock_below", "code_taken"
+    /// "deleted_since", "edited_since", "used_in_project", "stock_below", "code_taken",
+    /// "counted_since" (a later import set the count), "imported_since" (a later import has the part,
+    /// or set the field)
     pub reason: String,
+    /// The fields it is about, separated by a comma.
     pub field: Option<String>,
 }
 
@@ -327,6 +329,32 @@ fn same_fields(a: &ComponentInput, b: &ComponentInput) -> bool {
     a == b
 }
 
+/// What a line said, kept with its record. When an earlier import is undone it shows what this one
+/// would have done without that one.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct LineRecord {
+    /// Its values under the names of a part's fields, without the empty ones.
+    pub said: Value,
+    /// The names of those that were only suggestions.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub suggested: Vec<String>,
+    /// For a part "Replace everything" made: the parts-list lines it took over from the old one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lists: Option<Vec<BomLink>>,
+}
+
+impl LineRecord {
+    fn new(row: &ImportRow, input: &ComponentInput) -> Result<LineRecord> {
+        let mut said = serde_json::to_value(input)?;
+        if let Some(fields) = said.as_object_mut() {
+            fields.retain(|name, v| !blank(name, v) && !["id", "part_code", "quantity"].contains(&name.as_str()));
+            fields.retain(|_, v| v.as_object().is_none_or(|values| !values.is_empty()));
+        }
+        Ok(LineRecord { said, suggested: row.suggested.clone(), lists: None })
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn add_item(
     tx: &Transaction,
@@ -339,11 +367,13 @@ fn add_item(
     after: i64,
     before_json: Option<String>,
     after_json: Option<String>,
+    line: Option<&LineRecord>,
 ) -> Result<()> {
+    let line_json = line.map(serde_json::to_string).transpose()?;
     tx.execute(
-        "INSERT INTO import_batch_items (batch_id, seq, component_id, part_code, action, qty_before, qty_after, before_json, after_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-        params![batch, seq, c_id, code, action, before, after, before_json, after_json],
+        "INSERT INTO import_batch_items (batch_id, seq, component_id, part_code, action, qty_before, qty_after, before_json, after_json, line_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![batch, seq, c_id, code, action, before, after, before_json, after_json, line_json],
     )?;
     Ok(())
 }
@@ -390,7 +420,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
             lists.entry(c.part_code.to_uppercase()).or_default().extend(links.iter().cloned());
             let snap = DeletedSnapshot { components: vec![c.clone()], bom_rows: links };
             seq += 1;
-            add_item(&tx, batch, seq, c.id, &c.part_code, "removed", c.quantity, 0, Some(serde_json::to_string(&snap)?), None)?;
+            add_item(&tx, batch, seq, c.id, &c.part_code, "removed", c.quantity, 0, Some(serde_json::to_string(&snap)?), None, None)?;
         }
         let ids: Vec<i64> = all.iter().map(|c| c.id).collect();
         delete_in(&tx, &ids, "import-replace", Some(batch))?;
@@ -409,13 +439,17 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
     }
 
     for row in &rows {
+        let input = sanitize(&row_to_input(row))?;
+        let mut line = LineRecord::new(row, &input)?;
         let existing = if req.mode == ImportMode::Replace { None } else { find_for_line(&tx, &row.part_code, &folded)? };
         match existing {
             None => {
-                let input = sanitize(&row_to_input(row))?;
                 let created = insert(&tx, &input, "import", Some(batch))?;
-                for line in lists.remove(&created.part_code.to_uppercase()).unwrap_or_default() {
-                    join_line(&tx, &line, created.id)?;
+                if req.mode == ImportMode::Replace {
+                    for l in lists.remove(&created.part_code.to_uppercase()).unwrap_or_default() {
+                        join_line(&tx, &l, created.id)?;
+                    }
+                    line.lists = Some(components::bom_links_for(&tx, &[created.id])?);
                 }
                 seq += 1;
                 add_item(
@@ -429,6 +463,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                     created.quantity,
                     None,
                     Some(serde_json::to_string(&created)?),
+                    Some(&line),
                 )?;
                 res.created += 1;
                 res.pieces += created.quantity;
@@ -437,7 +472,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                 let next = sanitize(&merge_into(&c, row, req.mode))?;
                 if same_fields(&next, &ComponentInput::from(&c)) {
                     seq += 1;
-                    add_item(&tx, batch, seq, c.id, &c.part_code, "unchanged", c.quantity, c.quantity, None, None)?;
+                    add_item(&tx, batch, seq, c.id, &c.part_code, "unchanged", c.quantity, c.quantity, None, None, Some(&line))?;
                     res.unchanged += 1;
                     continue;
                 }
@@ -454,6 +489,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                     after.quantity,
                     Some(serde_json::to_string(&c)?),
                     Some(serde_json::to_string(&after)?),
+                    Some(&line),
                 )?;
                 res.updated += 1;
                 res.pieces += (after.quantity - c.quantity).max(0);
@@ -516,203 +552,4 @@ pub fn get_batch(conn: &Connection, id: i64) -> Result<ImportBatchDetail> {
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
     Ok(ImportBatchDetail { batch, items })
-}
-
-struct Item {
-    component_id: i64,
-    part_code: String,
-    action: String,
-    qty_before: i64,
-    qty_after: i64,
-    before_json: Option<String>,
-    after_json: Option<String>,
-}
-
-/// Field-by-field comparison helpers for undo. Values are compared as JSON so numbers and text
-/// work the same way.
-const UNDO_FIELDS: &[&str] = &[
-    "part_code",
-    "category",
-    "subcategory",
-    "package",
-    "manufacturer",
-    "mpn",
-    "location",
-    "preferred_supplier",
-    "description",
-    "datasheet_url",
-    "notes",
-    "resistance",
-    "tolerance",
-    "voltage_max",
-    "current_max",
-    "power_rating",
-    "unit_price",
-];
-
-fn field(c: &Value, f: &str) -> Value {
-    c.get(f).cloned().unwrap_or(Value::Null)
-}
-
-pub fn undo(conn: &mut Connection, batch_id: i64, backup_file: &str) -> Result<UndoResult> {
-    let tx = conn.transaction()?;
-    let res = undo_in(&tx, batch_id, backup_file)?;
-    tx.commit()?;
-    Ok(res)
-}
-
-/// What `undo` would do, without doing it.
-pub fn preview_undo(conn: &Connection, batch_id: i64) -> Result<UndoResult> {
-    let tx = conn.unchecked_transaction()?;
-    let res = undo_in(&tx, batch_id, "")?;
-    tx.rollback()?;
-    Ok(res)
-}
-
-fn undo_in(tx: &Transaction, batch_id: i64, backup_file: &str) -> Result<UndoResult> {
-    let status: Option<String> = tx.query_row("SELECT status FROM import_batches WHERE id = ?1", [batch_id], |r| r.get(0)).optional()?;
-    match status.as_deref() {
-        None => return Err(CoreError::NotFound(format!("import {batch_id}"))),
-        Some("applied") => {}
-        Some(_) => return Err(CoreError::Conflict("this import was already undone".into())),
-    }
-    let items: Vec<Item> = {
-        let mut stmt = tx.prepare(
-            "SELECT component_id, part_code, action, qty_before, qty_after, before_json, after_json
-               FROM import_batch_items WHERE batch_id = ?1 ORDER BY seq DESC",
-        )?;
-        let rows = stmt.query_map([batch_id], |r| {
-            Ok(Item {
-                component_id: r.get(0)?,
-                part_code: text(r, 1),
-                action: text(r, 2),
-                qty_before: int(r, 3),
-                qty_after: int(r, 4),
-                before_json: r.get(5)?,
-                after_json: r.get(6)?,
-            })
-        })?;
-        rows.collect::<std::result::Result<Vec<_>, _>>()?
-    };
-    let mode: String = tx.query_row("SELECT mode FROM import_batches WHERE id = ?1", [batch_id], |r| r.get(0))?;
-    let replace = mode == "replace";
-    let mut res = UndoResult { batch_id, backup_file: backup_file.to_string(), ..Default::default() };
-    let note = |res: &mut UndoResult, code: &str, reason: &str, field: Option<&str>| {
-        res.notes.push(UndoNote { part_code: code.to_string(), reason: reason.to_string(), field: field.map(str::to_string) });
-    };
-
-    for it in &items {
-        match it.action.as_str() {
-            "created" => {
-                let Some(current) = tx
-                    .query_row(
-                        &format!("SELECT {} FROM components WHERE id = ?1", components::COLUMNS),
-                        [it.component_id],
-                        components::from_row,
-                    )
-                    .optional()?
-                else {
-                    note(&mut res, &it.part_code, "deleted_since", None);
-                    continue;
-                };
-                let added = it.qty_after - it.qty_before;
-                let left = current.quantity - added;
-                let after: Value = it.after_json.as_deref().map(serde_json::from_str).transpose()?.unwrap_or(Value::Null);
-                let now_v = serde_json::to_value(&current)?;
-                let edited: Vec<&str> = UNDO_FIELDS.iter().copied().filter(|f| field(&now_v, f) != field(&after, f)).collect();
-                let in_project: i64 =
-                    tx.query_row("SELECT COUNT(*) FROM project_components WHERE component_id = ?1", [current.id], |r| r.get(0))?;
-                if replace || (left <= 0 && edited.is_empty() && in_project == 0) {
-                    delete_in(tx, &[current.id], "import-undo", Some(batch_id))?;
-                    res.deleted += 1;
-                    if left < 0 {
-                        note(&mut res, &it.part_code, "stock_below", None);
-                    }
-                } else {
-                    let qty = left.max(0);
-                    if left < 0 {
-                        note(&mut res, &it.part_code, "stock_below", None);
-                    }
-                    if !edited.is_empty() {
-                        note(&mut res, &it.part_code, "edited_since", None);
-                    } else if in_project > 0 {
-                        note(&mut res, &it.part_code, "used_in_project", None);
-                    }
-                    if qty != current.quantity {
-                        tx.execute("UPDATE components SET quantity = ?1, updated_at = ?2 WHERE id = ?3", params![qty, now(), current.id])?;
-                        record_movement(tx, current.id, &current.part_code, qty - current.quantity, qty, "import-undo", Some(batch_id))?;
-                    }
-                    res.reverted += 1;
-                }
-            }
-            "updated" => {
-                let current = match get(tx, it.component_id) {
-                    Ok(c) => c,
-                    Err(CoreError::NotFound(_)) => {
-                        note(&mut res, &it.part_code, "deleted_since", None);
-                        continue;
-                    }
-                    Err(e) => return Err(e),
-                };
-                let before: Value = it.before_json.as_deref().map(serde_json::from_str).transpose()?.unwrap_or(Value::Null);
-                let after: Value = it.after_json.as_deref().map(serde_json::from_str).transpose()?.unwrap_or(Value::Null);
-                let now_v = serde_json::to_value(&current)?;
-                let mut next_v = now_v.clone();
-                for f in UNDO_FIELDS {
-                    let (b, a, n) = (field(&before, f), field(&after, f), field(&now_v, f));
-                    if b == a {
-                        continue;
-                    }
-                    if n == a {
-                        next_v[*f] = b;
-                    } else {
-                        note(&mut res, &it.part_code, "edited_since", Some(f));
-                    }
-                }
-                let delta = it.qty_after - it.qty_before;
-                let left = current.quantity - delta;
-                if left < 0 {
-                    note(&mut res, &it.part_code, "stock_below", None);
-                }
-                // A part an earlier, already undone import created, that this undo empties, goes
-                // away too (unless it is on a BOM).
-                if left <= 0 {
-                    let created_by_undone: i64 = tx.query_row(
-                        "SELECT COUNT(*) FROM import_batch_items i JOIN import_batches b ON b.id = i.batch_id
-                          WHERE i.component_id = ?1 AND i.action = 'created' AND b.status = 'undone'",
-                        [current.id],
-                        |r| r.get(0),
-                    )?;
-                    let in_project: i64 =
-                        tx.query_row("SELECT COUNT(*) FROM project_components WHERE component_id = ?1", [current.id], |r| r.get(0))?;
-                    if created_by_undone > 0 && in_project == 0 {
-                        delete_in(tx, &[current.id], "import-undo", Some(batch_id))?;
-                        res.deleted += 1;
-                        continue;
-                    }
-                }
-                next_v["quantity"] = Value::from(left.clamp(0, MAX_QUANTITY));
-                let next_c: Component = serde_json::from_value(next_v)?;
-                let mut input = ComponentInput::from(&next_c);
-                if input.part_code != current.part_code && find_by_code(tx, &input.part_code)?.is_some() {
-                    note(&mut res, &it.part_code, "code_taken", Some("part_code"));
-                    input.part_code = current.part_code.clone();
-                }
-                let input = sanitize(&input)?;
-                update(tx, current.id, &input, "import-undo", Some(batch_id))?;
-                res.reverted += 1;
-            }
-            "removed" => {
-                let snap: DeletedSnapshot = it.before_json.as_deref().map(serde_json::from_str).transpose()?.unwrap_or_default();
-                let skipped = restore_in(tx, &snap, "import-undo", Some(batch_id))?;
-                res.restored += (snap.components.len() - skipped.len()) as i64;
-                for code in skipped {
-                    note(&mut res, &code, "code_taken", None);
-                }
-            }
-            _ => {}
-        }
-    }
-    tx.execute("UPDATE import_batches SET status = 'undone', undone_at = ?1 WHERE id = ?2", params![now(), batch_id])?;
-    Ok(res)
 }

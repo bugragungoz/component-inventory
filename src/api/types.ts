@@ -319,12 +319,25 @@ export interface ImportBatchDetail {
   items: Array<{ part_code: string; component_id: number; action: string; qty_before: number; qty_after: number }>;
 }
 
+/** What an undo left alone, one note for each part and reason. */
+export interface UndoNote {
+  part_code: string;
+  reason:
+    | 'deleted_since' | 'edited_since' | 'used_in_project' | 'stock_below' | 'code_taken'
+    /** A later import set the count. */
+    | 'counted_since'
+    /** A later import has the part, or set the field. */
+    | 'imported_since';
+  /** The fields it is about, separated by a comma. */
+  field: string | null;
+}
+
 export interface UndoResult {
   batch_id: number;
   reverted: number;
   deleted: number;
   restored: number;
-  notes: Array<{ part_code: string; reason: 'deleted_since' | 'edited_since' | 'used_in_project' | 'stock_below' | 'code_taken'; field: string | null }>;
+  notes: UndoNote[];
   backup_file: string;
 }
 

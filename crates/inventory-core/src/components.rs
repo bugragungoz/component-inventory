@@ -112,7 +112,7 @@ pub fn sanitize(input: &ComponentInput) -> Result<ComponentInput> {
     })
 }
 
-fn code_taken(tx: &Connection, part_code: &str, except_id: Option<i64>) -> Result<bool> {
+pub(crate) fn code_taken(tx: &Connection, part_code: &str, except_id: Option<i64>) -> Result<bool> {
     let n: i64 = tx.query_row(
         "SELECT COUNT(*) FROM components WHERE part_code = ?1 AND id <> ?2",
         params![part_code, except_id.unwrap_or(-1)],

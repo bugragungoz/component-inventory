@@ -14,7 +14,7 @@ use crate::model::*;
 use crate::projects::{self, BomLineInput, BomLinePatch, ProjectPatch};
 use crate::settings::{self, AppSettings};
 use crate::sync::{Outcome, SyncStatus};
-use crate::{backup, diff, movements};
+use crate::{backup, diff, import_undo, movements};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -363,13 +363,13 @@ pub fn get_import(core: &Core, a: IdArgs) -> Result<ImportBatchDetail> {
 
 /// What undoing this import would do now; nothing changes.
 pub fn preview_undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
-    core.read(|c| imports::preview_undo(c, a.id))
+    core.read(|c| import_undo::preview_undo(c, a.id))
 }
 
 pub fn undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
     core.read(|c| imports::get_batch(c, a.id))?;
     let b = core.backup("pre-undo")?;
-    core.write(|c| imports::undo(c, a.id, &b.file_name))
+    core.write(|c| import_undo::undo(c, a.id, &b.file_name))
 }
 
 pub fn list_projects(core: &Core, _: NoArgs) -> Result<Vec<Project>> {
