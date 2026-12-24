@@ -387,7 +387,7 @@ fn a_deleted_column_is_not_a_change_to_a_part() {
 
 /// Every line looks for its part under the later import; that must not take a walk through all of them.
 #[test]
-fn a_large_replace_under_another_one_is_undone_in_seconds() {
+fn a_large_replace_under_another_one_is_undone_about_as_fast_as_imported() {
     let (_d, core) = common::fresh();
     let project = api::create_project(&core, CreateProjectArgs { name: "Everything".into() }).unwrap().id;
     let rows =
@@ -401,8 +401,12 @@ fn a_large_replace_under_another_one_is_undone_in_seconds() {
     let line = |c: &Component| BomLineInput { project_id: project, component_id: c.id, required_qty: 1, ..Default::default() };
     api::add_bom_lines(&core, AddBomLinesArgs { lines: parts.iter().take(200).map(line).collect() }).unwrap();
     let first = import(ImportMode::Replace, "p");
+    // Measured against an import of the same size on the same computer: a limit in seconds fails on a slow one.
+    let start = std::time::Instant::now();
     import(ImportMode::Replace, "P");
+    let imported = start.elapsed();
     let start = std::time::Instant::now();
     api::undo_import(&core, IdArgs { id: first }).unwrap();
-    assert!(start.elapsed().as_secs_f64() < 10.0, "{:?}", start.elapsed());
+    let undone = start.elapsed();
+    assert!(undone < imported * 5, "undone in {undone:?}, imported in {imported:?}");
 }
