@@ -355,3 +355,25 @@ fn a_part_that_was_merged_since_is_named() {
     assert_eq!(notes(&r), [("LM358N", "deleted_since")]);
     assert_eq!(counts(&core), [("LM358".into(), 10)], "the pieces that went into another part stay there");
 }
+
+/// Every line looks for its part under the later import; that must not take a walk through all of them.
+#[test]
+fn a_large_replace_under_another_one_is_undone_in_seconds() {
+    let (_d, core) = common::fresh();
+    let project = api::create_project(&core, CreateProjectArgs { name: "Everything".into() }).unwrap().id;
+    let rows =
+        |letter: &str| (0..3_000).map(|i| ImportRow { part_code: format!("{letter}{i}"), quantity: 5, ..Default::default() }).collect();
+    let import = |mode, letter: &str| {
+        let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode, rows: rows(letter) };
+        api::apply_import(&core, ApplyImportArgs { request }).unwrap().batch_id
+    };
+    import(ImportMode::Add, "P");
+    let parts = api::list_components(&core, NoArgs {}).unwrap();
+    let line = |c: &Component| BomLineInput { project_id: project, component_id: c.id, required_qty: 1, ..Default::default() };
+    api::add_bom_lines(&core, AddBomLinesArgs { lines: parts.iter().take(200).map(line).collect() }).unwrap();
+    let first = import(ImportMode::Replace, "p");
+    import(ImportMode::Replace, "P");
+    let start = std::time::Instant::now();
+    api::undo_import(&core, IdArgs { id: first }).unwrap();
+    assert!(start.elapsed().as_secs_f64() < 10.0, "{:?}", start.elapsed());
+}

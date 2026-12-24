@@ -232,6 +232,8 @@ struct Undo<'a> {
     replaced_by: Option<i64>,
     /// Codes of the removed parts that nothing stands in for; they are needed again.
     wanted: HashSet<String>,
+    /// The parts that a "Replace everything" made, by batch and code.
+    heirs: HashMap<i64, HashMap<String, i64>>,
     res: UndoResult,
 }
 
@@ -245,7 +247,7 @@ fn undo_in(tx: &Transaction, batch: i64, backup_file: &str) -> Result<UndoResult
     let next_replace = "SELECT MIN(id) FROM import_batches WHERE id > ?1 AND mode = 'replace' AND status = 'applied'";
     let replaced_by = tx.query_row(next_replace, [batch], |r| r.get(0))?;
     let res = UndoResult { batch_id: batch, backup_file: backup_file.to_string(), ..Default::default() };
-    let mut undo = Undo { tx, batch, replaced_by, wanted: HashSet::new(), res };
+    let mut undo = Undo { tx, batch, replaced_by, wanted: HashSet::new(), heirs: HashMap::new(), res };
 
     let (removals, mut lines): (Vec<Item>, Vec<Item>) =
         items(tx, "i.batch_id = ?1", [batch])?.into_iter().partition(|it| it.action == "removed");
@@ -521,18 +523,12 @@ impl Undo<'_> {
     /// The parts-list lines of a part that the "Replace everything" `batch` found were `was` and are
     /// `is`. The part it made under the same code took them over.
     fn pass_lines_on(&mut self, batch: i64, code: &str, was: &[BomLink], is: &[BomLink]) -> Result<()> {
-        let sql = "SELECT id, part_code FROM import_batch_items WHERE batch_id = ?1 AND action = 'created'";
-        let mut heir = None;
-        {
-            let mut stmt = self.tx.prepare_cached(sql)?;
-            let mut rows = stmt.query([batch])?;
-            while let Some(r) = rows.next()? {
-                if fold(&text(r, 1)) == fold(code) {
-                    heir = Some(r.get::<_, i64>(0)?);
-                }
-            }
+        if let Entry::Vacant(heirs) = self.heirs.entry(batch) {
+            let mut stmt = self.tx.prepare("SELECT part_code, id FROM import_batch_items WHERE batch_id = ?1 AND action = 'created'")?;
+            let rows = stmt.query_map([batch], |r| Ok((fold(&text(r, 0)), r.get(1)?)))?;
+            heirs.insert(rows.collect::<std::result::Result<_, _>>()?);
         }
-        let Some(id) = heir else { return Ok(()) };
+        let Some(&id) = self.heirs[&batch].get(&fold(code)) else { return Ok(()) };
         for mut made in items(self.tx, "i.id = ?1", [id])? {
             // Version 1 left the lines behind when the file wrote the code in another case.
             let left_behind = made.line.is_none() && made.part_code != code;
