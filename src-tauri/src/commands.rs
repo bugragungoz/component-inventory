@@ -42,6 +42,7 @@ macro_rules! make_handler {
             crate::desktop::save_generated_file,
             crate::desktop::open_url,
             crate::desktop::open_folder,
+            crate::desktop::extension_folder,
             crate::desktop::take_deep_links,
             crate::desktop::check_update,
             crate::frame::set_window_theme,

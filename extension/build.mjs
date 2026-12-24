@@ -11,7 +11,7 @@ const out = path.join(root, 'dist');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
-for (const name of ['bridge', 'content']) {
+for (const name of ['bridge', 'content', 'popup']) {
   await build({
     configFile: false,
     logLevel: 'warn',
@@ -20,12 +20,13 @@ for (const name of ['bridge', 'content']) {
       outDir: out,
       emptyOutDir: false,
       minify: false,
-      target: 'chrome110',
+      target: 'chrome111',
       lib: { entry: path.join(root, 'src', `${name}.ts`), formats: ['iife'], name: `cinv_${name}`, fileName: () => `${name}.js` },
     },
   });
 }
 fs.cpSync(path.join(root, 'manifest.json'), path.join(out, 'manifest.json'));
+fs.cpSync(path.join(root, 'src', 'popup.html'), path.join(out, 'popup.html'));
 fs.cpSync(path.join(root, '_locales'), path.join(out, '_locales'), { recursive: true });
 fs.cpSync(path.join(root, 'icons'), path.join(out, 'icons'), { recursive: true });
 console.log('extension built ->', path.relative(process.cwd(), out));

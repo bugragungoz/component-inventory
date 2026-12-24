@@ -9,9 +9,10 @@ import tokens from '../../src/styles/tokens.css?inline';
 import { collect, type Collected } from './collect';
 import { diagnose } from './diagnose';
 import { msg } from './i18n';
+import { MARK } from './mark';
 import panelCss from './panel.css?inline';
+import { loadSwitches, onSwitches, shownOn, type Switches } from './switches';
 
-const MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5"/></svg>';
 
 function download(name: string, text: string): void {
   const a = document.createElement('a');
@@ -177,13 +178,34 @@ panel.addEventListener('click', async (e) => {
   }
 });
 
-document.documentElement.appendChild(host);
-void refresh();
 // Single-page shops add their data after load and change the URL without reloading.
-let checks = 0;
-const timer = setInterval(() => {
+let timer = 0;
+function show(): void {
+  removeOthers();
+  if (host.isConnected) return;
+  document.documentElement.appendChild(host);
   void refresh();
-  if (++checks >= 12) clearInterval(timer);
-}, 2500);
-window.addEventListener('popstate', () => void refresh());
-window.addEventListener('hashchange', () => void refresh());
+  let checks = 0;
+  timer = window.setInterval(() => {
+    removeOthers();
+    void refresh();
+    if (++checks >= 12) clearInterval(timer);
+  }, 2500);
+}
+
+function hide(): void {
+  clearInterval(timer);
+  host.remove();
+}
+
+/** An older copy of the extension that is still loaded from another folder would show a second panel. */
+function removeOthers(): void {
+  for (const other of document.querySelectorAll('[data-cinv]')) if (other !== host) other.remove();
+}
+
+const follow = (s: Switches) => (shownOn(s, location.hostname) ? show() : hide());
+void loadSwitches().then(follow);
+onSwitches(follow);
+const moved = () => { if (host.isConnected) void refresh(); };
+window.addEventListener('popstate', moved);
+window.addEventListener('hashchange', moved);

@@ -68,7 +68,9 @@ export const api = {
   saveGeneratedFile: (bytes: Uint8Array, fileName: string, extension: string) =>
     callWithBody<string | null>('save_generated_file', bytes, { 'x-file-name': fileName, 'x-extension': extension }),
   openUrl: (url: string) => callDesktop<null>('open_url', { url }),
-  openFolder: (target: 'data' | 'backups' | 'drive') => callDesktop<null>('open_folder', { target }),
+  /** Where the browser extension lies that was installed with the app; null when it is not there. */
+  extensionFolder: () => callDesktop<string | null>('extension_folder'),
+  openFolder: (target: 'data' | 'backups' | 'drive' | 'extension') => callDesktop<null>('open_folder', { target }),
   /** The window frame takes the colors of the theme. */
   setWindowTheme: (dark: boolean) => callDesktop<null>('set_window_theme', { dark }),
   takeDeepLinks: () => callDesktop<string[]>('take_deep_links'),

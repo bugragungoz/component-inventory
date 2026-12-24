@@ -279,6 +279,9 @@
 .settings-side h2 { font-size: 15px; margin-bottom: 4px; }
 .settings-side p { font-size: 12.5px; }
 .settings-main { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; max-width: 520px; }
+.settings-sub { font-size: 13px; font-weight: 600; }
+.steps { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-inline-start: 20px; font-size: 13px; }
+.steps li::marker { color: var(--muted); }
 .folder-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
 .folder-row > span:first-child { flex: 1; }
 .diff-panel { max-height: 54vh; overflow: auto; }

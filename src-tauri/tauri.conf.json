@@ -62,7 +62,8 @@
     "longDescription": "Keeps an inventory of electronic components on your computer and imports orders from Turkish electronics shops through a browser extension, PDF and Excel files.",
     "homepage": "https://github.com/bugragungoz/component-inventory",
     "resources": {
-      "../patched.db": "patched.db"
+      "../patched.db": "patched.db",
+      "../extension/dist/": "extension/"
     },
     "icon": [
       "icons/32x32.png",

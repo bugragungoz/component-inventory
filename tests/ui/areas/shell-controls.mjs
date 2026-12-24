@@ -128,4 +128,24 @@ await scenario('the window frame follows the theme', { locale: 'en-US' }, async 
   check('and changes with it', h.state.frame !== before && h.state.frame === await shown(), `${h.state.frame} / ${await shown()}`);
 });
 
+await scenario('the browser extension is set up from the settings', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await h.open();
+  await page.locator('.nav-item').nth(2).click();
+  await page.getByRole('button', { name: 'Eklentiyi kur' }).click();
+  const section = page.locator('.settings-section', { has: page.locator('#settings-extension') });
+  await section.getByText('Program Files').waitFor();
+  check('the import page leads to its section', await section.locator('h2').evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  await section.getByRole('button', { name: 'Yolu kopyala' }).click();
+  await page.waitForTimeout(200);
+  check('the path is copied', (await page.evaluate(() => navigator.clipboard.readText())).endsWith('extension'));
+  await section.getByRole('button', { name: 'Klasörü aç' }).click();
+  await page.waitForTimeout(200);
+  check('the folder opens', h.state.opened.includes('folder:extension'), h.state.opened.join());
+  await section.getByRole('switch').click();
+  await page.waitForTimeout(300);
+  check('lists from it can be switched off', (await h.call('get_settings', {})).browser_links === false);
+});
+
 finish('shell-controls');

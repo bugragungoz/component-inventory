@@ -10,6 +10,7 @@ Node.js 22.22.2 or newer, Rust stable (1.89 or newer). On Linux the Tauri shell 
 
 ```bash
 npm ci
+npm run ext:build    # once: the shell bundles the extension
 npm run dev          # the app
 npm run verify       # versions, tokens, locales, lint, colors, types, unit tests
 cargo test --workspace

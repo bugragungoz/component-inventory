@@ -224,6 +224,22 @@ pub enum FolderTarget {
     Data,
     Backups,
     Drive,
+    Extension,
+}
+
+/// The browser extension of this version: beside the installed app, or as built in the repository.
+fn extension_dir(app: &AppHandle) -> Option<PathBuf> {
+    let installed = app.path().resource_dir().ok().map(|d| d.join("extension"));
+    let built = cfg!(debug_assertions).then(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../extension/dist"));
+    let dir = installed.into_iter().chain(built).find(|d| d.join("manifest.json").is_file())?;
+    // The browser's folder dialog does not take the long form \\?\C:\... of a path.
+    let text = dir.to_string_lossy().into_owned();
+    Some(PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text)))
+}
+
+#[tauri::command]
+pub fn extension_folder(app: AppHandle) -> Option<String> {
+    extension_dir(&app).map(|d| d.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
@@ -237,6 +253,9 @@ pub fn open_folder(app: AppHandle, state: State<'_, AppState>, target: FolderTar
             Some(p) => PathBuf::from(p),
             None => return Err(ApiError::new("not_found", "no Drive folder chosen")),
         },
+        FolderTarget::Extension => {
+            extension_dir(&app).ok_or_else(|| ApiError::new("not_found", "the extension is not installed with this copy"))?
+        }
     };
     app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(io)
 }

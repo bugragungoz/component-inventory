@@ -12,6 +12,7 @@ import { chooseField, IMPORT_FIELDS, ownTarget, type ColumnTarget } from '../../
 import { parseUserQuantity } from '../../domain/number';
 import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
+import { settingsTarget, view } from '../../state/ui';
 import { components, customColumns } from '../../state/inventory';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
 import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierImport } from './apply';
@@ -130,6 +131,7 @@ function SourcePicker() {
           <Icon name="globe" size={22} />
           <h3>{t('import.sources.extension.title')}</h3>
           <p class="muted">{t('import.sources.extension.body')}</p>
+          <Button size="sm" onClick={() => { settingsTarget.value = 'extension'; view.value = 'settings'; }}>{t('import.sources.extension.setup')}</Button>
         </div>
         <div class="source-card">
           <Icon name="filePdf" size={22} />

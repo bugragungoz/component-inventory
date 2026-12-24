@@ -45,18 +45,22 @@ Verilerin yeri: `%APPDATA%\com.bugragungoz.component-inventory` (Ayarlar'da da y
 
 ### Tarayıcı eklentisi (Brave, Chrome, Edge)
 
-1. Aynı sürüm sayfasından `component-inventory-extension-<sürüm>.zip` dosyasını indirip kalıcı bir
-   klasöre açın (örneğin `Belgeler\component-inventory-extension`).
-2. Adres çubuğuna `brave://extensions` (ya da `chrome://extensions`, `edge://extensions`) yazın,
-   sağ üstten **Geliştirici modu**nu açın.
-3. **Paketlenmemiş öğe yükle**'ye basıp açtığınız klasörü seçin.
-4. Desteklenen bir mağazanın sipariş sayfasını açın. Sağ alttaki panel kaç satır bulduğunu yazar:
+Eklenti uygulamayla birlikte kurulur; tarayıcıya bir kez tanıtmanız gerekir. Uygulamada **Ayarlar** >
+**Tarayıcı eklentisi** bölümü adımları ve klasörün yolunu gösterir:
+
+1. Adres çubuğuna `brave://extensions` (ya da `chrome://extensions`, `edge://extensions`) yazın,
+   **Geliştirici modu**nu açın. Eklentinin eski bir kopyası listedeyse kaldırın.
+2. **Paketlenmemiş öğe yükle**'ye basın, Ayarlar'dan kopyaladığınız yolu yapıştırıp klasörü seçin.
+3. Desteklenen bir mağazanın sipariş sayfasını açın. Sağ alttaki panel kaç satır bulduğunu yazar:
    **Uygulamaya aktar** uygulamada inceleme ekranını açar. Tarayıcı "uygulama açılsın mı?" diye
    sorarsa izin verin.
 
+**Açıp kapatma:** Tarayıcıdaki eklenti düğmesi paneli tamamen ya da tek bir mağazada kapatır. Eklentiden
+gelen listelerin uygulamada açılması da Ayarlar'dan kapatılabilir.
+
 Uygulama açılmazsa panelde **Dosya olarak kaydet**'e basın ve inen `.cinv.json` dosyasını uygulamanın
-İçe aktar ekranına bırakın. Yeni sürümler geldikçe zip'i aynı klasöre açıp eklenti kartındaki yenile düğmesine
-basmanız yeter.
+İçe aktar ekranına bırakın. Uygulama güncellenince eklenti de yenilenir; tarayıcı yenisini bir sonraki
+açılışında alır. Eklenti ayrıca sürüm sayfasında zip olarak da durur.
 
 ## Sonra eklenecekler
 

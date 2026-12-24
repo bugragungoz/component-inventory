@@ -9,6 +9,8 @@ import type { ImportMode, LibraryPart, RecognizedPage } from '../../api/types';
 import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
 import { customColumns } from '../../state/inventory';
+import { errorMessage } from '../inventory/labels';
+import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type DraftRow, type Edit, type SourceTable } from './draft';
@@ -191,6 +193,19 @@ export async function openFiles(files: File[]): Promise<void> {
 /** Deep links the shell queued (from the extension). */
 export async function openDeepLinks(): Promise<void> {
   const taken = await api.takeDeepLinks().catch(() => [] as string[]);
+  if (!taken.length) return;
+  if (settings.value?.browser_links === false) {
+    const open = async () => {
+      await saveSettings({ browser_links: true });
+      await queueLinks(taken);
+    };
+    toast(t('import.linksOff'), { tone: 'warn', actionLabel: t('import.linksTurnOn'), onAction: () => open().catch((e) => { toast(errorMessage(e), { tone: 'warn' }); }) });
+    return;
+  }
+  await queueLinks(taken);
+}
+
+async function queueLinks(taken: string[]): Promise<void> {
   let queued = false;
   for (const url of new Set(taken)) {
     if (waiting.value.some((w) => 'url' in w && w.url === url)) continue;

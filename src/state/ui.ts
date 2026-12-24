@@ -5,6 +5,8 @@ import type { Component } from '../api/types';
 export type View = 'inventory' | 'projects' | 'import' | 'backups' | 'settings';
 
 export const view = signal<View>('inventory');
+/** The section of the settings to show when they open. */
+export const settingsTarget = signal<string | null>(null);
 /** The part shown in the detail panel. */
 export const detailId = signal<number | null>(null);
 /** The edit dialog: a part to edit, 'new' for a new one, null when closed. */

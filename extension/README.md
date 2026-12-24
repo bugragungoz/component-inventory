@@ -8,8 +8,9 @@ read line by line, and carts and product pages through the shop's structured dat
 
 ## Install (Brave, Chrome, Edge)
 
-The extension is not in a store. Take `component-inventory-extension-<version>.zip` from the
-[releases](https://github.com/bugragungoz/component-inventory/releases) and unzip it, or build it:
+The extension is not in a store. It is installed with the app: **Settings** > **Browser extension**
+shows its folder and the steps. The [releases](https://github.com/bugragungoz/component-inventory/releases)
+hold it as `component-inventory-extension-<version>.zip` too, and it can be built:
 
 ```bash
 npm ci
@@ -17,7 +18,17 @@ npm run ext:build      # extension/dist
 ```
 
 Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`), turn on **Developer mode**,
-choose **Load unpacked** and select the unzipped folder (or `extension/dist`).
+choose **Load unpacked** and select that folder. The `key` in the manifest gives the extension the same
+id from every folder, so its switches stay.
+
+## What it may do
+
+- It runs only on the pages of the shops in `manifest.json`, over https.
+- Its one permission is `storage`, for its own switches. It has no background script, no access to other
+  sites, cookies or history, and it makes no network request: a list leaves the page only as a link to the
+  app or as a file, after a click.
+- The button of the extension switches the panel off, everywhere or in one shop. Switched off, the
+  panel is gone from open pages at once and nothing is read.
 
 ## Use
 

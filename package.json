@@ -12,7 +12,7 @@
     "dev": "tauri dev",
     "dev:web": "vite",
     "build": "tauri build",
-    "build:web": "npm run tokens && vite build",
+    "build:web": "npm run tokens && vite build && npm run ext:build",
     "tauri": "tauri",
     "tokens": "node tools/tokens/build-tokens.mjs",
     "check:tokens": "node tools/tokens/build-tokens.mjs --check",

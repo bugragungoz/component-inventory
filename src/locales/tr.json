@@ -714,7 +714,8 @@
     "sources": {
       "extension": {
         "title": "Mağaza sayfasından",
-        "body": "Tarayıcı eklentisi Özdisan, Motorobit veya Robocombo'daki siparişinizi okur ve burada açar."
+        "body": "Tarayıcı eklentisi Özdisan, Motorobit veya Robocombo'daki siparişinizi okur ve burada açar.",
+        "setup": "Eklentiyi kur"
       },
       "pdf": {
         "title": "Yazdırılmış sayfa",
@@ -979,7 +980,9 @@
       "one": "{count} parça silindi.",
       "other": "{count} parça silindi."
     },
-    "undoIntro": "Önce yedek alınır. Şunlar değişir:"
+    "undoIntro": "Önce yedek alınır. Şunlar değişir:",
+    "linksOff": "Tarayıcı eklentisinden bir liste geldi ama bu listelerin açılması kapalı.",
+    "linksTurnOn": "Aç ve incele"
   },
   "settings": {
     "range": "{min} ile {max} arasında bir tam sayı yazın.",
@@ -1079,6 +1082,21 @@
       "libraryOff": "Bulunamadı",
       "languages": "Diller",
       "translate": "Çeviriye yardım et"
+    },
+    "extension": {
+      "title": "Tarayıcı eklentisi",
+      "hint": "Mağaza sayfasındaki siparişinizi okur, incelemeniz için burada açar. Uygulamayla birlikte gelir; Brave, Chrome ve Edge'de çalışır.",
+      "links": "Eklentiden gelen listeleri aç",
+      "linksHint": "Mağaza sayfalarındaki panelin kendi anahtarı vardır: tarayıcıdaki eklenti düğmesi.",
+      "setup": "Bir kez kurulur",
+      "step1": "Tarayıcınızda brave://extensions, chrome://extensions ya da edge://extensions sayfasını açın.",
+      "step2": "Geliştirici modunu açın. Listede eklentinin eski bir kopyası varsa kaldırın.",
+      "step3": "Paketlenmemiş öğe yükle düğmesine basın, aşağıdaki yolu yapıştırıp Klasör Seç'e basın.",
+      "copy": "Yolu kopyala",
+      "copied": "Yol kopyalandı.",
+      "open": "Klasörü aç",
+      "update": "Uygulama güncellenince eklenti de yenilenir. Tarayıcı yenisini bir sonraki açılışında ya da eklenti kartındaki yenile düğmesine basınca alır.",
+      "missing": "Uygulamanın bu kopyası eklenti olmadan derlenmiş."
     }
   },
   "field": {

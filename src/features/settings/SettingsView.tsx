@@ -17,6 +17,7 @@ import { confirm } from '../../state/dialogs';
 import { components, customColumns, loadInventory } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
+import { settingsTarget } from '../../state/ui';
 import { restoredFrom } from '../backups/BackupsView';
 import { bulkDone } from '../inventory/actions';
 import { errorMessage } from '../inventory/labels';
@@ -63,10 +64,18 @@ export function SettingsView() {
   const [baseName, setBaseName] = useState(s?.drive_base_name ?? '');
   const [baseError, setBaseError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [extension, setExtension] = useState<string | null>(null);
   useEffect(() => {
     api.appInfo().then(setInfo, () => {});
+    api.extensionFolder().then(setExtension, () => {});
     void readAppVersion().then((v) => { if (v) appVersion.value = v; });
   }, []);
+  const shown = !!s;
+  useLayoutEffect(() => {
+    if (!shown || !settingsTarget.value) return;
+    document.getElementById(`settings-${settingsTarget.value}`)?.scrollIntoView();
+    settingsTarget.value = null;
+  }, [shown]);
   useLayoutEffect(() => setBaseName(s?.drive_base_name ?? ''), [s?.drive_base_name]);
   if (!s) return null;
 
@@ -217,6 +226,25 @@ export function SettingsView() {
           {sync?.files.length ? <p class="muted mono small">{sync.files.join(', ')}</p> : null}
         </Section>
 
+        <Section id="extension" title={t('settings.extension.title')} hint={t('settings.extension.hint')}>
+          <Switch label={t('settings.extension.links')} checked={s.browser_links} onChange={(on) => save({ browser_links: on })} hint={t('settings.extension.linksHint')} />
+          {extension ? (
+            <>
+              <h3 class="settings-sub">{t('settings.extension.setup')}</h3>
+              <ol class="steps">
+                <li>{t('settings.extension.step1')}</li>
+                <li>{t('settings.extension.step2')}</li>
+                <li>{t('settings.extension.step3')}</li>
+              </ol>
+              <div class="folder-row">
+                <span class="mono truncate" title={extension}>{extension}</span>
+                <Button size="sm" icon="copy" onClick={() => void navigator.clipboard?.writeText(extension).then(() => toast(t('settings.extension.copied'), { tone: 'ok' }), () => {})}>{t('settings.extension.copy')}</Button>
+                <Button size="sm" variant="quiet" icon="folder" onClick={() => void api.openFolder('extension').catch((e) => toast(errorMessage(e), { tone: 'warn' }))}>{t('settings.extension.open')}</Button>
+              </div>
+              <p class="muted">{t('settings.extension.update')}</p>
+            </>
+          ) : <p class="muted">{t('settings.extension.missing')}</p>}
+        </Section>
         <Section id="columns" title={t('settings.columns.title')} hint={t('settings.columns.hint')}>
           {customColumns.value.length ? (
             <ul class="plain-list">

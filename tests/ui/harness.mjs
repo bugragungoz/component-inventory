@@ -99,6 +99,7 @@ const DESKTOP = {
   take_deep_links: (_a, s) => s.deepLinks.splice(0),
   check_update: (a, s) => s.update(a),
   open_url: (a, s) => { s.opened.push(a.url); return null; },
+  extension_folder: (_a, s) => (s.extensionFolder === undefined ? 'C:\\Program Files\\Component Inventory\\extension' : s.extensionFolder),
   open_folder: (a, s) => { s.opened.push(`folder:${a.target}`); return null; },
   pick_folder: async (a, s) => {
     const p = s.nextFolder;

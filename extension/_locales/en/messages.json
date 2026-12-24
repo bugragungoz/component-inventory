@@ -30,5 +30,9 @@
   "tooBig": { "message": "$1 lines did not fit in a link and were saved as a file; drop it on the app's Import screen." },
   "tooBigOne": { "message": "The line did not fit in a link and was saved as a file; drop it on the app's Import screen." },
   "diagCopied": { "message": "Diagnostic report copied to the clipboard." },
-  "diagSaved": { "message": "The clipboard is not available; saved as tani-raporu.json." }
+  "diagSaved": { "message": "The clipboard is not available; saved as tani-raporu.json." },
+  "showPanel": { "message": "Panel on shop pages" },
+  "shops": { "message": "Shops" },
+  "panelOn": { "message": "The panel opens at the bottom right of the pages of these shops. Pages that are open follow at once." },
+  "panelOff": { "message": "Switched off. No page is read." }
 }

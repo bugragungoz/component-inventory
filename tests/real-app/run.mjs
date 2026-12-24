@@ -197,6 +197,15 @@ if (testBuild) removeFolder(webviewDir);
 await part('first start on an empty profile', async (keep) => {
   const s = keep(await launch('empty'));
   check('the app starts', await s.page.locator('.app').count() === 1, `${s.startMs} ms to the first screen`);
+  const files = await s.page.evaluate(() => window.__TAURI_INTERNALS__.invoke('extension_folder'));
+  const wanted = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', 'manifest.json'), 'utf8')).version;
+  check('the browser extension of this version lies beside the app', !!files && !files.startsWith('\\\\?') && ['content.js', 'bridge.js', 'popup.html', 'popup.js'].every((f) => fs.existsSync(path.join(files, f)))
+    && JSON.parse(fs.readFileSync(path.join(files, 'manifest.json'), 'utf8')).version === wanted, String(files));
+  if (!testBuild) {
+    // The test build stays off the screen of a developer; the real one has to fill it.
+    const size = await s.page.evaluate(() => [outerWidth, screen.availWidth, innerHeight, screen.availHeight]);
+    check('the window opens maximized', size[0] >= size[1] && size[2] > size[3] * 0.8, size.join());
+  }
   check('the empty inventory says what to do', await s.page.locator('.empty-state').first().isVisible());
   check('a database was created in the data folder', fs.existsSync(dbFile));
   const backups = fs.existsSync(path.join(dataDir, 'backups')) ? fs.readdirSync(path.join(dataDir, 'backups')) : [];

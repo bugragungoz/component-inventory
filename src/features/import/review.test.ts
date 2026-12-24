@@ -2,9 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/commands';
 import { AppError } from '../../api/invoke';
-import type { Component, ImportRequest, ImportResult } from '../../api/types';
+import type { AppSettings, Component, ImportRequest, ImportResult } from '../../api/types';
 import { confirmQueue } from '../../state/dialogs';
 import { components } from '../../state/inventory';
+import { settings } from '../../state/settings';
 import { toasts } from '../../state/toasts';
 import { applyDraft, applying, findEarlier, lastImport, lastUndo, undoImport } from './apply';
 import { changeLines, closeReview, openDeepLinks, openFiles, pendingDraft, readErrors, remap, setMode, waitingCount } from './sources';
@@ -173,6 +174,19 @@ describe('the same link again', () => {
     toasts.value = [];
     await arrive(a);
     expect([waitingCount.value, toasts.value.length]).toEqual([0, 1]);
+  });
+});
+
+describe('a list from the extension while such lists are switched off', () => {
+  afterEach(() => { settings.value = null; });
+  it('is not opened, and not lost when the owner switches them on', async () => {
+    const stored = vi.spyOn(api, 'updateSettings').mockImplementation(async (patch) => ({ ...settings.value!, ...patch }));
+    settings.value = { browser_links: false } as AppSettings;
+    await arrive(link('NE555 Timer'));
+    expect([open(), waitingCount.value, toasts.value.length]).toEqual([null, 0, 1]);
+    await toasts.value[0]!.onAction!();
+    expect(stored).toHaveBeenCalledWith({ browser_links: true });
+    expect(open()).toBe('NE555');
   });
 });
 

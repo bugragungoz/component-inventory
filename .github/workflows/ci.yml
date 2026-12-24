@@ -42,6 +42,8 @@ jobs:
         run: npm run verify
       - name: Rust format
         run: cargo fmt --all -- --check
+      - name: The extension, which the shell bundles
+        run: npm run ext:build
       - name: Clippy (whole workspace, warnings are errors)
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests

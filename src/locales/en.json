@@ -714,7 +714,8 @@
     "sources": {
       "extension": {
         "title": "From a shop page",
-        "body": "The browser extension reads your order on Özdisan, Motorobit or Robocombo and opens it here."
+        "body": "The browser extension reads your order on Özdisan, Motorobit or Robocombo and opens it here.",
+        "setup": "Set up the extension"
       },
       "pdf": {
         "title": "A printed page",
@@ -979,7 +980,9 @@
       "one": "{count} part was removed.",
       "other": "{count} parts were removed."
     },
-    "undoIntro": "A backup is made first. This is what changes:"
+    "undoIntro": "A backup is made first. This is what changes:",
+    "linksOff": "A list came from the browser extension, but opening such lists is switched off.",
+    "linksTurnOn": "Switch on and open"
   },
   "settings": {
     "range": "Type a whole number from {min} to {max}.",
@@ -1079,6 +1082,21 @@
       "libraryOff": "Not found",
       "languages": "Languages",
       "translate": "Help translate"
+    },
+    "extension": {
+      "title": "Browser extension",
+      "hint": "Reads your order on a shop page and opens it here for review. It comes with the app and works in Brave, Chrome and Edge.",
+      "links": "Open lists from the extension",
+      "linksHint": "The panel on shop pages has its own switch: the button of the extension in the browser.",
+      "setup": "Set it up once",
+      "step1": "Open brave://extensions, chrome://extensions or edge://extensions in your browser.",
+      "step2": "Turn on developer mode. If an older copy of the extension is listed, remove it.",
+      "step3": "Choose Load unpacked, paste this path and press Select folder.",
+      "copy": "Copy path",
+      "copied": "Path copied.",
+      "open": "Open folder",
+      "update": "An update of the app brings the new extension along. The browser takes it at its next start, or when you press reload on the extension's card.",
+      "missing": "This copy of the app was built without the extension."
     }
   },
   "field": {

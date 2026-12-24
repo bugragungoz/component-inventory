@@ -2,6 +2,7 @@
 // first). The shop pages are served at their real host names from test-fixtures (no network):
 // the panel must find every order line, save a .cinv.json the app accepts, and keep the "save as
 // file" fallback after sending by link. Every request to a real host is answered locally or aborted.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,12 +33,17 @@ const changedCart = cart.replace('}]}}];', `}]}},{event:'remove_from_cart',ecomm
  {event:'add_to_cart',ecommerce:{items:[{item_id:'NE555P',item_name:'NE555 Timer',quantity:1}]}}];`);
 const oldCart = `<script>window.dataLayer=[{event:'view_cart',ecommerce:{items:[{item_name:'Lehim teli',quantity:3}]}}];</script>`;
 
+// The key in the manifest gives the extension the same id wherever its folder lies, so its switches stay.
+const { key } = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'), 'utf8'));
+const EXTENSION_ID = [...createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+
 let failed = 0;
 const check = (name, cond, extra = '') => {
   if (!cond) failed++;
   console.log(cond ? 'ok  ' : 'FAIL', '|', name, extra ? `| ${extra}` : '');
 };
 
+fs.mkdirSync(path.join(ROOT, 'test-results'), { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cinv-ext-'));
 const ctx = await chromium.launchPersistentContext(profile, {
   // Extensions need full Chromium; Playwright's default headless build (the "headless shell")
@@ -123,6 +129,40 @@ await panelOf(page);
 const unread = page.getByRole('status').filter({ hasText: /satırları okunamıyor/ });
 await unread.waitFor({ timeout: 15000 }).catch(() => {});
 check('an order page that cannot be read offers no older cart', await unread.count() === 1 && await page.getByRole('button', { name: /Uygulamaya aktar/ }).isDisabled());
+// The menu of the extension: off means off, at once and in pages that are open.
+const shop = await ctx.newPage();
+shop.on('pageerror', (e) => errors.push(`switches: ${e.message}`));
+await shop.goto('https://www.robotistan.com/sepet');
+await panelOf(shop);
+const menu = await ctx.newPage();
+menu.on('pageerror', (e) => errors.push(`menu: ${e.message}`));
+await menu.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
+const all = menu.getByRole('switch', { name: 'Mağaza sayfalarında panel' });
+const one = menu.getByRole('switch', { name: 'Robotistan' });
+await all.waitFor();
+await menu.waitForTimeout(200);
+const panels = async () => { await shop.waitForTimeout(400); return shop.locator('[data-cinv]').count(); };
+check('the menu says that the panel is on, for six shops', await all.getAttribute('aria-checked') === 'true' && await menu.getByRole('switch').count() === 7);
+await menu.screenshot({ path: path.join(ROOT, 'test-results', 'extension-menu.png') });
+await all.click();
+check('switched off, the panel leaves the open page', await panels() === 0);
+await shop.reload();
+check('and does not come back', await panels() === 0);
+check('the shops cannot be switched meanwhile', await one.isDisabled());
+await all.click();
+check('switched on, it is back without a reload', await panels() === 1);
+await one.click();
+check('one shop can be switched off alone', await panels() === 0);
+await shop.goto('https://www.motorobit.com/uye-siparisleri?yeni#/detail/2');
+check('the others stay on', await panels() === 1);
+await one.click();
+// An old copy that is still loaded from another folder.
+await shop.goto('https://www.robotistan.com/sepet');
+await panelOf(shop);
+await shop.evaluate(() => { const old = document.createElement('div'); old.setAttribute('data-cinv', ''); old.id = 'old-copy'; document.documentElement.append(old); });
+await shop.waitForTimeout(3000);
+check('a second, older panel is taken away', await panels() === 1 && await shop.locator('#old-copy').count() === 0);
+
 check('no page errors', errors.length === 0, errors.join(' ; '));
 check('no requests to other hosts', external.length === 0, external.slice(0, 5).join(' '));
 

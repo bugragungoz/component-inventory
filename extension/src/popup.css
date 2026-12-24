@@ -1,0 +1,23 @@
+/* The menu of the extension. Colors are Bugra tokens. */
+:root { color-scheme: light dark; }
+body { margin: 0; width: 300px; font-family: var(--font-ui); font-size: 13px; line-height: 1.5; color: var(--ink); background: var(--surface); }
+main { padding: 14px; }
+header { display: flex; align-items: center; gap: 8px; }
+header svg { width: 20px; height: 20px; color: var(--accent-ink); }
+h1 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+header span { color: var(--muted); font-size: 12px; }
+p { margin: 8px 0 12px; color: var(--muted); }
+h2 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 34px; padding: 0 6px;
+  font: inherit; text-align: start; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+}
+button:hover { background: var(--surface-2); }
+button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+button:disabled { color: var(--disabled-ink); cursor: default; background: transparent; }
+button.all { min-height: 42px; padding: 0 10px; font-weight: 600; border: 1px solid var(--line-strong); }
+.track { flex: none; position: relative; width: 36px; height: 20px; box-sizing: border-box; background: var(--surface-2); border: 1px solid var(--border-control); border-radius: var(--pill); }
+.track::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 12px; height: 12px; background: var(--muted); border-radius: var(--pill); }
+[aria-checked='true'] .track { background: var(--accent); border-color: var(--accent-ink); }
+[aria-checked='true'] .track::after { inset-inline-start: 19px; background: var(--on-accent); }
+button:disabled .track { opacity: 0.5; }
