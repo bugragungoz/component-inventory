@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::db::{int, now, text};
 use crate::error::{invalid, CoreError, Result};
 use crate::model::CustomColumn;
+use crate::settings;
 
 pub const TYPES: &[&str] = &["text", "number", "url"];
 
@@ -38,9 +39,12 @@ pub struct CustomColumnInput {
     pub order_index: i64,
 }
 
-/// A stable key from the label: "cc_" + lower-case ASCII letters, digits and underscores.
+/// A stable key from the label: "cc_" + lower-case ASCII letters, digits and underscores. A label with
+/// letters of another alphabet gets a number made from the whole label behind that, so two of them do
+/// not meet in one key.
 pub fn key_for(label: &str) -> String {
     let mut k = String::from("cc_");
+    let mut foreign = false;
     for c in label.chars() {
         let c = match c {
             'ç' | 'Ç' => 'c',
@@ -51,6 +55,7 @@ pub fn key_for(label: &str) -> String {
             'ü' | 'Ü' => 'u',
             other => other.to_ascii_lowercase(),
         };
+        foreign |= c.is_alphanumeric() && !c.is_ascii();
         if c.is_ascii_alphanumeric() {
             k.push(c);
         } else if !k.ends_with('_') {
@@ -58,11 +63,32 @@ pub fn key_for(label: &str) -> String {
         }
     }
     let k = k.trim_end_matches('_').to_string();
-    if k == "cc" {
+    if foreign {
+        // FNV-1a
+        let number = label.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+        format!("{k}_{number:08x}")
+    } else if k == "cc" {
         "cc_column".to_string()
     } else {
         k
     }
+}
+
+/// The keys of deleted columns.
+const RETIRED: &str = "retired_columns";
+
+fn retired(conn: &Connection) -> Result<Vec<String>> {
+    Ok(settings::internal(conn, RETIRED)?.and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default())
+}
+
+/// Whether a column has or had this key. Values under it may still come back: with the undo of an
+/// import, or in parts from which version 1 did not remove them.
+fn is_used(conn: &Connection, key: &str) -> Result<bool> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM custom_columns WHERE col_key = ?1)
+                   OR EXISTS (SELECT 1 FROM components WHERE instr(custom_fields, ?2))
+                   OR EXISTS (SELECT 1 FROM import_batch_items WHERE instr(before_json, ?2) OR instr(after_json, ?2) OR instr(line_json, ?2))";
+    let found: bool = conn.query_row(sql, params![key, format!("\"{key}\"")], |r| r.get(0))?;
+    Ok(found || retired(conn)?.iter().any(|k| k == key))
 }
 
 pub fn save(conn: &Connection, input: &CustomColumnInput) -> Result<CustomColumn> {
@@ -89,7 +115,7 @@ pub fn save(conn: &Connection, input: &CustomColumnInput) -> Result<CustomColumn
             let base = key_for(&label);
             let mut key = base.clone();
             let mut i = 2;
-            while conn.query_row("SELECT id FROM custom_columns WHERE col_key = ?1", [&key], |r| r.get::<_, i64>(0)).optional()?.is_some() {
+            while is_used(conn, &key)? {
                 key = format!("{base}_{i}");
                 i += 1;
             }
@@ -104,7 +130,7 @@ pub fn save(conn: &Connection, input: &CustomColumnInput) -> Result<CustomColumn
 }
 
 /// Removes the column and its value in every part, as the question in the app says. Returns how many
-/// parts had a value. (Values that stay behind come back under any later column with the same key.)
+/// parts had a value. Its key is not given to another column.
 pub fn delete(conn: &mut Connection, id: i64) -> Result<usize> {
     let tx = conn.transaction()?;
     let key: String = tx
@@ -123,6 +149,11 @@ pub fn delete(conn: &mut Connection, id: i64) -> Result<usize> {
         }
     }
     tx.execute("DELETE FROM custom_columns WHERE id = ?1", [id])?;
+    let mut keys = retired(&tx)?;
+    if !keys.contains(&key) {
+        keys.push(key);
+        settings::set_internal(&tx, RETIRED, &serde_json::json!(keys))?;
+    }
     tx.commit()?;
     Ok(n)
 }
@@ -137,5 +168,6 @@ mod tests {
         assert_eq!(key_for("Raf / Göz"), "cc_raf_goz");
         assert_eq!(key_for("İç çap"), "cc_ic_cap");
         assert_eq!(key_for("***"), "cc_column");
+        assert_eq!(key_for("Цена, USD"), "cc_usd_e3d56eb1");
     }
 }

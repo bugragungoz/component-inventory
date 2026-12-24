@@ -506,3 +506,43 @@ fn a_backup_is_compared_in_every_field_and_with_its_projects() {
     let gone = compare().projects.remove(0).fields.pop().unwrap();
     assert_eq!((gone.field.as_str(), gone.before, gone.after), ("bom.A", json!(2), json!(null)));
 }
+
+#[test]
+fn a_new_column_never_shows_the_values_of_an_earlier_one() {
+    use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
+    let (_d, core) = common::fresh();
+    let add = |label: &str| {
+        let column = inventory_core::custom_columns::CustomColumnInput { col_label: label.into(), is_visible: true, ..Default::default() };
+        api::save_custom_column(&core, SaveCustomColumnArgs { column }).unwrap()
+    };
+    let shelf = add("Полка");
+    let price = add("Цена");
+    let columns = ["Полка", "Цена", "棚", "棚番", "Raf", "RAF", "***"].map(|l| add(l).col_key);
+    let distinct: std::collections::BTreeSet<_> = columns.iter().chain([&shelf.col_key, &price.col_key]).collect();
+    assert_eq!(distinct.len(), 9, "{distinct:?}");
+    assert!(distinct.iter().all(|k| k.starts_with("cc_") && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')), "{distinct:?}");
+
+    // An import wrote the column; it is deleted; undoing the import brings the part back with its value.
+    let row = |fields: serde_json::Value| ImportRow {
+        part_code: "A".into(),
+        quantity: 1,
+        custom_fields: fields.as_object().unwrap().clone(),
+        ..Default::default()
+    };
+    let import = |mode, rows| {
+        let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode, rows };
+        api::apply_import(&core, ApplyImportArgs { request }).unwrap().batch_id
+    };
+    let bin = add("Bin");
+    import(ImportMode::Add, vec![row(json!({ bin.col_key.clone(): "7" }))]);
+    let replaced = import(ImportMode::Replace, vec![]);
+    api::delete_custom_column(&core, IdArgs { id: bin.id }).unwrap();
+    let next = add("bin!");
+    api::undo_import(&core, IdArgs { id: replaced }).unwrap();
+    let part = api::list_components(&core, NoArgs {}).unwrap().remove(0);
+    assert_eq!(part.custom_fields.get(&next.col_key), None, "{next:?} {:?}", part.custom_fields);
+
+    // Deleted with nothing left of it anywhere, its key is still not given again: a copy may hold it.
+    api::delete_custom_column(&core, IdArgs { id: next.id }).unwrap();
+    assert_ne!(add("Bin").col_key, next.col_key);
+}
