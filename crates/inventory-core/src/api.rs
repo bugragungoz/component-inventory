@@ -349,8 +349,7 @@ pub fn import_legacy_settings(core: &Core, a: LegacySettingsArgs) -> Result<AppS
 pub fn apply_import(core: &Core, a: ApplyImportArgs) -> Result<ImportResult> {
     // Checked before the backup, so a bad request does not leave a backup behind.
     imports::consolidate(&a.request.rows)?;
-    let b = core.backup("pre-import")?;
-    core.write(|c| imports::apply(c, &a.request, &b.file_name))
+    core.write_with_backup("pre-import", |c, b| imports::apply(c, &a.request, &b.file_name)).map(|done| done.value)
 }
 
 pub fn list_imports(core: &Core, _: NoArgs) -> Result<Vec<ImportBatch>> {
@@ -367,9 +366,7 @@ pub fn preview_undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
 }
 
 pub fn undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
-    core.read(|c| imports::get_batch(c, a.id))?;
-    let b = core.backup("pre-undo")?;
-    core.write(|c| import_undo::undo(c, a.id, &b.file_name))
+    core.write_with_backup("pre-undo", |c, b| import_undo::undo(c, a.id, &b.file_name)).map(|done| done.value)
 }
 
 pub fn list_projects(core: &Core, _: NoArgs) -> Result<Vec<Project>> {

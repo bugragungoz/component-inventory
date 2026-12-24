@@ -316,3 +316,22 @@ fn two_thousand_lines_commit_in_under_three_seconds() {
     eprintln!("2000-line import: create {first:?}, update {second:?}");
     assert!(first.as_secs_f64() < 3.0 && second.as_secs_f64() < 3.0, "create {first:?}, update {second:?}");
 }
+
+#[test]
+fn an_import_or_undo_that_is_refused_leaves_no_backup() {
+    let (_d, core) = common::fresh();
+    let done = import(&core, ImportMode::Add, vec![row("A", 1)]);
+    api::undo_import(&core, IdArgs { id: done.batch_id }).unwrap();
+    let backups = |core: &Core| api::list_backups(core, NoArgs {}).unwrap().len();
+    let before = backups(&core);
+    assert!(api::undo_import(&core, IdArgs { id: done.batch_id }).is_err(), "it was undone already");
+    assert!(api::undo_import(&core, IdArgs { id: 99 }).is_err());
+    // The database refuses the import after the lines were checked.
+    core.read(|c| Ok(c.execute_batch("CREATE TEMP TRIGGER no BEFORE INSERT ON components BEGIN SELECT RAISE(ABORT, 'full'); END")?))
+        .unwrap();
+    let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode: ImportMode::Add, rows: vec![row("B", 1)] };
+    assert!(api::apply_import(&core, ApplyImportArgs { request }).is_err());
+    assert_eq!(backups(&core), before);
+}
+
+/
