@@ -1,7 +1,7 @@
 //! The fixed English category names and the aliases that fold into them. The frontend has the full
 //! taxonomy with subcategories and icons (`src/domain/taxonomy.ts`); this side only needs the names
 //! to normalize legacy values during a migration. Keep both lists in step
-//! (`tests/taxonomy_parity` reads the TypeScript file).
+//! (a test below reads the TypeScript file).
 
 use crate::model::UNCATEGORIZED;
 
@@ -138,6 +138,27 @@ pub fn normalize_category(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_interface_has_the_same_names_and_aliases() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../src/domain/taxonomy.ts");
+        let source = std::fs::read_to_string(file).unwrap();
+        let name = |s: &str| s.trim().trim_matches(['\'', ',']).replace("UNCATEGORIZED", UNCATEGORIZED);
+        let quoted = source.split("name: '").skip(1).filter_map(|rest| rest.split('\'').next());
+        let mut names: Vec<&str> = quoted.chain([UNCATEGORIZED]).collect();
+        let mut ours = CANONICAL_CATEGORIES.to_vec();
+        names.sort_unstable();
+        ours.sort_unstable();
+        assert_eq!(names, ours);
+
+        let block = source.split("const ALIASES: Record<string, string> = {").nth(1).unwrap().split("};").next().unwrap();
+        let pairs = block.split(',').filter_map(|pair| pair.split_once(':'));
+        let mut theirs: Vec<(String, String)> = pairs.map(|(alias, canon)| (name(alias), name(canon))).collect();
+        let mut ours: Vec<(String, String)> = ALIASES.iter().map(|(a, c)| (a.to_string(), c.to_string())).collect();
+        theirs.sort();
+        ours.sort();
+        assert_eq!(theirs, ours);
+    }
 
     #[test]
     fn folds_the_owners_duplicates() {

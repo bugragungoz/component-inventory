@@ -79,33 +79,35 @@ pub struct ProjectPatch {
     pub schematic_path: Option<String>,
 }
 
-pub fn update(conn: &Connection, patch: &ProjectPatch) -> Result<Project> {
-    get(conn, patch.id)?;
+pub fn update(conn: &mut Connection, patch: &ProjectPatch) -> Result<Project> {
+    let tx = conn.transaction()?;
+    get(&tx, patch.id)?;
     if let Some(name) = &patch.name {
         let name = clean(name, 200);
         if name.is_empty() {
             return Err(invalid("a project needs a name"));
         }
-        conn.execute("UPDATE projects SET name = ?1, updated_at = ?2 WHERE id = ?3", params![name, now(), patch.id])?;
+        tx.execute("UPDATE projects SET name = ?1, updated_at = ?2 WHERE id = ?3", params![name, now(), patch.id])?;
     }
     if let Some(d) = &patch.description {
-        conn.execute("UPDATE projects SET description = ?1, updated_at = ?2 WHERE id = ?3", params![clean(d, 4000), now(), patch.id])?;
+        tx.execute("UPDATE projects SET description = ?1, updated_at = ?2 WHERE id = ?3", params![clean(d, 4000), now(), patch.id])?;
     }
     if let Some(n) = &patch.notes {
-        conn.execute("UPDATE projects SET notes = ?1, updated_at = ?2 WHERE id = ?3", params![clean(n, 50000), now(), patch.id])?;
+        tx.execute("UPDATE projects SET notes = ?1, updated_at = ?2 WHERE id = ?3", params![clean(n, 50000), now(), patch.id])?;
     }
     if let Some(n) = patch.boards {
         if !(1..=MAX_BOARDS).contains(&n) {
             return Err(invalid(format!("the number of boards must be between 1 and {MAX_BOARDS}")));
         }
-        conn.execute("UPDATE projects SET boards = ?1, updated_at = ?2 WHERE id = ?3", params![n, now(), patch.id])?;
+        tx.execute("UPDATE projects SET boards = ?1, updated_at = ?2 WHERE id = ?3", params![n, now(), patch.id])?;
     }
     if let Some(s) = &patch.schematic_path {
         if !s.is_empty() {
             return Err(invalid("the schematic is chosen with the file dialog"));
         }
-        conn.execute("UPDATE projects SET schematic_path = '', updated_at = ?1 WHERE id = ?2", params![now(), patch.id])?;
+        tx.execute("UPDATE projects SET schematic_path = '', updated_at = ?1 WHERE id = ?2", params![now(), patch.id])?;
     }
+    tx.commit()?;
     get(conn, patch.id)
 }
 
@@ -222,7 +224,7 @@ pub fn bom(conn: &Connection, project_id: i64) -> Result<Vec<BomRow>> {
         .query_map([project_id], |r| {
             let stock = int(r, 7).max(0);
             let required = int(r, 8).max(0);
-            let needed = required * int(r, 10).max(1);
+            let needed = required.saturating_mul(int(r, 10).max(1));
             Ok(BomRow {
                 id: r.get(0)?,
                 project_id: r.get(1)?,
@@ -277,7 +279,7 @@ pub fn upsert_line(conn: &Connection, input: &BomLineInput) -> Result<BomRow> {
     let note = clean(&input.note, 1000);
     let id = match existing {
         Some((id, req)) => {
-            let qty = if input.add_to_existing { (req + input.required_qty).min(MAX_QUANTITY) } else { input.required_qty };
+            let qty = if input.add_to_existing { req.saturating_add(input.required_qty).min(MAX_QUANTITY) } else { input.required_qty };
             conn.execute(
                 "UPDATE project_components SET required_qty = ?1, note = CASE WHEN ?2 = '' THEN note ELSE ?2 END, updated_at = ?3 WHERE id = ?4",
                 params![qty, note, now(), id],

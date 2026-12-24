@@ -2,14 +2,16 @@
 //!
 //! Version 0 is the old app's database (created by `src/app.js` with columns added later by
 //! `ALTER TABLE` in try/catch, so an old file may lack some of them). Version 1 is the rebuilt app.
-//! Version 2 gives a project a number of boards.
+//! Version 2 gives a project a number of boards, keeps what each line of an import said, and brings
+//! the values of the owner's own columns over, which version 1 had left where the old app kept them.
 //! The caller backs the file up before `migrate` runs; every migration runs in one transaction.
 
 use rusqlite::{params, Connection, Transaction};
+use serde_json::Value;
 
-use crate::db::{has_column, table_exists, user_version};
+use crate::db::{has_column, is_blank, json_object, table_exists, user_version};
 use crate::error::{CoreError, Result};
-use crate::model::{MigrationReport, UNCATEGORIZED};
+use crate::model::{JsonObject, MigrationReport, UNCATEGORIZED};
 use crate::taxonomy::normalize_category;
 
 pub const CURRENT_VERSION: i64 = 2;
@@ -388,6 +390,76 @@ fn migrate_0_to_1(tx: &Transaction) -> Result<Vec<String>> {
 fn migrate_1_to_2(tx: &Transaction) -> Result<Vec<String>> {
     let mut msgs = Vec::new();
     add_column_if_missing(tx, "projects", "boards", "INTEGER NOT NULL DEFAULT 1", &mut msgs)?;
+    // What each line of an import said; an undo looks for the later imports of a part.
+    add_column_if_missing(tx, "import_batch_items", "line_json", "TEXT", &mut msgs)?;
+    tx.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_batch_items_component ON import_batch_items(component_id);
+         CREATE INDEX IF NOT EXISTS idx_batch_items_code ON import_batch_items(batch_id, part_code);",
+    )?;
+    let copied = copy_own_columns(tx)?;
+    if copied > 0 {
+        msgs.push(format!("copied {copied} values of the owner's own columns out of the parameters"));
+    }
     msgs.push("schema 1 -> 2 done".into());
     Ok(msgs)
+}
+
+/// The old app kept the values of the owner's own columns among the parameters. They are copied and
+/// not moved, because the same key can be a parameter. The records of imports get them as well: an
+/// undo would otherwise take the copy for an edit, or bring a part back without them.
+fn copy_own_columns(tx: &Transaction) -> Result<usize> {
+    let mut stmt = tx.prepare("SELECT col_key FROM custom_columns")?;
+    let keys = stmt.query_map([], |r| r.get::<_, String>(0))?.collect::<std::result::Result<Vec<_>, _>>()?;
+    if keys.is_empty() {
+        return Ok(0);
+    }
+    let fill = |attributes: &JsonObject, own: &mut JsonObject| {
+        let mut filled = 0;
+        for key in &keys {
+            if is_blank(own.get(key)) && !is_blank(attributes.get(key)) {
+                own.insert(key.clone(), attributes[key].clone());
+                filled += 1;
+            }
+        }
+        filled
+    };
+
+    let mut copied = 0;
+    let mut stmt = tx.prepare("SELECT id, attributes, custom_fields FROM components")?;
+    let parts = stmt
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, json_object(r, 1), json_object(r, 2))))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    for (id, attributes, mut own) in parts {
+        let filled = fill(&attributes, &mut own);
+        if filled > 0 {
+            tx.execute("UPDATE components SET custom_fields = ?1 WHERE id = ?2", params![Value::Object(own).to_string(), id])?;
+            copied += filled;
+        }
+    }
+
+    // A record holds one part, or the removed part under "components".
+    let fill_record = |raw: Option<String>| -> Option<String> {
+        let mut record: Value = serde_json::from_str(&raw?).ok()?;
+        let mut filled = 0;
+        let parts =
+            if record["components"].is_array() { record["components"].as_array_mut()?.iter_mut().collect() } else { vec![&mut record] };
+        for part in parts {
+            let attributes = part.get("attributes").and_then(Value::as_object).cloned().unwrap_or_default();
+            if let Some(own) = part.get_mut("custom_fields").and_then(Value::as_object_mut) {
+                filled += fill(&attributes, own);
+            }
+        }
+        (filled > 0).then(|| record.to_string())
+    };
+    let mut stmt = tx.prepare("SELECT id, before_json, after_json FROM import_batch_items")?;
+    let items = stmt
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?)))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    for (id, before, after) in items {
+        tx.execute(
+            "UPDATE import_batch_items SET before_json = COALESCE(?1, before_json), after_json = COALESCE(?2, after_json) WHERE id = ?3",
+            params![fill_record(before), fill_record(after), id],
+        )?;
+    }
+    Ok(copied)
 }

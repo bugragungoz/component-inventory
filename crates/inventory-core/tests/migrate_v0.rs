@@ -3,7 +3,9 @@
 mod common;
 
 use inventory_core::api::{self, IdArgs, NoArgs};
+use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
 use inventory_core::{db, Core};
+use serde_json::json;
 
 #[test]
 fn v0_fixture_migrates_and_every_row_survives() {
@@ -161,4 +163,68 @@ fn a_new_database_starts_at_the_current_schema() {
     assert_eq!(info.schema_version, inventory_core::schema::CURRENT_VERSION);
     assert_eq!(info.component_count, 0);
     assert!(info.migration.is_some(), "first run reports that a database was created");
+}
+
+/// 0.3.1 kept the values of the owner's own columns among the parameters, under keys the owner chose.
+const OWN_COLUMNS: &str = r#"
+    INSERT INTO custom_columns (col_key, col_label) VALUES ('rohs', 'RoHS'), ('raf_no', 'Raf no');
+    INSERT INTO components (part_code, quantity, attributes) VALUES
+      ('IRF9540N', 3, '{"rohs":"yes","raf_no":7,"vds":-100}'),
+      ('BLANKS', 1, '{"rohs":"  ","raf_no":null}');
+"#;
+
+#[test]
+fn values_of_the_owners_columns_come_along_from_the_old_app() {
+    let dir = common::v0_data_dir();
+    let conn = rusqlite::Connection::open(dir.path().join("component_inventory.db")).unwrap();
+    conn.execute_batch(OWN_COLUMNS).unwrap();
+    drop(conn);
+    let core = Core::open(dir.path(), None).unwrap();
+    let parts = api::list_components(&core, NoArgs {}).unwrap();
+    let by = |code: &str| parts.iter().find(|p| p.part_code == code).unwrap();
+    assert_eq!(serde_json::Value::from(by("IRF9540N").custom_fields.clone()), json!({ "rohs": "yes", "raf_no": 7 }));
+    assert_eq!(by("IRF9540N").attributes["rohs"], "yes", "copied: the same key can be a parameter");
+    assert!(by("BLANKS").custom_fields.is_empty());
+    let messages = core.migration.as_ref().unwrap().messages.join("\n");
+    assert!(messages.contains("copied 2 values of the owner's own columns"), "{messages}");
+}
+
+/// The first rebuilt versions (schema 1) opened such a database without its column values.
+#[test]
+fn values_of_the_owners_columns_are_repaired_in_a_database_of_version_1() {
+    let (dir, core) = common::fresh();
+    let as_version_1 = |sql: &str| {
+        let conn = rusqlite::Connection::open(dir.path().join("component_inventory.db")).unwrap();
+        conn.execute_batch(sql).unwrap();
+        conn.execute_batch("ALTER TABLE projects DROP COLUMN boards; PRAGMA user_version = 1;").unwrap();
+    };
+    core.write(|c| Ok(c.execute_batch(OWN_COLUMNS)?)).unwrap();
+    // A part that was edited since has a value of its own; an import removed all the parts.
+    core.write(|c| {
+        c.execute_batch(
+            r#"INSERT INTO components (part_code, quantity, attributes, custom_fields) VALUES
+                 ('EDITED', 1, '{"rohs":"old","raf_no":"3"}', '{"rohs":"new","raf_no":" "}');"#,
+        )?;
+        Ok(())
+    })
+    .unwrap();
+    let rows = vec![ImportRow { part_code: "OTHER".into(), quantity: 1, ..Default::default() }];
+    let request = ImportRequest { source_label: "all.csv".into(), source_kind: "csv".into(), mode: ImportMode::Replace, rows };
+    let replaced = api::apply_import(&core, api::ApplyImportArgs { request }).unwrap();
+    core.write(|c| Ok(c.execute_batch(&OWN_COLUMNS[OWN_COLUMNS.find("INSERT INTO components").unwrap()..])?)).unwrap();
+    drop(core);
+    as_version_1("");
+
+    let core = Core::open(dir.path(), None).unwrap();
+    let field = |code: &str, key: &str| {
+        let parts = api::list_components(&core, NoArgs {}).unwrap();
+        parts.iter().find(|p| p.part_code == code).unwrap().custom_fields.get(key).cloned()
+    };
+    assert_eq!((field("IRF9540N", "rohs"), field("IRF9540N", "raf_no")), (Some(json!("yes")), Some(json!(7))));
+
+    // The parts the import removed come back with their values, too.
+    core.write(|c| Ok(c.execute_batch("DELETE FROM components WHERE part_code IN ('IRF9540N', 'BLANKS')")?)).unwrap();
+    api::undo_import(&core, IdArgs { id: replaced.batch_id }).unwrap();
+    assert_eq!(field("IRF9540N", "rohs"), Some(json!("yes")));
+    assert_eq!((field("EDITED", "rohs"), field("EDITED", "raf_no")), (Some(json!("new")), Some(json!("3"))), "never over a value");
 }

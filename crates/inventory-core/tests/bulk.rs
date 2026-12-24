@@ -258,3 +258,105 @@ fn the_preview_of_an_import_undo_says_the_same_and_changes_nothing() {
     assert_eq!((undone.reverted, undone.deleted, undone.notes), (preview.reverted, preview.deleted, preview.notes));
     assert_eq!(everything(&core).iter().map(|c| c.3).collect::<Vec<_>>(), [3]);
 }
+
+fn save(core: &Core, component: ComponentInput) -> i64 {
+    api::save_component(core, SaveComponentArgs { component }).unwrap().id
+}
+
+fn merge(core: &Core, keep_id: i64, merge_ids: Vec<i64>) -> inventory_core::model::Component {
+    let merges = vec![MergeGroup { keep_id, merge_ids, part_code: None }];
+    api::apply_bulk(core, BulkArgs { merges, ..Default::default() }).unwrap();
+    api::get_component(core, IdArgs { id: keep_id }).unwrap().component
+}
+
+#[test]
+fn a_merged_part_leaves_its_place_price_and_notes_in_the_notes() {
+    let (_d, core) = common::fresh();
+    let column = inventory_core::custom_columns::CustomColumnInput { col_label: "Raf no".into(), is_visible: true, ..Default::default() };
+    let shelf = api::save_custom_column(&core, SaveCustomColumnArgs { column }).unwrap().col_key;
+    let own = |v: &str| json!({ shelf.clone(): v }).as_object().unwrap().clone();
+    let keep = ComponentInput {
+        part_code: "LM7805".into(),
+        quantity: 10,
+        location: "Kutu 3".into(),
+        unit_price: Some(5.0),
+        notes: "TO-220, new".into(),
+        custom_fields: own("1"),
+        ..Default::default()
+    };
+    let keep = save(&core, keep);
+    let other = ComponentInput {
+        part_code: "L7805".into(),
+        quantity: 5,
+        location: "Kutu 7".into(),
+        unit_price: Some(5.1),
+        notes: "one leg bent\non two of them".into(),
+        custom_fields: own("4"),
+        ..Default::default()
+    };
+    let other = save(&core, other);
+    let same =
+        ComponentInput { part_code: "lm7805".into(), quantity: 2, location: "kutu 3".into(), unit_price: Some(5.0), ..Default::default() };
+    let same = save(&core, same);
+
+    let c = merge(&core, keep, vec![other, same]);
+    assert_eq!((c.quantity, c.location.as_str(), c.unit_price), (17, "Kutu 3", Some(5.0)));
+    assert_eq!(c.notes, "TO-220, new\nL7805 x5 \u{b7} Kutu 7 \u{b7} 5.1 \u{b7} Raf no: 4 \u{b7} one leg bent / on two of them");
+}
+
+#[test]
+fn a_merge_takes_over_what_the_kept_part_does_not_have() {
+    let (_d, core) = common::fresh();
+    let keep = ComponentInput {
+        part_code: "LM358".into(),
+        quantity: 3,
+        attributes: json!({ "gbw": "" }).as_object().unwrap().clone(),
+        ..Default::default()
+    };
+    let keep = save(&core, keep);
+    let other = ComponentInput {
+        part_code: "LM358N".into(),
+        quantity: 2,
+        location: "Box 2".into(),
+        unit_price: Some(0.35),
+        manufacturer: "TI".into(),
+        notes: "two of them used".into(),
+        attributes: json!({ "gbw": 1.1 }).as_object().unwrap().clone(),
+        ..Default::default()
+    };
+    let other = save(&core, other);
+    let c = merge(&core, keep, vec![other]);
+    assert_eq!((c.quantity, c.location.as_str(), c.unit_price, c.manufacturer.as_str()), (5, "Box 2", Some(0.35), "TI"));
+    assert_eq!(c.attributes["gbw"], 1.1, "an empty parameter counts as missing");
+    assert_eq!(c.notes, "two of them used", "nothing is lost, so no line is added");
+}
+
+#[test]
+fn joined_parts_list_lines_keep_the_designators_of_both() {
+    let (_d, core) = common::fresh();
+    let (a, b, c) = (add(&core, "LM358N", "ICs", 1), add(&core, "LM358DR", "ICs", 2), add(&core, "LM358P", "ICs", 1));
+    let project = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap();
+    for (component_id, required_qty, note) in [(a, 2, "U1, U2"), (b, 2, "U2,U7"), (c, 1, "")] {
+        let line = BomLineInput { project_id: project.id, component_id, required_qty, note: note.into(), ..Default::default() };
+        api::upsert_bom_line(&core, UpsertBomArgs { line }).unwrap();
+    }
+    merge(&core, a, vec![b, c]);
+    let bom = api::list_bom(&core, IdArgs { id: project.id }).unwrap();
+    assert_eq!(bom.iter().map(|l| (l.required_qty, l.note.as_str())).collect::<Vec<_>>(), [(5, "U1, U2, U7")]);
+}
+
+#[test]
+fn a_part_named_twice_in_a_merge_counts_once() {
+    let (_d, core) = common::fresh();
+    let (a, b) = (add(&core, "A", "ICs", 10), add(&core, "B", "ICs", 5));
+    assert_eq!(merge(&core, a, vec![b, b, a]).quantity, 15);
+}
+
+#[test]
+fn a_refused_change_to_a_project_changes_nothing() {
+    let (_d, core) = common::fresh();
+    let id = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+    let patch = ProjectPatch { id, name: Some("Radio".into()), notes: Some("new".into()), boards: Some(0), ..Default::default() };
+    assert!(api::update_project(&core, UpdateProjectArgs { patch }).is_err());
+    assert_eq!(api::list_projects(&core, NoArgs {}).unwrap()[0].name, "Amp");
+}

@@ -14,7 +14,7 @@ use crate::model::*;
 use crate::projects::{self, BomLineInput, BomLinePatch, ProjectPatch};
 use crate::settings::{self, AppSettings};
 use crate::sync::{Outcome, SyncStatus};
-use crate::{backup, diff, movements};
+use crate::{backup, diff, import_undo, movements};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -282,9 +282,9 @@ pub fn save_component(core: &Core, a: SaveComponentArgs) -> Result<Component> {
 
 pub fn delete_components(core: &Core, a: IdsArgs) -> Result<DeletedSnapshot> {
     if a.ids.len() > 1 {
-        core.backup("pre-delete")?;
+        return core.write_with_backup("pre-delete", |c, _| components::delete(c, &a.ids, "bulk-delete")).map(|done| done.value);
     }
-    core.write(|c| components::delete(c, &a.ids, if a.ids.len() > 1 { "bulk-delete" } else { "delete" }))
+    core.write(|c| components::delete(c, &a.ids, "delete"))
 }
 
 pub fn restore_components(core: &Core, a: RestoreComponentsArgs) -> Result<RestoreReport> {
@@ -347,10 +347,9 @@ pub fn import_legacy_settings(core: &Core, a: LegacySettingsArgs) -> Result<AppS
 }
 
 pub fn apply_import(core: &Core, a: ApplyImportArgs) -> Result<ImportResult> {
-    // Checked before the backup, so a bad request does not leave a backup behind.
+    // Checked before the backup is written: a bad line is the usual reason to refuse an import.
     imports::consolidate(&a.request.rows)?;
-    let b = core.backup("pre-import")?;
-    core.write(|c| imports::apply(c, &a.request, &b.file_name))
+    core.write_with_backup("pre-import", |c, b| imports::apply(c, &a.request, &b.file_name)).map(|done| done.value)
 }
 
 pub fn list_imports(core: &Core, _: NoArgs) -> Result<Vec<ImportBatch>> {
@@ -363,13 +362,11 @@ pub fn get_import(core: &Core, a: IdArgs) -> Result<ImportBatchDetail> {
 
 /// What undoing this import would do now; nothing changes.
 pub fn preview_undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
-    core.read(|c| imports::preview_undo(c, a.id))
+    core.read(|c| import_undo::preview_undo(c, a.id))
 }
 
 pub fn undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
-    core.read(|c| imports::get_batch(c, a.id))?;
-    let b = core.backup("pre-undo")?;
-    core.write(|c| imports::undo(c, a.id, &b.file_name))
+    core.write_with_backup("pre-undo", |c, b| import_undo::undo(c, a.id, &b.file_name)).map(|done| done.value)
 }
 
 pub fn list_projects(core: &Core, _: NoArgs) -> Result<Vec<Project>> {
@@ -445,8 +442,11 @@ pub fn restore_backup(core: &Core, a: FileArgs) -> Result<RestoreBackupResult> {
 
 pub fn diff_backup(core: &Core, a: FileArgs) -> Result<BackupDiff> {
     let path = backup::resolve(&core.paths.backups_dir, &a.file_name)?;
-    let old = backup::read_components(&path)?;
-    let now = core.read(components::list)?;
+    backup::check(&path)?;
+    // Compared as it would come back: an old backup gets today's schema first.
+    let staged = backup::Staged::new(&path, &core.paths.data_dir)?;
+    let old = diff::State::read(staged.conn()?)?;
+    let now = core.read(diff::State::read)?;
     Ok(diff::diff(&old, &now))
 }
 

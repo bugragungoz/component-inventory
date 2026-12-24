@@ -1,6 +1,9 @@
 //! CSV, JSON and XLSX exports, and the workbook the Drive snapshot writes. Column headers are
 //! English on purpose: the files are read by other tools and the old app wrote the same headers.
 
+use std::borrow::Cow;
+
+use chrono::{DateTime, Local, NaiveDateTime, Utc};
 use rust_xlsxwriter::{Format, FormatAlign, Workbook, Worksheet};
 use serde_json::{Map, Value};
 
@@ -144,15 +147,24 @@ fn label_for(key: &str) -> &'static str {
     COLUMNS.iter().find(|c| c.key == key).map(|c| c.label).unwrap_or("")
 }
 
-fn row_value(c: &Component) -> Value {
-    serde_json::to_value(c).unwrap_or(Value::Null)
+/// A part with its time written by `time`; the database keeps UTC.
+fn row_value(c: &Component, time: fn(DateTime<Utc>) -> String) -> Value {
+    let mut v = serde_json::to_value(c).unwrap_or(Value::Null);
+    if let Ok(at) = NaiveDateTime::parse_from_str(&c.updated_at, "%Y-%m-%d %H:%M:%S") {
+        v["updated_at"] = Value::String(time(at.and_utc()));
+    }
+    v
+}
+
+fn local(at: DateTime<Utc>) -> String {
+    at.with_timezone(&Local).format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
 fn field(v: &Value, key: &str) -> Value {
     v.get(key).cloned().unwrap_or(Value::Null)
 }
 
-fn cell_text(v: &Value) -> String {
+pub(crate) fn cell_text(v: &Value) -> String {
     match v {
         Value::Null => String::new(),
         Value::String(s) => s.clone(),
@@ -180,7 +192,7 @@ pub fn csv(components: &[Component], custom: &[CustomColumn]) -> Vec<u8> {
     out.push_str(&header.iter().map(|h| csv_escape(h)).collect::<Vec<_>>().join(","));
     out.push_str("\r\n");
     for c in components {
-        let v = row_value(c);
+        let v = row_value(c, local);
         let mut cells: Vec<String> = COLUMNS.iter().map(|col| csv_escape(&cell_text(&field(&v, col.key)))).collect();
         cells.extend(custom.iter().map(|cc| csv_escape(&cell_text(c.custom_fields.get(&cc.col_key).unwrap_or(&Value::Null)))));
         out.push_str(&cells.join(","));
@@ -197,7 +209,7 @@ pub fn json(components: &[Component]) -> Result<Vec<u8>> {
         .iter()
         .map(|c| {
             let mut m = Map::new();
-            let v = row_value(c);
+            let v = row_value(c, |at| at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
             for col in COLUMNS {
                 m.insert(col.key.to_string(), field(&v, col.key));
             }
@@ -213,6 +225,31 @@ fn xerr(e: rust_xlsxwriter::XlsxError) -> CoreError {
     CoreError::Export(e.to_string())
 }
 
+/// What Excel takes in a cell and as the name of a sheet, in UTF-16 units as it counts them.
+const MAX_CELL: usize = 32_767;
+const MAX_SHEET_NAME: usize = 31;
+
+/// The start of a text, at most `max` UTF-16 units of it.
+fn start_of(s: &str, max: usize) -> &str {
+    let mut units = 0;
+    for (at, c) in s.char_indices() {
+        units += c.len_utf16();
+        if units > max {
+            return &s[..at];
+        }
+    }
+    s
+}
+
+/// A text for a cell. One that is too long ends in "..."; the JSON export and the database have it whole.
+fn cell(s: &str) -> Cow<'_, str> {
+    if start_of(s, MAX_CELL).len() == s.len() {
+        s.into()
+    } else {
+        format!("{}...", start_of(s, MAX_CELL - 3)).into()
+    }
+}
+
 fn write_sheet(ws: &mut Worksheet, rows: &[&Component], keys: &[&str], custom: &[CustomColumn], header_fmt: &Format) -> Result<()> {
     let mut labels: Vec<String> = keys.iter().map(|k| label_for(k).to_string()).collect();
     labels.extend(custom.iter().map(|c| c.col_label.clone()));
@@ -222,7 +259,7 @@ fn write_sheet(ws: &mut Worksheet, rows: &[&Component], keys: &[&str], custom: &
     }
     for (r, c) in rows.iter().enumerate() {
         let row = (r + 1) as u32;
-        let rv = row_value(c);
+        let rv = row_value(c, local);
         for (col, key) in keys.iter().enumerate() {
             let v = field(&rv, key);
             match &v {
@@ -232,7 +269,7 @@ fn write_sheet(ws: &mut Worksheet, rows: &[&Component], keys: &[&str], custom: &
                 other => {
                     let s = cell_text(other);
                     if !s.is_empty() {
-                        ws.write_string(row, col as u16, &s).map_err(xerr)?;
+                        ws.write_string(row, col as u16, cell(&s)).map_err(xerr)?;
                     }
                 }
             }
@@ -242,7 +279,7 @@ fn write_sheet(ws: &mut Worksheet, rows: &[&Component], keys: &[&str], custom: &
             let col = keys.len() + i;
             let s = cell_text(c.custom_fields.get(&cc.col_key).unwrap_or(&Value::Null));
             if !s.is_empty() {
-                ws.write_string(row, col as u16, &s).map_err(xerr)?;
+                ws.write_string(row, col as u16, cell(&s)).map_err(xerr)?;
             }
             widths[col] = widths[col].max(s.chars().count() + 2);
         }
@@ -256,15 +293,19 @@ fn write_sheet(ws: &mut Worksheet, rows: &[&Component], keys: &[&str], custom: &
     Ok(())
 }
 
-/// Sheet names: at most 31 characters, none of `\ / ? * [ ] :`, unique.
+/// Sheet names: at most 31 characters, none of `\ / ? * [ ] :` and no control characters, no apostrophe
+/// at either end, unique without regard to case, and not "History", which Excel keeps for itself.
 fn sheet_name(name: &str, used: &mut Vec<String>) -> String {
-    let base: String = name.chars().map(|c| if "\\/?*[]:".contains(c) { '_' } else { c }).take(31).collect();
-    let base = if base.trim().is_empty() { UNCATEGORIZED.to_string() } else { base };
-    let mut n = base.clone();
+    let refused = |c: char| "\\/?*[]:\u{fffe}\u{ffff}".contains(c) || c.is_control();
+    let clean: String = name.trim_start_matches('\'').chars().map(|c| if refused(c) { '_' } else { c }).collect();
+    let base = |max| start_of(&clean, max).trim_end_matches('\'');
+    let base = |max| if base(max).trim().is_empty() { UNCATEGORIZED } else { base(max) };
+    let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase() || a.to_uppercase() == b.to_uppercase();
+    let mut n = base(MAX_SHEET_NAME).to_string();
     let mut i = 2;
-    while used.iter().any(|u| u.eq_ignore_ascii_case(&n)) {
+    while same(&n, "History") || used.iter().any(|u| same(u, &n)) {
         let suffix = format!(" {i}");
-        n = format!("{}{}", base.chars().take(31 - suffix.len()).collect::<String>(), suffix);
+        n = format!("{}{suffix}", base(MAX_SHEET_NAME - suffix.len()));
         i += 1;
     }
     used.push(n.clone());
@@ -313,11 +354,68 @@ mod tests {
     }
 
     #[test]
+    fn times_are_local_for_people_and_marked_as_utc_for_programs() {
+        let part = |at: &str| Component { part_code: "A".into(), updated_at: at.into(), ..Default::default() };
+        let line = |at: &str| String::from_utf8(csv(&[part(at)], &[])).unwrap().lines().nth(1).unwrap().to_string();
+        let utc = chrono::DateTime::parse_from_rfc3339("2026-07-23T22:45:04Z").unwrap();
+        let here = utc.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M:%S").to_string();
+        assert!(line("2026-07-23 22:45:04").ends_with(&format!(",{here}")), "{here}");
+        assert!(line("last week").ends_with(",last week"), "what is no time stays as it is");
+        let rows: Vec<Value> = serde_json::from_slice(&json(&[part("2026-07-23 22:45:04"), part("")]).unwrap()).unwrap();
+        assert_eq!((&rows[0]["updated_at"], &rows[1]["updated_at"]), (&Value::from("2026-07-23T22:45:04Z"), &Value::from("")));
+    }
+
+    #[test]
     fn sheet_names_are_valid_and_unique() {
         let mut used = Vec::new();
         assert_eq!(sheet_name("Legacy Parts (Sony/VCR)", &mut used), "Legacy Parts (Sony_VCR)");
         assert_eq!(sheet_name("Summary", &mut used), "Summary");
         assert_eq!(sheet_name("summary", &mut used), "summary 2");
+    }
+
+    #[test]
+    fn sheet_names_excel_would_refuse_are_changed() {
+        let mut used = Vec::new();
+        let mut name = |n: &str| sheet_name(n, &mut used);
+        assert_eq!((name("Çeşitli"), name("çeşitli")), ("Çeşitli".into(), "çeşitli 2".into()));
+        assert_eq!((name("Привод"), name("ПРИВОД")), ("Привод".into(), "ПРИВОД 2".into()));
+        assert_eq!((name("'90s radio"), name("Dad's'"), name("''")), ("90s radio".into(), "Dad's".into(), "Uncategorized".into()));
+        assert_eq!((name("History"), name("a\u{1}b\u{fffe}\n")), ("History 2".into(), "a_b__".into()));
+        // 31 as Excel counts them: a character outside the basic plane is two. No apostrophe at the cut.
+        assert_eq!(name(&"\u{1f50c}".repeat(20)), "\u{1f50c}".repeat(15));
+        assert_eq!(name(&format!("{}'s", "x".repeat(30))), "x".repeat(30));
+        assert_eq!(name(&format!("{}'s", "X".repeat(30))), format!("{} 2", "X".repeat(29)));
+    }
+
+    #[test]
+    fn no_name_and_no_text_stops_the_workbook() {
+        let long = "\u{1f50c}\u{e7}".repeat(30_000);
+        let part = |code: &str, category: &str| Component {
+            part_code: code.into(),
+            category: category.into(),
+            description: long.clone(),
+            notes: "a\u{1}b\u{fffe}".into(),
+            custom_fields: serde_json::json!({ "cc_x": long }).as_object().unwrap().clone(),
+            ..Default::default()
+        };
+        let names =
+            ["Çeşitli", "çeşitli", "'90s", "Dad's'", "History", "history", "a\u{1}", "", " ", "'", "Summary", "[]", "ß", "SS", "\t"];
+        let parts: Vec<Component> = names.iter().enumerate().map(|(i, n)| part(&format!("P{i}"), n)).collect();
+        let column = CustomColumn {
+            id: 1,
+            col_key: "cc_x".into(),
+            col_label: "X\u{2}".into(),
+            col_type: "text".into(),
+            is_visible: true,
+            order_index: 0,
+        };
+        let bytes = xlsx(&parts, &[column]).unwrap();
+        if let Ok(path) = std::env::var("XLSX_OUT") {
+            std::fs::write(path, bytes).unwrap();
+        }
+        let cut = cell(&long);
+        assert!(cut.encode_utf16().count() <= 32_767 && cut.ends_with("..."), "a cut text shows that it is cut");
+        assert_eq!(cell("short"), "short");
     }
 
     #[test]

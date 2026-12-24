@@ -760,7 +760,9 @@
       "edited_since": "{code} was edited after the import; your edit was kept.",
       "used_in_project": "{code} is on a project list, so it was kept.",
       "stock_below": "{code} has fewer pieces than the import added; it went to 0.",
-      "code_taken": "{code} is used by another part now."
+      "code_taken": "{code} is used by another part now, so this one has a different code.",
+      "counted_since": "The count of {code} comes from a later import, so it stays as it is.",
+      "imported_since": "{code} is in a later import too; what that one added was kept."
     },
     "history": {
       "title": "Past imports",

@@ -269,8 +269,9 @@ pub struct ProjectChange {
     pub name: String,
     /// "added" (not in the backup), "removed" (only in the backup), "changed"
     pub change: String,
-    /// For "changed": "description", "notes", "schematic_path", "parts_list"
-    pub fields: Vec<String>,
+    /// For "changed": "description", "notes", "schematic_path", "boards", and "bom.<part code>" for a
+    /// line of the parts list, with its counts and, when they differ, with its designators.
+    pub fields: Vec<FieldChange>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

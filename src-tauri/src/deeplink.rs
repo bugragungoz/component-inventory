@@ -13,14 +13,14 @@ use crate::AppState;
 pub const SCHEME: &str = "component-inventory";
 const MAX_LINK_CHARS: usize = 64 * 1024;
 /// One click in the browser reached the app two or three times on the owner's laptop (the second
-/// launch's arguments and the open-url event); the same link within this window is the same send.
-const REPEAT_WINDOW: Duration = Duration::from_secs(15);
+/// launch's arguments and the open-url event); the same link within this window is the same send. Later
+/// it is the owner, who cancelled the review and sends the order again.
+const REPEAT_WINDOW: Duration = Duration::from_secs(3);
 static RECENT: Mutex<Vec<(String, Instant)>> = Mutex::new(Vec::new());
 
 /// True the first time a link is seen in REPEAT_WINDOW.
-fn first_time(url: &str) -> bool {
+fn first_time(url: &str, now: Instant) -> bool {
     let Ok(mut recent) = RECENT.lock() else { return true };
-    let now = Instant::now();
     recent.retain(|(_, at)| now.duration_since(*at) < REPEAT_WINDOW);
     if recent.iter().any(|(u, _)| u == url) {
         return false;
@@ -34,7 +34,7 @@ fn accept(app: &AppHandle, urls: impl IntoIterator<Item = String>) {
     let mut added = false;
     if let Ok(mut q) = state.deep_links.lock() {
         for u in urls {
-            if u.starts_with(&format!("{SCHEME}://")) && u.len() <= MAX_LINK_CHARS && q.len() < 20 && first_time(&u) {
+            if u.starts_with(&format!("{SCHEME}://")) && u.len() <= MAX_LINK_CHARS && q.len() < 20 && first_time(&u, Instant::now()) {
                 q.push(u);
                 added = true;
             }
@@ -77,4 +77,18 @@ pub fn setup(app: &App) {
     app.deep_link().on_open_url(move |event| {
         accept(&handle, event.urls().into_iter().map(|u| u.to_string()));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_click_counts_once_and_a_later_send_again() {
+        let start = Instant::now();
+        let after = |ms| first_time("component-inventory://import?d=order", start + Duration::from_millis(ms));
+        assert_eq!([after(0), after(900), after(2000)], [true, false, false]);
+        assert!(after(5000), "cancelled and sent again");
+        assert!(first_time("component-inventory://import?d=other", start));
+    }
 }
