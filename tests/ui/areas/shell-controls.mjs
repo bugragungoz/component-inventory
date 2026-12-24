@@ -83,6 +83,7 @@ await scenario('the Drive file name cannot be emptied without a word', { locale:
   const field = page.getByLabel('File name');
   const stored = async () => (await h.call('get_settings', {})).drive_base_name;
   const before = await stored();
+  await page.waitForTimeout(300); // let the page settle before typing
   await field.fill('');
   await field.blur();
   await page.waitForTimeout(150);

@@ -4,7 +4,11 @@ import { check, finish, part, rowFor, scenario, toastText } from '../scenario.mj
 const all = async (h) => Object.fromEntries((await h.call('list_components', {})).map((c) => [c.part_code, c]));
 const invalid = (h) => h.page.locator('#edit-form [aria-invalid="true"]');
 /** The label of the field that has the focus. */
-const focused = (h) => h.page.evaluate(() => document.activeElement?.labels?.[0]?.textContent?.trim() ?? document.activeElement?.tagName);
+/** What has the focus, once the page has drawn: the form moves it right after that. */
+const focused = (h) => h.page.evaluate(async () => {
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 100)));
+  return document.activeElement?.labels?.[0]?.textContent?.trim() ?? document.activeElement?.tagName;
+});
 const refusal = async (h) => { await invalid(h).first().waitFor({ timeout: 3000 }).catch(() => {}); return (await invalid(h).count()) === 1; };
 const formClosed = (h) => h.page.waitForSelector('#edit-form', { state: 'detached', timeout: 3000 }).then(() => true, () => false);
 
