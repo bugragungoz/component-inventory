@@ -352,7 +352,7 @@ fn a_part_that_was_merged_since_is_named() {
     let merges = vec![MergeGroup { keep_id, merge_ids: vec![find(&core, "LM358N").id], part_code: None }];
     api::apply_bulk(&core, BulkArgs { merges, ..Default::default() }).unwrap();
     let r = undo(&core, id);
-    assert_eq!(notes(&r), [("LM358N", "deleted_since")]);
+    assert_eq!(notes(&r), [("LM358N", "merged_since")]);
     assert_eq!(counts(&core), [("LM358".into(), 10)], "the pieces that went into another part stay there");
 }
 

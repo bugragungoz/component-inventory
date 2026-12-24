@@ -825,7 +825,8 @@
       "stock_below": "剩余数量少于导入所加的数量，数量变为 0：{codes}",
       "code_taken": "型号现在属于另一个元件，因此该元件会以新型号恢复：{codes}",
       "counted_since": "数量来自之后的一次导入，因此保持不变：{codes}",
-      "imported_since": "也在之后的一次导入中，那次的内容会保留：{codes}"
+      "imported_since": "也在之后的一次导入中，那次的内容会保留：{codes}",
+      "merged_since": "之后已合并到其他元件，数量保留在那里：{codes}"
     },
     "history": {
       "title": "以往的导入",

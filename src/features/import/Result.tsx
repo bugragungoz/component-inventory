@@ -19,7 +19,7 @@ const asked = signal<{ id: number; label: string } | null>(null);
 
 /** Codes named for one reason before the rest is counted. */
 const CODES_NAMED = 40;
-const REASONS = ['edited_since', 'used_in_project', 'stock_below', 'deleted_since', 'code_taken', 'counted_since', 'imported_since'] as const;
+const REASONS = ['edited_since', 'used_in_project', 'stock_below', 'merged_since', 'deleted_since', 'code_taken', 'counted_since', 'imported_since'] as const;
 
 /** What undoing an import does, or did: how many parts, and those that do not go back completely, with the reason. */
 function undoText(result: UndoResult): string {

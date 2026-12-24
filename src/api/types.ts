@@ -326,7 +326,7 @@ export interface ImportBatchDetail {
 export interface UndoNote {
   part_code: string;
   reason:
-    | 'deleted_since' | 'edited_since' | 'used_in_project' | 'stock_below' | 'code_taken'
+    | 'deleted_since' | 'merged_since' | 'edited_since' | 'used_in_project' | 'stock_below' | 'code_taken'
     /** A later import set the count. */
     | 'counted_since'
     /** A later import has the part, or set the field. */

@@ -907,7 +907,8 @@
       "stock_below": "Elde, içe aktarmanın eklediğinden az var, adet 0 olur: {codes}",
       "code_taken": "Kod artık başka bir parçada, bu yüzden parça yeni bir kodla geri gelir: {codes}",
       "counted_since": "Adet daha sonraki bir içe aktarmadan geliyor, olduğu gibi kalır: {codes}",
-      "imported_since": "Daha sonraki bir içe aktarmada da var, onun ekledikleri kalır: {codes}"
+      "imported_since": "Daha sonraki bir içe aktarmada da var, onun ekledikleri kalır: {codes}",
+      "merged_since": "Sonradan başka bir parçayla birleştirildi, adetleri orada kalır: {codes}"
     },
     "history": {
       "title": "Geçmiş içe aktarmalar",

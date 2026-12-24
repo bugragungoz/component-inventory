@@ -311,6 +311,17 @@ impl Undo<'_> {
         self.res.notes.push(UndoNote { part_code: code.to_string(), reason: reason.to_string(), field: field.map(str::to_string) });
     }
 
+    /// The part is not there today: it was deleted, or joined with another part, which has its pieces.
+    fn note_gone(&mut self, id: i64, code: &str) -> Result<()> {
+        let last: Option<String> = self
+            .tx
+            .prepare_cached("SELECT reason FROM stock_movements WHERE component_id = ?1 ORDER BY id DESC LIMIT 1")?
+            .query_row([id], |r| r.get(0))
+            .optional()?;
+        self.note(code, if last.as_deref() == Some("merge") { "merged_since" } else { "deleted_since" }, None);
+        Ok(())
+    }
+
     /// Why nothing changes today for a part that a later "Replace everything" removed.
     fn note_replaced(&mut self, code: &str) -> Result<()> {
         let there = self.tx.prepare_cached("SELECT 1 FROM components WHERE part_code = ?1")?.exists([code])?;
@@ -393,7 +404,7 @@ impl Undo<'_> {
             self.hand_on(&it)?;
         }
         let Some(today) = self.today(it.component_id)? else {
-            self.note(&it.part_code, "deleted_since", None);
+            self.note_gone(it.component_id, &it.part_code)?;
             return Ok(());
         };
         let code = today.part.part_code.clone();
@@ -461,7 +472,7 @@ impl Undo<'_> {
         }
         let later = self.take_out_of_later(it.component_id, &mut effect, None)?;
         let Some(today) = self.today(it.component_id)? else {
-            self.note(&it.part_code, "deleted_since", None);
+            self.note_gone(it.component_id, &it.part_code)?;
             return Ok(());
         };
         let next = self.without(&today, &effect, &later, &today.part.part_code)?;

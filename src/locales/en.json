@@ -907,7 +907,8 @@
       "stock_below": "Fewer pieces left than the import added, the count becomes 0: {codes}",
       "code_taken": "The code belongs to another part now, so the part comes back under a new code: {codes}",
       "counted_since": "The count comes from a later import, so it stays: {codes}",
-      "imported_since": "Also in a later import, whose entries stay: {codes}"
+      "imported_since": "Also in a later import, whose entries stay: {codes}",
+      "merged_since": "Merged into another part since, their pieces stay there: {codes}"
     },
     "history": {
       "title": "Past imports",
