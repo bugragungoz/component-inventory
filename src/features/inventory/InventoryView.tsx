@@ -80,14 +80,14 @@ function ActiveFilters() {
       {cat ? (
         <Chip selected onClick={() => batch(() => { filterCategory.value = null; filterSubcategory.value = null; })} title={t('inventory.removeFilter')}>
           <span>{sub ? `${categoryLabel(cat)} / ${subcategoryLabel(sub)}` : categoryLabel(cat)}</span>
-          <Icon name="close" size={13} />
+          <Icon name="close" size={14} />
         </Chip>
       ) : null}
       {loc ? (
         <Chip selected onClick={() => { filterLocation.value = null; }} title={t('inventory.removeFilter')}>
           <Icon name="storage" size={14} />
           <span>{loc}</span>
-          <Icon name="close" size={13} />
+          <Icon name="close" size={14} />
         </Chip>
       ) : null}
     </div>
@@ -108,10 +108,10 @@ function SelectionBar() {
       <Button size="sm" variant="quiet" icon="projects" onClick={() => { assignTo.value = chosen; }}>{t('selection.assign')}</Button>
       <Button size="sm" variant="quiet" icon="label" onClick={() => { labelsFor.value = chosen; }}>{t('selection.labels')}</Button>
       <Button size="sm" variant="quiet" icon="storage" onClick={() => { placeTarget.value = { kind: 'move', parts: chosen }; }}>{t('selection.moveToPlace')}</Button>
-      <Button size="sm" variant="quiet" onClick={() => { bulkOpen.value = true; }}>{t('selection.autoCategorize')}</Button>
+      <Button size="sm" variant="quiet" icon="groups" onClick={() => { bulkOpen.value = true; }}>{t('selection.autoCategorize')}</Button>
       <Button size="sm" variant="danger" icon="trash" onClick={() => void askDelete(chosen)}>{t('selection.delete')}</Button>
       <span class="grow" />
-      <Button size="sm" variant="quiet" onClick={() => { selection.value = new Set(); }}>{t('selection.clear')}</Button>
+      <Button size="sm" variant="quiet" icon="close" onClick={() => { selection.value = new Set(); }}>{t('selection.clear')}</Button>
     </div>
   );
 }
@@ -139,7 +139,7 @@ export function InventoryView() {
           trigger={(p) => <IconButton icon="more" label={t('inventory.more')} {...p} />}
           items={[
             { label: t('inventory.labelsAll'), icon: 'label', onSelect: () => { labelsFor.value = filtered.value; }, disabled: !shown },
-            { label: t('inventory.autoCategorize'), onSelect: () => { bulkOpen.value = true; }, disabled: !total },
+            { label: t('inventory.autoCategorize'), icon: 'groups', onSelect: () => { bulkOpen.value = true; }, disabled: !total },
             'separator',
             { label: t('inventory.export'), icon: 'export', onSelect: () => { exportOpen.value = true; }, disabled: !total },
           ]}

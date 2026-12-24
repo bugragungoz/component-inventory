@@ -43,7 +43,7 @@ function quantityCell(c: Component) {
   return (
     <span class="qty-cell">
       <span class={low ? 'qty low' : 'qty'} title={low ? t('table.lowStockTitle') : undefined}>
-        {low ? <Icon name="alert" size={12} /> : null}
+        {low ? <Icon name="alert" size={14} /> : null}
         {formatNumber(c.quantity)}
       </span>
       {u ? <span class="usage" title={t('table.usageTitle', { count: u.project_count, pieces: t('status.pieces', { count: u.total_required }) })}>{t('table.usage', { count: u.project_count })}</span> : null}
