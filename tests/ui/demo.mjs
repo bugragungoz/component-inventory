@@ -7,8 +7,9 @@ import path from 'node:path';
 import { ROOT, startHarness } from './harness.mjs';
 import { PARTS } from './sample.mjs';
 
+const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const frames = fs.mkdtempSync(path.join(os.tmpdir(), 'cinv-demo-'));
-const h = await startHarness({ locale: 'en-US', theme: 'dark', viewport: { width: 1200, height: 750 } });
+const h = await startHarness({ version, locale: 'en-US', theme: 'dark', viewport: { width: 1200, height: 750 } });
 const { page } = h;
 for (const component of PARTS) await h.call('save_component', { component });
 await h.call('update_settings', { patch: { tips_seen: true } });

@@ -89,15 +89,18 @@
     "loading": "正在下载 {version}：{done} MB / {total} MB",
     "loadingLabel": "下载",
     "ready": "版本 {version} 已下载并校验。",
-    "readyBody": "应用会关闭，Windows 可能会请求许可，然后打开新版本。你的元件和设置会保留。",
+    "readyBody": "应用会关闭，Windows 可能会请求许可，新版本会自动打开。期间请不要自行打开应用。你的元件和设置会保留。",
     "install": "关闭并更新",
     "onlyPage": "此副本不是通过安装程序安装的，无法自行更新。请从版本页面下载。",
     "errors": {
       "network": "无法获取新版本。检查网络连接后重试。",
       "checksum": "文件下载不完整，未被使用。请重新下载。",
       "disk": "无法保存文件。清理磁盘空间后重试。",
-      "other": "更新未成功。当前版本保持不变；请从版本页面下载新版本。"
-    }
+      "other": "更新未成功。当前版本保持不变；请从版本页面下载新版本。",
+      "cancelled": "安装已取消。",
+      "busy": "更新正在进行。请稍后再试。"
+    },
+    "notInstalled": "版本 {version} 未安装。{reason}"
   },
   "table": {
     "label": "元件",

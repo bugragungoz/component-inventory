@@ -93,15 +93,18 @@
     "loading": "{version} wird geladen: {done} MB von {total} MB",
     "loadingLabel": "Download",
     "ready": "Version {version} ist geladen und geprüft.",
-    "readyBody": "Die App schließt sich, Windows fragt vielleicht nach Erlaubnis, dann öffnet sich die neue Version. Ihre Teile und Einstellungen bleiben.",
+    "readyBody": "Die App schließt sich, Windows fragt vielleicht nach Erlaubnis, und die neue Version öffnet sich von selbst. Öffnen Sie die App in der Zwischenzeit nicht. Ihre Teile und Einstellungen bleiben.",
     "install": "Schließen und aktualisieren",
     "onlyPage": "Diese Kopie wurde nicht installiert und kann sich nicht selbst ersetzen. Laden Sie die neue Version von ihrer Seite.",
     "errors": {
       "network": "Die neue Version ist nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
       "checksum": "Die Datei kam nicht vollständig an und wurde nicht verwendet. Laden Sie sie erneut.",
       "disk": "Die Datei konnte nicht gespeichert werden. Schaffen Sie Platz auf dem Datenträger und versuchen Sie es erneut.",
-      "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; laden Sie die neue von ihrer Seite."
-    }
+      "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; laden Sie die neue von ihrer Seite.",
+      "cancelled": "Die Installation wurde abgebrochen.",
+      "busy": "Ein Update läuft bereits. Warten Sie einen Moment und versuchen Sie es erneut."
+    },
+    "notInstalled": "Version {version} wurde nicht installiert. {reason}"
   },
   "table": {
     "label": "Teile",

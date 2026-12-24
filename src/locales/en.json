@@ -93,15 +93,18 @@
     "loading": "Downloading {version}: {done} MB of {total} MB",
     "loadingLabel": "Download",
     "ready": "Version {version} is downloaded and checked.",
-    "readyBody": "The app closes, Windows may ask for permission, and the new version opens. Your parts and settings stay.",
+    "readyBody": "The app closes, Windows may ask for permission, and the new version opens by itself. Do not open the app in the meantime. Your parts and settings stay.",
     "install": "Close and update",
     "onlyPage": "This copy was not set up by an installer, so it cannot replace itself. Load the new version from its page.",
     "errors": {
       "network": "The new version could not be reached. Check the internet connection and try again.",
       "checksum": "The file did not arrive whole and was not used. Download it again.",
       "disk": "The file could not be saved. Make room on the disk and try again.",
-      "other": "The update did not work. This version stays as it is; load the new one from its page."
-    }
+      "other": "The update did not work. This version stays as it is; load the new one from its page.",
+      "cancelled": "The installation was cancelled.",
+      "busy": "An update is already on its way. Wait a moment and try again."
+    },
+    "notInstalled": "Version {version} was not installed. {reason}"
   },
   "table": {
     "label": "Parts",

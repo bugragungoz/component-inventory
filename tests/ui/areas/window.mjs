@@ -183,6 +183,16 @@ await scenario('an update that fails says why and can be tried again', { locale:
   check('the second try gets it', await box.getByRole('button', { name: 'Close and update' }).waitFor({ timeout: 3000 }).then(() => true, () => false));
 });
 
+await scenario('an update that was not installed is told once', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.updateFailure = { version: '1.0.0-beta.2', code: 'cancelled', detail: '' };
+  await h.open();
+  const said = page.locator('.bg-snackbar', { hasText: 'Version 1.0.0-beta.2 was not installed. The installation was cancelled.' });
+  await said.waitFor({ timeout: 5000 });
+  await said.getByRole('button', { name: 'About' }).click();
+  check('it leads to About', await page.locator('.settings .update').isVisible());
+});
+
 await scenario('a copy without an installer is sent to the page, a silent failure stays silent', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   h.fail.set('check_update', { code: 'network', detail: '' });

@@ -1,7 +1,7 @@
 {
   "name": "component-inventory",
   "private": true,
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "type": "module",
   "description": "Local-first inventory of electronic components, with a browser extension for Turkish electronics shops.",
   "license": "MIT",

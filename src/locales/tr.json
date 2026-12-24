@@ -93,15 +93,18 @@
     "loading": "{version} iniyor: {total} MB içinden {done} MB",
     "loadingLabel": "İndirme",
     "ready": "{version} sürümü indi ve denetlendi.",
-    "readyBody": "Uygulama kapanır, Windows izin sorabilir, sonra yeni sürüm açılır. Parçalarınız ve ayarlarınız durur.",
+    "readyBody": "Uygulama kapanır, Windows izin sorabilir ve yeni sürüm kendiliğinden açılır. Bu sırada uygulamayı siz açmayın. Parçalarınız ve ayarlarınız durur.",
     "install": "Kapat ve güncelle",
     "onlyPage": "Bu kopya bir kurulumla gelmemiş, bu yüzden kendini yenileyemez. Yeni sürümü sayfasından indirin.",
     "errors": {
       "network": "Yeni sürüme ulaşılamadı. İnternet bağlantısına bakıp yeniden deneyin.",
       "checksum": "Dosya eksik ya da bozuk indi ve kullanılmadı. Yeniden indirin.",
       "disk": "Dosya kaydedilemedi. Diskte yer açıp yeniden deneyin.",
-      "other": "Güncelleme olmadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin."
-    }
+      "other": "Güncelleme olmadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin.",
+      "cancelled": "Kurulum iptal edildi.",
+      "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin."
+    },
+    "notInstalled": "{version} sürümü kurulmadı. {reason}"
   },
   "table": {
     "label": "Parçalar",

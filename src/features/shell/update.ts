@@ -9,7 +9,10 @@ import { onUpdateProgress } from '../../api/events';
 import { toAppError } from '../../api/invoke';
 import type { UpdateCheck, UpdateProgress } from '../../api/types';
 import { flushAll } from '../../state/autosave';
+import { has, t } from '../../i18n';
 import { settings } from '../../state/settings';
+import { toast } from '../../state/toasts';
+import { settingsOpen } from '../../state/ui';
 import { appVersion } from './StatusBar';
 
 export type UpdateStep = 'none' | 'asking' | 'current' | 'available' | 'loading' | 'ready' | 'installing' | 'error';
@@ -77,6 +80,16 @@ export async function installUpdate(): Promise<void> {
   } catch (e) {
     set({ step: 'error', problem: toAppError(e).code });
   }
+}
+
+/** After an update that was not installed, the version from before opens again and says so, once. */
+export async function tellFailedUpdate(): Promise<void> {
+  const failure = await api.takeUpdateFailure().catch(() => null);
+  if (!failure) return;
+  const key = `update.errors.${failure.code}`;
+  toast(t('update.notInstalled', { version: failure.version, reason: t(has(key) ? key : 'update.errors.other') }), {
+    tone: 'warn', actionLabel: t('settings.about.title'), onAction: () => { settingsOpen.value = 'about'; },
+  });
 }
 
 /** After an error: again from where it can go on. */

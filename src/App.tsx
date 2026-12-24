@@ -20,7 +20,7 @@ import { Sidebar } from './features/shell/Sidebar';
 import { StartupError } from './features/shell/StartupError';
 import { StatusBar, appVersion, backupFailed, lastBackup, syncStatus } from './features/shell/StatusBar';
 import { useShortcuts } from './features/shell/shortcuts';
-import { checkForUpdate, readAppVersion } from './features/shell/update';
+import { checkForUpdate, readAppVersion, tellFailedUpdate } from './features/shell/update';
 import { setLocale, systemLocale, t } from './i18n';
 import { flushAll } from './state/autosave';
 import { loadInventory, sort } from './state/inventory';
@@ -78,6 +78,7 @@ export function App() {
       unlisten.push(await onDeepLinkPending(() => { void openDeepLinks(); }));
       unlisten.push(await onWindowClosing(() => flushAll()));
       void openDeepLinks();
+      void tellFailedUpdate();
       setTimeout(() => void checkForUpdate(), 4000);
     })().catch((e: unknown) => {
       setPhase({ kind: 'failed', status: { ok: false, error: { code: 'startup', detail: String((e as Error)?.message ?? e) }, data_dir: '', backups: [] } });

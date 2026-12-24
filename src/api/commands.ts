@@ -84,6 +84,7 @@ export const api = {
   downloadUpdate: () => callDesktop<{ version: string }>('download_update'),
   cancelUpdate: () => callDesktop<null>('cancel_update'),
   /** Starts the checked installer and closes the app. */
+  takeUpdateFailure: () => callDesktop<{ version: string; code: string; detail: string } | null>('take_update_failure'),
   installUpdate: () => callDesktop<null>('install_update'),
   /** The words of a scanned page (a PNG picture), read by Windows on this computer. */
   recognizeText: (png: Uint8Array) => callWithBody<T.RecognizedPage>('recognize_text', png, {}),

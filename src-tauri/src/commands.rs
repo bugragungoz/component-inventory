@@ -44,7 +44,6 @@ macro_rules! make_handler {
             crate::desktop::open_folder,
             crate::desktop::extension_folder,
             crate::desktop::take_deep_links,
-            crate::desktop::check_update,
             crate::frame::set_window_theme,
             crate::window::window_state,
             crate::window::toggle_fullscreen,
@@ -53,7 +52,12 @@ macro_rules! make_handler {
             crate::ocr::recognize_text,
             crate::desktop::startup_status,
             crate::desktop::retry_startup,
-            crate::desktop::restore_at_startup
+            crate::desktop::restore_at_startup,
+            crate::update::check_update,
+            crate::update::download_update,
+            crate::update::cancel_update,
+            crate::update::install_update,
+            crate::update::take_update_failure
         ]
     };
 }

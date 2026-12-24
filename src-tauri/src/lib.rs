@@ -1,5 +1,5 @@
 //! The desktop shell: thin typed commands over `inventory_core`, plus what only a desktop app does
-//! (native dialogs, deep links, single instance, the backup and Drive timers, the update check).
+//! (native dialogs, deep links, single instance, the backup and Drive timers, updates).
 
 mod commands;
 mod deeplink;
@@ -7,6 +7,7 @@ mod desktop;
 mod frame;
 mod ocr;
 mod timers;
+mod update;
 mod window;
 
 use std::path::{Path, PathBuf};
@@ -92,6 +93,10 @@ fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // This exe also finishes an update once the app has closed; then no part of the app may start.
+    if update::run_helper() {
+        return;
+    }
     tauri::Builder::default()
         // Must be the first plugin: a second launch (or a deep link while running) focuses the
         // first window; the deep-link feature forwards the URL to the deep-link plugin.
@@ -106,7 +111,9 @@ pub fn run() {
         .setup(|app| {
             let closed = ApiError::new("startup", "the database is not open");
             app.manage(AppState { core: RwLock::new(Err(closed)), deep_links: Mutex::new(Vec::new()) });
+            app.manage(update::UpdateState::default());
             app.state::<AppState>().open(app.handle(), Core::open)?;
+            update::clean_up_after_start(app.handle());
             deeplink::setup(app);
             // After the state is managed: the page calls commands as soon as it loads.
             open_main_window(app)?;

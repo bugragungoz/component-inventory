@@ -470,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "component-inventory"
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 dependencies = [
  "chrono",
  "inventory-core",
@@ -478,13 +478,17 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-deep-link",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "tempfile",
+ "tokio",
  "windows",
+ "windows-registry",
 ]
 
 [[package]]
@@ -1824,7 +1828,7 @@ dependencies = [
 
 [[package]]
 name = "inventory-bridge"
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 dependencies = [
  "inventory-core",
  "rusqlite",
@@ -1834,7 +1838,7 @@ dependencies = [
 
 [[package]]
 name = "inventory-core"
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 dependencies = [
  "chrono",
  "rusqlite",

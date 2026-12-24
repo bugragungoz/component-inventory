@@ -5,11 +5,12 @@ import path from 'node:path';
 import { ROOT, startHarness } from './harness.mjs';
 import { PARTS } from './sample.mjs';
 
+const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const out = path.join(ROOT, 'docs', 'screenshots');
 fs.mkdirSync(out, { recursive: true });
 
 async function seeded(opts) {
-  const h = await startHarness({ library: true, viewport: { width: 1440, height: 900 }, ...opts });
+  const h = await startHarness({ version, library: true, viewport: { width: 1440, height: 900 }, ...opts });
   for (const p of PARTS) await h.call('save_component', { component: p });
   await h.call('update_settings', { patch: { tips_seen: true } });
   return h;

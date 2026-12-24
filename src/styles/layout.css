@@ -226,13 +226,13 @@ span.titlebar-app > * { pointer-events: none; }
 /* A narrow window: the names of the pages become icons, then the name of the app goes. The menu, the
    settings and the buttons of the window always stay. */
 @media (max-width: 1000px) {
-  .titlebar:has(.nav) { container: titlebar / inline-size; }
+  .nav-count { display: none; }
+  .nav-item { padding: 0 9px; gap: 5px; }
+  .titlebar-sep { display: none; }
 }
 @media (max-width: 860px) {
   .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .nav-count { display: none; }
 }
 @media (max-width: 560px) {
-  .titlebar-name, .titlebar-sep { display: none; }
-  .nav-item { padding: 0 9px; }
+  .titlebar-name { display: none; }
 }

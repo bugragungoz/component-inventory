@@ -325,7 +325,7 @@
 .theme[aria-checked='true'] .theme-name { font-weight: 600; }
 .theme:focus-visible { outline: none; }
 .theme:focus-visible .theme-picture { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.theme-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-name { overflow-wrap: anywhere; }
 
 .about { display: flex; flex-direction: column; gap: var(--space-4); }
 .about-id { display: flex; align-items: center; gap: 14px; }

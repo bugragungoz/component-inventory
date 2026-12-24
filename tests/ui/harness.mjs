@@ -106,6 +106,7 @@ const DESKTOP = {
     return null;
   },
   download_update: (a, s) => s.download(a),
+  take_update_failure: (_a, s) => { const f = s.updateFailure ?? null; s.updateFailure = null; return f; },
   cancel_update: (_a, s) => { s.cancelled = true; return null; },
   install_update: (_a, s) => { s.installed = true; return null; },
   take_deep_links: (_a, s) => s.deepLinks.splice(0),
@@ -150,7 +151,7 @@ const DESKTOP = {
     s.scannedPage = Buffer.from(a.__bytes);
     return s.recognized;
   },
-  'plugin:app|version': () => '1.0.0-beta.1',
+  'plugin:app|version': (_a, s) => s.version,
 };
 
 const INIT = () => {
@@ -219,7 +220,7 @@ export async function startHarness(opts = {}) {
     acceptDownloads: false,
   });
   const state = {
-    dataDir, outDir, bridge, deepLinks: [], opened: [], saved: [], window: [], nextFolder: null, nextSchematic: null, schematics: {}, external: [], errors: [], calls: [], startup: opts.startup ?? null,
+    version: opts.version ?? '1.0.0-beta.1', dataDir, outDir, bridge, deepLinks: [], opened: [], saved: [], window: [], nextFolder: null, nextSchematic: null, schematics: {}, external: [], errors: [], calls: [], startup: opts.startup ?? null,
     update: () => ({ status: 'current', current: '1.0.0-beta.1', latest: null, url: null, published_at: null, notes: null, file: null, error: null }),
     download: () => ({ version: '1.0.0-beta.2' }),
   };
