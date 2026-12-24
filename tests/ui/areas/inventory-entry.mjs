@@ -1,4 +1,7 @@
 // What the owner types into the part form and the detail panel is stored as typed, or refused with a message.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { check, finish, part, rowFor, scenario, toastText } from '../scenario.mjs';
 
 const all = async (h) => Object.fromEntries((await h.call('list_components', {})).map((c) => [c.part_code, c]));
@@ -287,6 +290,25 @@ await scenario('a negative number can be corrected in Arabic', { locale: 'ar-EG'
   await page.locator('.bg-dialog-actions button[type="submit"]').click();
   check('the form closes', await formClosed(h));
   check('the corrected number is stored', (await all(h)).BC557.voltage_max === -46, String((await all(h)).BC557.voltage_max));
+});
+
+/** Version 0.3.1 took any text as a link; the core lets such a one stay. */
+await scenario('an old datasheet link without http does not block the form', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { quantity: 5, datasheet_url: 'https://www.ti.com/lm358.pdf' }) });
+  const db = new DatabaseSync(path.join(h.state.dataDir, fs.readdirSync(h.state.dataDir).find((f) => f.endsWith('.db'))));
+  db.exec("UPDATE components SET datasheet_url = 'www.ti.com/lm358.pdf'");
+  db.close();
+  await h.open();
+  await page.locator('.td-actions button').first().click();
+  await page.getByLabel('Adet', { exact: true }).fill('7');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  check('a new count is saved', (await formClosed(h)) && (await all(h)).LM358.quantity === 7, String((await all(h)).LM358.quantity));
+  check('the link stays', (await all(h)).LM358.datasheet_url === 'www.ti.com/lm358.pdf', (await all(h)).LM358.datasheet_url);
+  if (!(await page.locator('#edit-form').count())) await page.locator('.td-actions button').first().click();
+  await page.locator('#edit-form input[type="url"]').first().fill('ti.com');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  check('a new one still has to be a link', await refusal(h));
 });
 
 finish('inventory-entry');

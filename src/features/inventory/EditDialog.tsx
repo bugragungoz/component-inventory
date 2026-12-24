@@ -158,8 +158,8 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
     errors.quantity = t('edit.errQuantity');
     quantity = 0;
   }
-  const url = f.datasheet_url.trim();
-  if (url && !/^https?:\/\//i.test(url)) errors.datasheet_url = t('edit.errUrl');
+  const url = kept('datasheet_url').trim();
+  if (url && f.datasheet_url !== before.datasheet_url && !/^https?:\/\//i.test(url)) errors.datasheet_url = t('edit.errUrl');
   const nums: Partial<Record<NumKeys, number | null>> = {};
   for (const k of ['voltage_max', 'current_max', 'power_rating', 'unit_price'] as const) nums[k] = f[k] === before[k] ? source[k] : number(k, fieldLabel(k), f[k]);
   const texts = (kind: 'attributes' | 'custom_fields', prefix: string, isNumber: (key: string) => boolean, label: (key: string) => string) => {
@@ -187,7 +187,7 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
       part_code: kept('part_code').trim(), category, subcategory: f.subcategory === before.subcategory ? source.subcategory : storedSubcategory(f.subcategory, category), quantity: quantity!,
       package: kept('package'), manufacturer: kept('manufacturer'), mpn: kept('mpn'), location: kept('location'), preferred_supplier: kept('preferred_supplier'),
       voltage_max: nums.voltage_max ?? null, current_max: nums.current_max ?? null, resistance: kept('resistance'), tolerance: kept('tolerance'),
-      power_rating: nums.power_rating ?? null, description: kept('description'), datasheet_url: f.datasheet_url === before.datasheet_url ? source.datasheet_url : url, unit_price: nums.unit_price ?? null,
+      power_rating: nums.power_rating ?? null, description: kept('description'), datasheet_url: url, unit_price: nums.unit_price ?? null,
       notes: kept('notes'), image_path: kept('image_path'), attributes, custom_fields: custom,
     },
   };
