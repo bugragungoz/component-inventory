@@ -432,6 +432,8 @@ export interface UpdateCheck {
   notes: string | null;
   /** The installer for this copy; null when it can only be loaded from the page. */
   file: { name: string; size: number } | null;
+  /** Why a newer version has no `file`: no installer set this copy up, or the release has none that fits. */
+  no_file: 'not_installed' | 'no_installer' | null;
   error: string | null;
 }
 

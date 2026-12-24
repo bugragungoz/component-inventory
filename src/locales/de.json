@@ -104,7 +104,8 @@
       "cancelled": "Die Installation wurde abgebrochen.",
       "busy": "Ein Update läuft bereits. Warten Sie einen Moment und versuchen Sie es erneut."
     },
-    "notInstalled": "Version {version} wurde nicht installiert. {reason}"
+    "notInstalled": "Version {version} wurde nicht installiert. {reason}",
+    "noInstaller": "Die App hat in dieser Version kein passendes Installationsprogramm für diese Kopie gefunden. Sehen Sie auf ihrer Seite nach."
   },
   "table": {
     "label": "Teile",

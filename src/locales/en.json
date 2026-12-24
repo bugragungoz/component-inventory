@@ -104,7 +104,8 @@
       "cancelled": "The installation was cancelled.",
       "busy": "An update is already on its way. Wait a moment and try again."
     },
-    "notInstalled": "Version {version} was not installed. {reason}"
+    "notInstalled": "Version {version} was not installed. {reason}",
+    "noInstaller": "The app found no installer for this copy in this version. Look on its page."
   },
   "table": {
     "label": "Parts",

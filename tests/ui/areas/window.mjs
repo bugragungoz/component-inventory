@@ -4,7 +4,7 @@ import { check, finish, openSettings, part, rowFor, scenario, toastText } from '
 const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-section') ?? document.activeElement?.className);
 const NEW = {
   status: 'available', current: '1.0.0-beta.1', latest: '1.0.0-beta.2', url: 'https://github.com/bugragungoz/component-inventory/releases/tag/v1.0.0-beta.2',
-  published_at: '2026-12-20T10:00:00Z', notes: '### Added\n\n- **Themes**\n', file: { name: 'setup.exe', size: 4_000_000 }, error: null,
+  published_at: '2026-12-20T10:00:00Z', notes: '### Added\n\n- **Themes**\n', file: { name: 'setup.exe', size: 4_000_000 }, no_file: null, error: null,
 };
 
 await scenario('the title bar moves, sizes and closes the window', { locale: 'en-US' }, async (h) => {
@@ -211,6 +211,20 @@ await scenario('a copy without an installer is sent to the page, a silent failur
   await box.getByRole('button', { name: 'Its page' }).click();
   await page.waitForTimeout(100);
   check('there is no download, only the page', await box.getByRole('button', { name: 'Download the update' }).count() === 0 && h.state.opened.some((u) => u.includes('v1.0.0-beta.2')));
+});
+
+await scenario('an installed copy is not told that it was not installed', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  let reason = 'no_installer';
+  h.state.update = () => ({ ...NEW, file: null, no_file: reason });
+  await h.open();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  const box = page.locator('.update');
+  check('the version has no installer for it', (await box.innerText()).includes('found no installer for this copy') && !(await box.innerText()).includes('not set up by an installer'), await box.innerText());
+  reason = 'not_installed';
+  await page.reload();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  check('a copy that no installer made is told so', (await box.innerText()).includes('not set up by an installer'), await box.innerText());
 });
 
 await scenario('the tips are shown once, on the empty inventory', { locale: 'en-US' }, async (h) => {

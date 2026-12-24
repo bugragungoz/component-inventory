@@ -126,6 +126,20 @@ fn a_file_that_cannot_be_checked_is_not_offered() {
 }
 
 #[test]
+fn a_copy_without_a_file_is_told_which_reason_applies() {
+    let offered = |release: &Value, install| {
+        let mut check = UpdateCheck::default();
+        let offer = offer_file(&mut check, release, "Component Inventory", &v("1.0.0-beta.8"), install);
+        assert_eq!(offer.is_some(), check.file.is_some());
+        (check.file.is_some(), check.no_file)
+    };
+    assert_eq!(offered(&release(), Some(Install::Nsis)), (true, None));
+    assert_eq!(offered(&release(), None), (false, Some("not_installed")));
+    // Installed, but the release has nothing for it: not a word about how the copy came here.
+    assert_eq!(offered(&json!({"assets": []}), Some(Install::Nsis)), (false, Some("no_installer")));
+}
+
+#[test]
 fn only_addresses_of_this_project_and_of_github_are_used() {
     let own = |s: &str| is_own_file(&Url::parse(s).unwrap());
     let base = "github.com/bugragungoz/component-inventory/releases/download";

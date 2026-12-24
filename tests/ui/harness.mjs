@@ -221,7 +221,7 @@ export async function startHarness(opts = {}) {
   });
   const state = {
     version: opts.version ?? '1.0.0-beta.1', dataDir, outDir, bridge, deepLinks: [], opened: [], saved: [], window: [], nextFolder: null, nextSchematic: null, schematics: {}, external: [], errors: [], calls: [], startup: opts.startup ?? null,
-    update: () => ({ status: 'current', current: '1.0.0-beta.1', latest: null, url: null, published_at: null, notes: null, file: null, error: null }),
+    update: () => ({ status: 'current', current: '1.0.0-beta.1', latest: null, url: null, published_at: null, notes: null, file: null, no_file: null, error: null }),
     download: () => ({ version: '1.0.0-beta.2' }),
   };
   await context.route('**/*', (route) => {

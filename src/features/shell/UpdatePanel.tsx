@@ -45,7 +45,7 @@ export function UpdatePanel() {
       <div class="update">
         <p role="status"><strong>{published ? t('update.availableFrom', { version, date: formatDate(published) }) : t('update.available', { version })}</strong></p>
         {found?.notes ? <ReleaseNotes text={found.notes} /> : null}
-        {found?.file ? null : <p class="muted">{t('update.onlyPage')}</p>}
+        {found?.file ? null : <p class="muted">{t(found?.no_file === 'no_installer' ? 'update.noInstaller' : 'update.onlyPage')}</p>}
         <div class="inline-actions">
           {found?.file ? <Button variant="primary" icon="download" onClick={() => void loadUpdate()}>{t('update.download')}</Button> : null}
           {page}

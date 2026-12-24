@@ -92,6 +92,9 @@ pub struct UpdateCheck {
     pub notes: Option<String>,
     /// The installer for this copy. `None`: only the page of the release can be offered.
     pub file: Option<UpdateFile>,
+    /// Why a newer version comes without `file`: "not_installed" (no installer set this copy up) or
+    /// "no_installer" (the release has none that fits this copy and can be checked).
+    pub no_file: Option<&'static str>,
     pub error: Option<String>,
 }
 
@@ -223,9 +226,22 @@ fn ask_github(current: &Version, product: &str, install: Option<Install>) -> req
     let changelog = tag_of(release).and_then(|tag| read_changelog(&client, tag));
     check.notes = changelog.and_then(|text| changelog_after(&text, current, &version)).or_else(|| text_of(release, "body"));
 
-    let offer = install.and_then(|install| choose_file(release, product, &version, install));
-    check.file = offer.as_ref().map(|o| UpdateFile { name: o.name.clone(), size: o.size });
+    let offer = offer_file(&mut check, release, product, &version, install);
     Ok((check, offer))
+}
+
+/// Puts the installer for this copy into the answer, or the reason why there is none.
+fn offer_file(check: &mut UpdateCheck, release: &Value, product: &str, version: &Version, install: Option<Install>) -> Option<Offer> {
+    let Some(install) = install else {
+        check.no_file = Some("not_installed");
+        return None;
+    };
+    let offer = choose_file(release, product, version, install);
+    match &offer {
+        Some(o) => check.file = Some(UpdateFile { name: o.name.clone(), size: o.size }),
+        None => check.no_file = Some("no_installer"),
+    }
+    offer
 }
 
 fn read_changelog(client: &reqwest::blocking::Client, tag: &str) -> Option<String> {

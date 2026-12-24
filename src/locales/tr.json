@@ -104,7 +104,8 @@
       "cancelled": "Kurulum iptal edildi.",
       "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin."
     },
-    "notInstalled": "{version} sürümü kurulmadı. {reason}"
+    "notInstalled": "{version} sürümü kurulmadı. {reason}",
+    "noInstaller": "Uygulama bu sürümde bu kopyaya uygun bir kurulum dosyası bulamadı. Sürümün sayfasına bakın."
   },
   "table": {
     "label": "Parçalar",

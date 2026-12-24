@@ -100,7 +100,8 @@
       "cancelled": "安装已取消。",
       "busy": "更新正在进行。请稍后再试。"
     },
-    "notInstalled": "版本 {version} 未安装。{reason}"
+    "notInstalled": "版本 {version} 未安装。{reason}",
+    "noInstaller": "应用在此版本中没有找到适用于此副本的安装程序。请查看版本页面。"
   },
   "table": {
     "label": "元件",
