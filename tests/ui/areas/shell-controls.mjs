@@ -44,4 +44,26 @@ await scenario('Show opens the new part from every page', { locale: 'en-US' }, a
   check('the inventory opens with the part', there === 1 && await page.locator('.nav-item[aria-current=page]').innerText().then((s) => s.startsWith('Inventory')), `panels ${there}`);
 });
 
+await scenario('the arrow of the chosen category closes and opens it', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { category: 'ICs', subcategory: 'Op-Amp' }) });
+  await h.call('save_component', { component: part('1N4148', { category: 'Diodes', subcategory: 'Signal' }) });
+  await h.open();
+  const node = page.locator('.tree > li', { has: page.locator('.tree-label', { hasText: /^ICs$/ }) });
+  const subs = () => node.locator('.tree-sub').count();
+  await node.locator('.tree-row').first().click();
+  check('choosing a category opens it', await subs() === 1);
+  await node.locator('.tree-toggle').click();
+  check('the arrow closes it', await subs() === 0, String(await subs()));
+  await node.locator('.tree-toggle').click();
+  check('and opens it again', await subs() === 1);
+  await node.locator('.tree-row').first().press('ArrowLeft');
+  check('the left arrow key closes it too', await subs() === 0);
+  check('the category stays chosen', await node.locator('.tree-row').first().getAttribute('aria-current') === 'true');
+  await page.locator('#category-search').fill('op-amp');
+  check('a search opens the group that it found something in', await subs() === 1);
+  await node.locator('.tree-toggle').click();
+  check('the arrow closes a found group as well', await subs() === 0, String(await subs()));
+});
+
 finish('shell-controls');

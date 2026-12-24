@@ -1,4 +1,4 @@
-import { batch, useSignal } from '@preact/signals';
+import { batch, useSignal, useSignalEffect } from '@preact/signals';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
 import { DidYouMean } from '../../components/Misc';
@@ -41,14 +41,23 @@ function selectCategory(cat: string | null, sub: string | null = null) {
 export function Sidebar() {
   const query = useSignal('');
   const open = useSignal<Set<string>>(new Set());
+  /** Groups that were closed while a search held them open. */
+  const shut = useSignal<Set<string>>(new Set());
   const q = fold(query.value.trim());
   const tree = categoryTree.value.filter((n) => !q || fold(n.name).includes(q) || fold(categoryLabel(n.name)).includes(q) || n.subs.some((s) => fold(s.name).includes(q) || fold(subcategoryLabel(s.name)).includes(q)));
   const toggle = (name: string) => {
-    const s = new Set(open.value);
+    const set = q ? shut : open;
+    const s = new Set(set.value);
     if (s.has(name)) s.delete(name);
     else s.add(name);
-    open.value = s;
+    set.value = s;
   };
+  // Choosing a category opens it; after that the arrow decides.
+  useSignalEffect(() => {
+    const chosen = filterCategory.value;
+    if (chosen !== null && !open.peek().has(chosen)) open.value = new Set(open.peek()).add(chosen);
+  });
+  const search = (text: string) => batch(() => { query.value = text; shut.value = new Set(); });
   return (
     <aside class="sidebar" aria-label={t('sidebar.label')}>
       <div class="wordmark">
@@ -73,7 +82,7 @@ export function Sidebar() {
           <label class="sidebar-search">
             <Icon name="search" size={15} />
             <span class="sr-only">{t('sidebar.filterCategories')}</span>
-            <input id="category-search" type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { query.value = (e.currentTarget as HTMLInputElement).value; }} />
+            <input id="category-search" type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { search((e.currentTarget as HTMLInputElement).value); }} />
           </label>
           <ul class="tree" aria-label={t('sidebar.categories')}>
             <li>
@@ -84,7 +93,7 @@ export function Sidebar() {
               </button>
             </li>
             {tree.map((node) => {
-              const expanded = open.value.has(node.name) || (!!q && node.subs.length > 0) || filterCategory.value === node.name;
+              const expanded = q ? !shut.value.has(node.name) : open.value.has(node.name);
               return (
                 <li key={node.name}>
                   <div class="tree-line">
@@ -133,7 +142,7 @@ export function Sidebar() {
             <div class="tree-none" role="status">
               {t('sidebar.noMatch')}
               <DidYouMean words={rankCandidates(q, categoryTree.value.flatMap((n) => [categoryLabel(n.name), ...n.subs.map((s) => subcategoryLabel(s.name))]), 3)}
-                onPick={(word) => { query.value = word; document.getElementById('category-search')?.focus(); }} />
+                onPick={(word) => { search(word); document.getElementById('category-search')?.focus(); }} />
             </div>
           ) : null}
 
