@@ -165,8 +165,9 @@ function b64urlToBytes(b64url: string): Uint8Array {
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream, limit = 5_000_000): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  void writer.write(bytes as Uint8Array<ArrayBuffer>);
-  void writer.close();
+  // Broken data fails here and at the reader; the reader reports it.
+  writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => {});
+  writer.close().catch(() => {});
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
