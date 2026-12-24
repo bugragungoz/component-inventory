@@ -11,7 +11,7 @@ import { t } from '../../i18n';
 import { customColumns } from '../../state/inventory';
 import { errorMessage } from '../inventory/labels';
 import { saveSettings, settings } from '../../state/settings';
-import { toast } from '../../state/toasts';
+import { dismissToast, toast, toasts } from '../../state/toasts';
 import { view } from '../../state/ui';
 import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type DraftRow, type Edit, type SourceTable } from './draft';
 import { decodeText, MAX_FILE_BYTES, ownExport, tableFromCsv, tableFromJson, tablesFromXlsx } from './parsers';
@@ -195,14 +195,37 @@ export async function openDeepLinks(): Promise<void> {
   const taken = await api.takeDeepLinks().catch(() => [] as string[]);
   if (!taken.length) return;
   if (settings.value?.browser_links === false) {
-    const open = async () => {
-      await saveSettings({ browser_links: true });
-      await queueLinks(taken);
-    };
-    toast(t('import.linksOff'), { tone: 'warn', actionLabel: t('import.linksTurnOn'), onAction: () => open().catch((e) => { toast(errorMessage(e), { tone: 'warn' }); }) });
+    offerLinks(taken);
     return;
   }
   await queueLinks(taken);
+}
+
+/** Lists that arrived while they are switched off, and the one notice that offers them. */
+let held: string[] = [];
+let heldNotice = 0;
+
+function offerLinks(taken: string[]): void {
+  // A closed notice is a no to its lists.
+  if (!toasts.value.some((x) => x.id === heldNotice)) held = [];
+  held = [...new Set([...held, ...taken])];
+  dismissToast(heldNotice);
+  heldNotice = toast(t('import.linksOff'), {
+    tone: 'warn',
+    actionLabel: t('import.linksTurnOn'),
+    onAction: async () => {
+      const links = held;
+      held = [];
+      try {
+        await saveSettings({ browser_links: true });
+      } catch (e) {
+        toast(errorMessage(e), { tone: 'warn' });
+        offerLinks(links);
+        return;
+      }
+      await queueLinks(links);
+    },
+  });
 }
 
 async function queueLinks(taken: string[]): Promise<void> {

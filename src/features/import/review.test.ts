@@ -188,6 +188,25 @@ describe('a list from the extension while such lists are switched off', () => {
     expect(stored).toHaveBeenCalledWith({ browser_links: true });
     expect(open()).toBe('NE555');
   });
+
+  it('is offered once however often it is sent, and again when the switch cannot be stored', async () => {
+    vi.spyOn(api, 'updateSettings').mockRejectedValueOnce(new Error('disk full')).mockImplementation(async (patch) => ({ ...settings.value!, ...patch }));
+    settings.value = { browser_links: false } as AppSettings;
+    const a = link('NE555 Timer');
+    await arrive(a);
+    await arrive(a);
+    expect(toasts.value.filter((x) => x.onAction).length).toBe(1);
+    // The snackbar closes a notice before it runs its action.
+    const press = async () => {
+      const n = toasts.value.find((x) => x.onAction)!;
+      toasts.value = toasts.value.filter((x) => x !== n);
+      await n.onAction!();
+    };
+    await press();
+    expect([open(), toasts.value.filter((x) => x.onAction).length]).toEqual([null, 1]);
+    await press();
+    expect([open(), waitingCount.value]).toEqual(['NE555', 0]);
+  });
 });
 
 describe('undo', () => {
