@@ -430,7 +430,9 @@ impl Undo<'_> {
         let found = state_on(&new, &it.before)?;
         let pieces = if it.mode == "add" { it.qty_after - it.qty_before } else { it.qty_after };
         let from_elsewhere = it.mode != "add" && it.qty_before != 0;
-        if !matches!(it.action.as_str(), "updated" | "unchanged") || from_elsewhere || changes(&new, &found).iter().any(|f| f.field != "quantity")
+        if !matches!(it.action.as_str(), "updated" | "unchanged")
+            || from_elsewhere
+            || changes(&new, &found).iter().any(|f| f.field != "quantity")
         {
             return Ok(());
         }
