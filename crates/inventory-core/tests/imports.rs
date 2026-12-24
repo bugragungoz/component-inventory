@@ -334,4 +334,17 @@ fn an_import_or_undo_that_is_refused_leaves_no_backup() {
     assert_eq!(backups(&core), before);
 }
 
-/
+/// The number on the button of the review screen is the number in the result and in the history.
+#[test]
+fn the_pieces_of_an_import_are_the_counts_it_booked() {
+    let (_d, core) = common::fresh();
+    import(&core, ImportMode::Add, vec![row("A", 200), row("B", 7), row("C", 5)]);
+    for mode in [ImportMode::Sync, ImportMode::Replace] {
+        // A goes down, B stays, C goes up, D is new.
+        let r = import(&core, mode, vec![row("A", 100), row("B", 7), row("C", 20), row("D", 3)]);
+        assert_eq!(r.pieces, 130, "{mode:?}");
+        assert_eq!(api::list_imports(&core, NoArgs {}).unwrap()[0].pieces, 130, "{mode:?}");
+        import(&core, ImportMode::Sync, vec![row("A", 200), row("C", 5)]);
+    }
+    assert_eq!(import(&core, ImportMode::Add, vec![row("A", 5), row("B", 0)]).pieces, 5);
+}

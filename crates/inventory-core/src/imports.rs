@@ -92,7 +92,7 @@ pub struct ImportResult {
     pub updated: i64,
     pub unchanged: i64,
     pub removed: i64,
-    /// Sum of the quantities that went into stock.
+    /// Sum of the counts that were booked: added, or set (also where a part had that count already).
     pub pieces: i64,
     pub backup_file: String,
 }
@@ -474,6 +474,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                     seq += 1;
                     add_item(&tx, batch, seq, c.id, &c.part_code, "unchanged", c.quantity, c.quantity, None, None, Some(&line))?;
                     res.unchanged += 1;
+                    res.pieces += if req.mode == ImportMode::Add { 0 } else { c.quantity };
                     continue;
                 }
                 let after = update(&tx, c.id, &next, "import", Some(batch))?;
@@ -492,7 +493,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                     Some(&line),
                 )?;
                 res.updated += 1;
-                res.pieces += (after.quantity - c.quantity).max(0);
+                res.pieces += if req.mode == ImportMode::Add { after.quantity - c.quantity } else { after.quantity };
             }
         }
     }
