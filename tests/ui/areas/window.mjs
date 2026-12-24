@@ -122,10 +122,10 @@ await scenario('the settings: one size, each section from its top, the theme by 
   const palette = () => page.evaluate(() => document.documentElement.dataset.palette);
   await page.locator('.theme[data-id=bugra]').click();
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.documentElement.dataset.palette === 'bugra-light', null, { timeout: 5000 }).catch(() => {});
   check('the right arrow chooses the next theme', await palette() === 'bugra-light', await palette());
   await page.keyboard.press('End');
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.documentElement.dataset.palette === [...document.querySelectorAll('.theme')].at(-1).dataset.id, null, { timeout: 5000 }).catch(() => {});
   const last = await palette();
   check('End chooses the last', last === await page.locator('.theme').last().getAttribute('data-id') && await page.locator('.theme[aria-checked=true]').count() === 1, last);
   check('one theme takes part in the Tab order', await page.locator('.theme[tabindex="0"]').count() === 1);

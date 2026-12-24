@@ -70,8 +70,11 @@ const SETTINGS: Array<[label: string, section: SettingsSection, icon: string, wo
   ['settings.backups.interval', 'backups', 'backup'],
   ['settings.backups.retention', 'backups', 'backup'],
   ['settings.export.title', 'backups', 'folder', undefined, 'export'],
+  ['settings.export.signature', 'backups', 'folder', undefined, 'export'],
   ['settings.drive.title', 'drive', 'cloud', 'commands.words.drive'],
+  ['settings.drive.enable', 'drive', 'cloud', 'commands.words.drive'],
   ['settings.extension.title', 'extension', 'link', 'commands.words.extension'],
+  ['settings.extension.links', 'extension', 'link', 'commands.words.extension'],
   ['settings.updates.auto', 'about', 'refresh'],
   ['settings.about.title', 'about', 'info', 'commands.words.about'],
 ];
