@@ -84,7 +84,7 @@ function remarks(r: DraftRow): string[] {
 /** "10 units x 10-piece pack = 100 pieces", and where each number came from. */
 export function whyText(r: DraftRow): string {
   const p = pieces(r);
-  const head = p === null ? t('import.why.unknown') : r.pack > 1 ? t('import.why.pack', { units: r.units ?? 0, pack: r.pack, pieces: p }) : t('import.why.plain', { count: p });
+  const head = p === null ? t('import.why.unknown') : r.pack > 1 ? t('import.why.pack', { count: r.units ?? 0, pack: r.pack, pieces: p }) : t('import.why.plain', { count: p });
   return [head, ...r.why.map(reasonText)].join('\n');
 }
 

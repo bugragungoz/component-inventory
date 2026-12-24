@@ -936,7 +936,14 @@
         "many": "{count} قطعة",
         "other": "{count} قطعة"
       },
-      "pack": "{units} وحدات x عبوة من {pack} = {pieces} قطعة",
+      "pack": {
+        "zero": "{count} وحدة x عبوة من {pack} = {pieces} قطعة",
+        "one": "وحدة واحدة x عبوة من {pack} = {pieces} قطعة",
+        "two": "وحدتان x عبوة من {pack} = {pieces} قطعة",
+        "few": "{count} وحدات x عبوة من {pack} = {pieces} قطعة",
+        "many": "{count} وحدة x عبوة من {pack} = {pieces} قطعة",
+        "other": "{count} وحدة x عبوة من {pack} = {pieces} قطعة"
+      },
       "unknown": "تعذّرت قراءة الكمية."
     },
     "reason": {

@@ -818,7 +818,12 @@
         "many": "{count} шт.",
         "other": "{count} шт."
       },
-      "pack": "{units} ед. x упаковка по {pack} = {pieces} шт.",
+      "pack": {
+        "one": "{count} ед. x упаковка по {pack} = {pieces} шт.",
+        "few": "{count} ед. x упаковка по {pack} = {pieces} шт.",
+        "many": "{count} ед. x упаковка по {pack} = {pieces} шт.",
+        "other": "{count} ед. x упаковка по {pack} = {pieces} шт."
+      },
       "unknown": "Количество не удалось прочитать."
     },
     "reason": {

@@ -700,7 +700,10 @@
         "one": "{count} adet",
         "other": "{count} adet"
       },
-      "pack": "{units} birim x {pack} adetlik paket = {pieces} adet",
+      "pack": {
+        "one": "{count} birim x {pack} adetlik paket = {pieces} adet",
+        "other": "{count} birim x {pack} adetlik paket = {pieces} adet"
+      },
       "unknown": "Adet okunamadı."
     },
     "reason": {

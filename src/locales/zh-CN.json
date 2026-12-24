@@ -641,7 +641,9 @@
       "plain": {
         "other": "{count} 件"
       },
-      "pack": "{units} 份 x 每包 {pack} 件 = {pieces} 件",
+      "pack": {
+        "other": "{count} 份 x 每包 {pack} 件 = {pieces} 件"
+      },
       "unknown": "无法读取数量。"
     },
     "reason": {

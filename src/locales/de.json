@@ -700,7 +700,10 @@
         "one": "{count} Stück",
         "other": "{count} Stück"
       },
-      "pack": "{units} Einheiten x {pack}er-Packung = {pieces} Stück",
+      "pack": {
+        "one": "{count} Einheit x {pack}er-Packung = {pieces} Stück",
+        "other": "{count} Einheiten x {pack}er-Packung = {pieces} Stück"
+      },
       "unknown": "Die Menge konnte nicht gelesen werden."
     },
     "reason": {

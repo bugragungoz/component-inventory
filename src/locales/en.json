@@ -700,7 +700,10 @@
         "one": "{count} piece",
         "other": "{count} pieces"
       },
-      "pack": "{units} units x {pack}-piece pack = {pieces} pieces",
+      "pack": {
+        "one": "{count} unit x {pack}-piece pack = {pieces} pieces",
+        "other": "{count} units x {pack}-piece pack = {pieces} pieces"
+      },
       "unknown": "The count could not be read."
     },
     "reason": {
