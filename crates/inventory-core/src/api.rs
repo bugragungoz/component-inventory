@@ -282,9 +282,9 @@ pub fn save_component(core: &Core, a: SaveComponentArgs) -> Result<Component> {
 
 pub fn delete_components(core: &Core, a: IdsArgs) -> Result<DeletedSnapshot> {
     if a.ids.len() > 1 {
-        core.backup("pre-delete")?;
+        return core.write_with_backup("pre-delete", |c, _| components::delete(c, &a.ids, "bulk-delete")).map(|done| done.value);
     }
-    core.write(|c| components::delete(c, &a.ids, if a.ids.len() > 1 { "bulk-delete" } else { "delete" }))
+    core.write(|c| components::delete(c, &a.ids, "delete"))
 }
 
 pub fn restore_components(core: &Core, a: RestoreComponentsArgs) -> Result<RestoreReport> {
