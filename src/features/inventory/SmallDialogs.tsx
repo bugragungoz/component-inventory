@@ -1,5 +1,5 @@
 /** Rename a category or subcategory, choose table columns, list the keyboard shortcuts. */
-import { batch } from '@preact/signals';
+import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { Component, ColumnPref } from '../../api/types';
@@ -17,6 +17,13 @@ import { columnsOpen, placeTarget, renameTarget, shortcutsOpen } from '../../sta
 import { bulkDone } from './actions';
 import { BASE_COLUMNS, customColumnDefs } from './columns';
 import { categoryLabel, codesOf, errorMessage, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
+
+/** A list that is filtered by a name goes along with its new name, and back again with the Undo. */
+function follow(filter: Signal<string | null>, from: string, to: string): (() => void) | undefined {
+  if (filter.value !== from) return undefined;
+  filter.value = to;
+  return () => { if (filter.value === to) filter.value = from; };
+}
 
 export function RenameDialog({ target }: { target: { category: string; subcategory: string | null } }) {
   const isSub = target.subcategory !== null;
@@ -45,12 +52,9 @@ export function RenameDialog({ target }: { target: { category: string; subcatego
     try {
       const r = await api.renameCategory(from, to, isSub ? target.category : null);
       await loadInventory();
-      batch(() => {
-        if (!isSub && filterCategory.value === from) filterCategory.value = to;
-        if (isSub && filterSubcategory.value === from) filterSubcategory.value = to;
-      });
+      const goBack = !isSub ? follow(filterCategory, from, to) : filterCategory.value === target.category ? follow(filterSubcategory, from, to) : undefined;
       close();
-      bulkDone(t('rename.done', { count: r.count, name: label(to) }), r);
+      bulkDone(t('rename.done', { count: r.count, name: label(to) }), r, goBack);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -109,9 +113,9 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
     try {
       const r = await api.applyBulk({ patches: parts.map((c) => ({ id: c.id, location: to })), reason: 'storage place' });
       await loadInventory();
-      if (isRename && filterLocation.value === from) filterLocation.value = to;
+      const goBack = isRename ? follow(filterLocation, from, to) : undefined;
       close();
-      bulkDone(to ? t('place.done', { count: r.count, name: to }) : t('place.cleared', { count: r.count }), r);
+      bulkDone(to ? t('place.done', { count: r.count, name: to }) : t('place.cleared', { count: r.count }), r, goBack);
     } catch (err) {
       setError(errorMessage(err));
     } finally {

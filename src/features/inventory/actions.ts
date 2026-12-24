@@ -61,8 +61,9 @@ export async function askDelete(list: Component[]): Promise<boolean> {
 /**
  * Says what a bulk change did and offers Undo, which goes back to the backup made right before it.
  * The core refuses once something else was written since; the owner is then sent to the backups.
+ * `undone` puts back what the screen changed along with it.
  */
-export function bulkDone(message: string, done: CountResult): void {
+export function bulkDone(message: string, done: CountResult, undone?: () => void): void {
   toast(message, {
     tone: 'ok',
     duration: 12000,
@@ -71,6 +72,7 @@ export function bulkDone(message: string, done: CountResult): void {
       try {
         await api.undoBulk(done);
         await loadInventory();
+        undone?.();
         toast(t('undo.done'), { tone: 'ok' });
       } catch (e) {
         if (toAppError(e).code !== 'conflict') toast(errorMessage(e), { tone: 'warn' });
