@@ -166,10 +166,24 @@ await scenario('a damaged database: try again, open the folder, go back to a bac
   await page.waitForTimeout(300);
   check('trying again asks the app to open the database again', h.state.calls.includes('retry_startup') && await page.locator('.startup-error').count() === 1);
   h.state.afterRestore = { ok: true, error: null, data_dir: 'C:/data', backups: [] };
+  await h.call('update_settings', { patch: { own_title_bar: false, interface_size: 125 } });
   check('both backups are offered', await page.locator('.startup-backups li').count() === 2);
   await page.locator('.startup-backups li').nth(1).getByRole('button', { name: 'Restore' }).click();
   await page.waitForSelector('.app', { timeout: 8000 });
   check('the chosen backup is restored and the app opens', h.state.restoredAtStartup === 'backup_20261222_101500-manual.db', h.state.restoredAtStartup);
+  check('the window takes the settings of that database', h.state.window.includes('size 125, own bar false'), h.state.window.join());
+});
+
+await scenario('many backups on the startup screen in the smallest window', { locale: 'en-US', viewport: { width: 960, height: 600 }, startup: broken([23, 22, 21, 20, 19].map((d) => copyOf(d, 'auto'))) }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const top = await page.locator('.startup-error h1').boundingBox();
+  check('the top is in view', top.y >= 46, top.y);
+  await page.mouse.move(480, 300);
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  const last = await page.locator('.startup-backups li button').last().boundingBox();
+  check('the wheel reaches the last backup', last.y + last.height <= 600, last.y + last.height);
 });
 
 finish('data');
