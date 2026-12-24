@@ -74,6 +74,12 @@ fn finite(v: Option<f64>) -> Option<f64> {
 
 /// Validates and trims what the form sent.
 pub fn sanitize(input: &ComponentInput) -> Result<ComponentInput> {
+    sanitize_over(input, &[])
+}
+
+/// The same for a change to parts that hold these datasheet links. The old app took any text as a
+/// link; one that is there already may stay, or nothing else on the part could be changed.
+pub fn sanitize_over(input: &ComponentInput, stored_links: &[&str]) -> Result<ComponentInput> {
     let part_code = clean(&input.part_code, 128);
     if part_code.is_empty() {
         return Err(invalid("part_code is required"));
@@ -82,7 +88,8 @@ pub fn sanitize(input: &ComponentInput) -> Result<ComponentInput> {
         return Err(invalid(format!("quantity must be between 0 and {MAX_QUANTITY}")));
     }
     let url = clean(&input.datasheet_url, 2000);
-    if !url.is_empty() && !url.starts_with("https://") && !url.starts_with("http://") {
+    let is_link = url.starts_with("https://") || url.starts_with("http://");
+    if !url.is_empty() && !is_link && !stored_links.iter().any(|l| clean(l, 2000) == url) {
         return Err(invalid("datasheet_url must start with https:// or http://"));
     }
     let category = clean(&input.category, 80);
@@ -212,11 +219,13 @@ pub fn update(tx: &Transaction, id: i64, c: &ComponentInput, reason: &str, batch
 }
 
 pub fn save(conn: &mut Connection, input: &ComponentInput) -> Result<Component> {
-    let c = sanitize(input)?;
     let tx = conn.transaction()?;
-    let out = match c.id {
-        Some(id) => update(&tx, id, &c, "edit", None)?,
-        None => insert(&tx, &c, "create", None)?,
+    let out = match input.id {
+        Some(id) => {
+            let stored = get(&tx, id)?.datasheet_url;
+            update(&tx, id, &sanitize_over(input, &[&stored])?, "edit", None)?
+        }
+        None => insert(&tx, &sanitize(input)?, "create", None)?,
     };
     tx.commit()?;
     Ok(out)
@@ -515,7 +524,8 @@ pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Op
             merged.part_code = code;
         }
     }
-    let merged = sanitize(&merged)?;
+    let stored: Vec<&str> = others.iter().chain([&keep]).map(|c| c.datasheet_url.as_str()).collect();
+    let merged = sanitize_over(&merged, &stored)?;
     update(tx, keep_id, &merged, "merge", None)
 }
 
@@ -618,7 +628,7 @@ fn apply_patches_in(tx: &Transaction, patches: &[ComponentPatch], reason: &str) 
                     CoreError::Conflict(format!("{}: {} in stock, change by {delta}", current.part_code, current.quantity))
                 })?;
         }
-        let next = sanitize(&next)?;
+        let next = sanitize_over(&next, &[&current.datasheet_url])?;
         update(tx, p.id, &next, reason, None)?;
         changed.push(p.id);
     }

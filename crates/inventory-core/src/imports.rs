@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::components::{self, delete_in, find_by_code, get, insert, join_line, sanitize, update};
+use crate::components::{self, delete_in, find_by_code, get, insert, join_line, sanitize, sanitize_over, update};
 use crate::db::{int, is_blank, now, text};
 use crate::diff::blank;
 use crate::error::{invalid, CoreError, Result};
@@ -469,7 +469,7 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
                 res.pieces += created.quantity;
             }
             Some(c) => {
-                let next = sanitize(&merge_into(&c, row, req.mode))?;
+                let next = sanitize_over(&merge_into(&c, row, req.mode), &[&c.datasheet_url])?;
                 if same_fields(&next, &ComponentInput::from(&c)) {
                     seq += 1;
                     add_item(&tx, batch, seq, c.id, &c.part_code, "unchanged", c.quantity, c.quantity, None, None, Some(&line))?;

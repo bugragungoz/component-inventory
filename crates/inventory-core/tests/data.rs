@@ -391,3 +391,36 @@ fn library_lookup_when_the_bundled_file_is_present() {
     assert_eq!(found[0].as_ref().unwrap().part_code, "VHF160808H1N8ST");
     assert!(found[1].is_none());
 }
+
+/// Version 0.3.1 took any text as a datasheet link.
+#[test]
+fn an_old_datasheet_link_without_http_blocks_nothing_and_stays() {
+    use inventory_core::components::{ComponentPatch, MergeGroup};
+    use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
+    let (_d, core) = common::fresh();
+    let mut ids = Vec::new();
+    for code in ["A", "B"] {
+        let component = ComponentInput { part_code: code.into(), quantity: 1, ..Default::default() };
+        ids.push(api::save_component(&core, SaveComponentArgs { component }).unwrap().id);
+    }
+    core.write(|c| Ok(c.execute("UPDATE components SET datasheet_url = 'www.ti.com/lm358.pdf' WHERE part_code = 'B'", [])?)).unwrap();
+    let get = |id: i64| api::get_component(&core, IdArgs { id }).unwrap().component;
+
+    let patch = ComponentPatch { id: ids[1], location: Some("Box 1".into()), ..Default::default() };
+    api::apply_bulk(&core, BulkArgs { patches: vec![patch], ..Default::default() }).unwrap();
+    let rows = vec![ImportRow { part_code: "B".into(), quantity: 5, ..Default::default() }];
+    let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode: ImportMode::Add, rows };
+    api::apply_import(&core, ApplyImportArgs { request }).unwrap();
+    let edited = ComponentInput { notes: "checked".into(), ..ComponentInput::from(&get(ids[1])) };
+    api::save_component(&core, SaveComponentArgs { component: edited.clone() }).unwrap();
+    let b = get(ids[1]);
+    assert_eq!((b.location.as_str(), b.quantity, b.notes.as_str()), ("Box 1", 6, "checked"));
+    assert_eq!(b.datasheet_url, "www.ti.com/lm358.pdf");
+
+    let wrong = ComponentInput { datasheet_url: "javascript:alert(1)".into(), ..edited };
+    assert!(api::save_component(&core, SaveComponentArgs { component: wrong }).is_err(), "a new link has to be one");
+
+    let merges = vec![MergeGroup { keep_id: ids[0], merge_ids: vec![ids[1]], part_code: None }];
+    api::apply_bulk(&core, BulkArgs { merges, ..Default::default() }).unwrap();
+    assert_eq!((get(ids[0]).quantity, get(ids[0]).datasheet_url.as_str()), (7, "www.ti.com/lm358.pdf"));
+}
