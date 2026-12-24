@@ -344,3 +344,10 @@ fn joined_parts_list_lines_keep_the_designators_of_both() {
     let bom = api::list_bom(&core, IdArgs { id: project.id }).unwrap();
     assert_eq!(bom.iter().map(|l| (l.required_qty, l.note.as_str())).collect::<Vec<_>>(), [(5, "U1, U2, U7")]);
 }
+
+#[test]
+fn a_part_named_twice_in_a_merge_counts_once() {
+    let (_d, core) = common::fresh();
+    let (a, b) = (add(&core, "A", "ICs", 10), add(&core, "B", "ICs", 5));
+    assert_eq!(merge(&core, a, vec![b, b, a]).quantity, 15);
+}

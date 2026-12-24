@@ -469,9 +469,9 @@ pub(crate) fn join_line(tx: &Transaction, line: &BomLink, component_id: i64) -> 
 pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Option<&str>) -> Result<Component> {
     let keep = get(tx, keep_id)?;
     let mut merged = ComponentInput::from(&keep);
-    let mut others = Vec::new();
+    let mut others = Vec::<Component>::new();
     for &id in merge_ids {
-        if id == keep_id {
+        if id == keep_id || others.iter().any(|o| o.id == id) {
             continue;
         }
         others.push(get(tx, id)?);
