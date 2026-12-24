@@ -149,4 +149,18 @@ await scenario('the browser extension is set up from the settings', { locale: 't
   check('lists from it can be switched off', (await h.call('get_settings', {})).browser_links === false);
 });
 
+await scenario('the shortcuts work on a Russian and an Arabic keyboard', { locale: 'ru-RU' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const press = (key, code) => page.evaluate(([k, c]) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: c, ctrlKey: true, bubbles: true, cancelable: true })), [key, code]);
+  for (const [name, key, code] of [['Russian Ctrl+K', 'л', 'KeyK'], ['Russian Ctrl+comma', 'б', 'Comma'], ['Arabic Ctrl+K', 'ن', 'KeyK'], ['Arabic Ctrl+comma', 'و', 'Comma']]) {
+    await press(key, code);
+    check(`${name} opens its window`, await page.locator('.bg-scrim').waitFor({ timeout: 2000 }).then(() => true, () => false));
+    await page.keyboard.press('Escape');
+    await page.locator('.bg-scrim').waitFor({ state: 'detached' });
+  }
+  await press('а', 'KeyF');
+  check('Russian Ctrl+F goes to the search', await page.locator('#inventory-search:focus').waitFor({ timeout: 2000 }).then(() => true, () => false));
+});
+
 finish('shell-controls');
