@@ -244,4 +244,49 @@ await scenario('a category is renamed by the name the screen shows', { locale: '
   check('the parts join it', (await all(h)).BT136.category === 'Transistors', (await all(h)).BT136.category);
 });
 
+await scenario('what changed behind the open form is not written over', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('BC547B', { quantity: 5, location: 'Kutu 1', attributes: { hfe: '200' } }) });
+  await h.open();
+  await rowFor(h, 'BC547B').click();
+  h.delay.set('adjust_quantity', 400);
+  await page.getByRole('button', { name: 'Bir tane ekle', exact: true }).click();
+  await page.locator('.detail-actions button').first().click();
+  await page.locator('#edit-form textarea').first().fill('NPN');
+  await page.waitForTimeout(600);
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  check('the form closes', await formClosed(h));
+  const saved = (await all(h)).BC547B;
+  check('the piece that was added while the form opened stays', saved.quantity === 6, String(saved.quantity));
+  check('what was typed is stored, the rest as it was', saved.description === 'NPN' && saved.location === 'Kutu 1' && saved.attributes.hfe === '200', JSON.stringify(saved));
+
+  await page.locator('.td-check').first().click();
+  await page.locator('.selection-bar').getByRole('button', { name: 'Saklama yerine taşı' }).click();
+  await page.fill('#place-form input', 'Kutu 2');
+  await page.keyboard.press('Enter');
+  await page.locator('.snackbar-action').waitFor();
+  await page.locator('.detail-actions button').first().click();
+  await page.locator('.snackbar-action').click();
+  await page.waitForFunction(() => document.querySelector('.snackbars')?.textContent.includes('Geri alındı'));
+  await page.locator('#edit-form textarea').first().fill('NPN 45 V');
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  await formClosed(h);
+  check('an Undo clicked beside the open form is not taken back by saving', (await all(h)).BC547B.location === 'Kutu 1', (await all(h)).BC547B.location);
+});
+
+await scenario('a negative number can be corrected in Arabic', { locale: 'ar-EG' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('BC557', { category: 'Transistors', voltage_max: -45 }) });
+  await h.open();
+  await page.locator('.td-actions button').first().click();
+  const volts = page.locator('#edit-form input[inputmode="decimal"]').first();
+  await volts.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('6');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  check('the form closes', await formClosed(h));
+  check('the corrected number is stored', (await all(h)).BC557.voltage_max === -46, String((await all(h)).BC557.voltage_max));
+});
+
 finish('inventory-entry');

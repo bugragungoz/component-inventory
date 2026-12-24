@@ -13,6 +13,7 @@ import { UNCATEGORIZED } from '../domain/taxonomy';
 import { categoryLabel, subcategoryLabel } from '../features/inventory/labels';
 import { compareText, locale } from '../i18n';
 import { settings } from './settings';
+import { detailId } from './ui';
 
 export const components = signal<Component[]>([]);
 export const usage = signal<Map<number, UsageSummary>>(new Map());
@@ -216,6 +217,7 @@ export async function loadInventory(): Promise<void> {
     loaded.value = true;
     const ids = new Set(list.map((c) => c.id));
     if ([...selection.value].some((id) => !ids.has(id))) selection.value = new Set([...selection.value].filter((id) => ids.has(id)));
+    if (detailId.value !== null && !ids.has(detailId.value)) detailId.value = null;
   });
 }
 

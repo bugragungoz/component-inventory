@@ -19,7 +19,7 @@ import { hasTwoReadings, numberToStore, parseUserNumber, parseUserQuantity, stor
 import { CANONICAL_CATEGORIES, normalizeCategory, subcategoriesFor, UNCATEGORIZED } from '../../domain/taxonomy';
 import { compareText, formatNumber, locale, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
-import { categoryTree, customColumns, showStoragePlace, storagePlaces } from '../../state/inventory';
+import { categoryTree, components, customColumns, showStoragePlace, storagePlaces } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { editing, newPartDraft, openPart } from '../../state/ui';
@@ -35,8 +35,9 @@ export type Form = Record<TextKeys | NumKeys, string> & { attributes: Record<str
 
 const NEW_CATEGORY = '\u0000new';
 
+/** Without the mark that Arabic puts before a minus: it is not seen in a field, and what is typed behind it could not be read. */
 function numText(n: number | null): string {
-  return n === null ? '' : userNumberText(n, locale.value);
+  return n === null ? '' : userNumberText(n, locale.value).replace(/\p{Cf}/gu, '');
 }
 
 const isNumberColumn = (key: string) => customColumns.value.find((cc) => cc.col_key === key)?.col_type === 'number';
@@ -45,7 +46,7 @@ const isNumberColumn = (key: string) => customColumns.value.find((cc) => cc.col_
 function shown(values: Record<string, unknown>, isNumber: (key: string) => boolean): Record<string, unknown> {
   return Object.fromEntries(Object.entries(values).map(([k, v]) => {
     const n = isNumber(k) ? storedNumber(v) : null;
-    return [k, n === null ? v : userNumberText(n, locale.value)];
+    return [k, n === null ? v : numText(n)];
   }));
 }
 
@@ -140,9 +141,10 @@ const ELECTRICAL: Record<ReturnType<typeof typeOf>, Array<'resistance' | 'tolera
 };
 const UNITS: Partial<Record<TextKeys | NumKeys, string>> = { voltage_max: 'V', current_max: 'A', power_rating: 'W' };
 
-/** `before` is the form as it was opened with `source`: what nobody touched goes back as it was stored. */
+/** `before` is the form as it was opened, `source` the part as it is stored now: what nobody touched stays as it is stored. */
 function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean, defaultQty: number, newCategory: boolean): { errors: Errors; input?: Omit<ComponentInput, 'id'> } {
   const errors: Errors = {};
+  const kept = (k: TextKeys) => (f[k] === before[k] ? source[k] : f[k]);
   const number = (key: string, label: string, text: string): number | null => {
     const s = text.trim();
     const n = s ? parseUserNumber(s, locale.value) : null;
@@ -151,7 +153,7 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
   };
   if (!f.part_code.trim()) errors.part_code = t('edit.errCodeRequired');
   if (newCategory && !f.category.trim()) errors.category = t('edit.errCategoryName');
-  let quantity: number | null = f.quantity.trim() ? parseUserQuantity(f.quantity, locale.value) : isNew ? defaultQty : null;
+  let quantity: number | null = !isNew && f.quantity === before.quantity ? source.quantity : f.quantity.trim() ? parseUserQuantity(f.quantity, locale.value) : isNew ? defaultQty : null;
   if (quantity === null || quantity < 0 || quantity > 999_999_999) {
     errors.quantity = t('edit.errQuantity');
     quantity = 0;
@@ -162,9 +164,11 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
   for (const k of ['voltage_max', 'current_max', 'power_rating', 'unit_price'] as const) nums[k] = f[k] === before[k] ? source[k] : number(k, fieldLabel(k), f[k]);
   const texts = (kind: 'attributes' | 'custom_fields', prefix: string, isNumber: (key: string) => boolean, label: (key: string) => string) => {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(f[kind])) {
+    for (const k of Object.keys({ ...source[kind], ...f[kind] })) {
+      const untouched = f[kind][k] === before[kind][k];
+      const v = untouched ? source[kind][k] : f[kind][k];
       if (v === '' || v === null || v === undefined) continue;
-      if (v === before[kind][k]) out[k] = source[kind][k];
+      if (untouched) out[k] = v;
       else if (!isNumber(k)) out[k] = v;
       else {
         const n = number(`${prefix}.${k}`, label(k), String(v));
@@ -176,15 +180,15 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
   const attributes = texts('attributes', 'attr', isNumberParameter, attrLabel);
   const custom = texts('custom_fields', 'cc', isNumberColumn, (key) => customColumns.value.find((cc) => cc.col_key === key)?.col_label ?? key);
   if (Object.keys(errors).length) return { errors };
-  const category = newCategory ? storedCategory(f.category) : normalizeCategory(f.category);
+  const category = newCategory ? storedCategory(kept('category')) : normalizeCategory(kept('category'));
   return {
     errors,
     input: {
-      part_code: f.part_code.trim(), category, subcategory: f.subcategory === before.subcategory ? source.subcategory : storedSubcategory(f.subcategory, category), quantity: quantity!,
-      package: f.package, manufacturer: f.manufacturer, mpn: f.mpn, location: f.location, preferred_supplier: f.preferred_supplier,
-      voltage_max: nums.voltage_max ?? null, current_max: nums.current_max ?? null, resistance: f.resistance, tolerance: f.tolerance,
-      power_rating: nums.power_rating ?? null, description: f.description, datasheet_url: url, unit_price: nums.unit_price ?? null,
-      notes: f.notes, image_path: f.image_path, attributes, custom_fields: custom,
+      part_code: kept('part_code').trim(), category, subcategory: f.subcategory === before.subcategory ? source.subcategory : storedSubcategory(f.subcategory, category), quantity: quantity!,
+      package: kept('package'), manufacturer: kept('manufacturer'), mpn: kept('mpn'), location: kept('location'), preferred_supplier: kept('preferred_supplier'),
+      voltage_max: nums.voltage_max ?? null, current_max: nums.current_max ?? null, resistance: kept('resistance'), tolerance: kept('tolerance'),
+      power_rating: nums.power_rating ?? null, description: kept('description'), datasheet_url: f.datasheet_url === before.datasheet_url ? source.datasheet_url : url, unit_price: nums.unit_price ?? null,
+      notes: kept('notes'), image_path: kept('image_path'), attributes, custom_fields: custom,
     },
   };
 }
@@ -286,7 +290,9 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
 
   const submit = async (e?: Event) => {
     e?.preventDefault();
-    const { errors: errs, input } = validate(form, initial, source, isNew, defaultQty, showCustomField);
+    // Behind the open form an Undo, the plus of the panel or an order from the browser may have changed the part.
+    const now = isNew ? undefined : components.value.find((c) => c.id === target.id);
+    const { errors: errs, input } = validate(form, initial, now ? toInput(now) : source, isNew, defaultQty, showCustomField);
     setErrors(errs);
     setExisting(null);
     if (!input) {

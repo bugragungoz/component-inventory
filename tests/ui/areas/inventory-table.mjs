@@ -188,4 +188,21 @@ for (const [size, width, height, panel] of [['960 x 600', 960, 600, false], ['14
   });
 }
 
+await scenario('the panel of a part that a restored backup does not have closes', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('ESKI-1') });
+  await h.call('create_backup', { reason: 'manual', label: 'manual' });
+  await h.call('save_component', { component: part('YENI-1') });
+  await h.open();
+  await page.locator('.tr', { hasText: 'YENI-1' }).click();
+  await page.locator('.nav-item').nth(3).click();
+  await page.locator('.row-actions button', { hasText: 'yükle' }).last().click();
+  await page.locator('.bg-dialog-actions button').last().click();
+  await page.waitForTimeout(500);
+  await page.locator('.nav-item').nth(0).click();
+  await page.locator('.tr').first().waitFor();
+  const [room, table] = await page.evaluate(() => ['.inventory-body', '.table'].map((s) => document.querySelector(s).clientWidth));
+  check('the table has the whole width again', room - table < 20, `${table} of ${room} px`);
+});
+
 finish('inventory-table');
