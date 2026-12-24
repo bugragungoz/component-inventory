@@ -18,6 +18,8 @@ version was tagged.
 - F11 covers the whole screen.
 - A new version is downloaded, checked against the checksum of GitHub and installed from inside the app. It
   is only looked for at the start; nothing is downloaded without a click.
+- The PDF list names the app at the top and its author at the foot; the second can be switched off in the
+  settings.
 - About: version, license, what the app does, links, keys and where the themes come from.
 
 ### Changed
