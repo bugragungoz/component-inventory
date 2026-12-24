@@ -72,7 +72,8 @@ const JSON_LIST_KEYS = ['components', 'items', 'parts', 'rows', 'inventory', 'da
  * A plain JSON list of parts: this app's own JSON export and Drive copy, the old app's export, or any
  * array of objects (also one held under `components`, `items`, `parts`...). Each object becomes a row
  * keyed by its field names, read like a spreadsheet. The values of the owner's own columns stand
- * beside them under their column key; the parameters are kept as they are.
+ * beside them under their column key, one with the name of a field as "tolerance (2)"; the parameters
+ * are kept as they are.
  * Returns null when the text is not such a list.
  */
 export function tableFromJson(text: string): SourceTable | null {
@@ -95,7 +96,7 @@ export function tableFromJson(text: string): SourceTable | null {
     if (!isObject(item)) continue;
     const row: RawRow = {};
     const numbers: RawNumbers = {};
-    for (const [k, v] of [...Object.entries(item), ...(isObject(item.custom_fields) ? Object.entries(item.custom_fields) : [])]) {
+    for (const [k, v] of [...Object.entries(item), ...(isObject(item.custom_fields) ? Object.entries(item.custom_fields).map(([k, v]) => [k in item ? `${k} (2)` : k, v] as const) : [])]) {
       if (v === null || v === undefined) row[k] = '';
       else if (typeof v === 'string' || typeof v === 'boolean') row[k] = String(v);
       else if (typeof v === 'number') {

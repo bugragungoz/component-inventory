@@ -25,6 +25,10 @@ export type OwnColumn = string & {};
 /** What a column of a file can feed. */
 export type ColumnTarget = ImportField | OwnColumn;
 export const isOwnColumn = (target: string): target is OwnColumn => !(IMPORT_FIELDS as string[]).includes(target);
+/** The old app allowed own columns with the key of a field ("tolerance"); as a target such a key is marked. */
+const OWN = 'own.';
+export const ownTarget = (key: string): OwnColumn => (isOwnColumn(key) ? key : OWN + key);
+export const ownKey = (target: OwnColumn): string => (target.startsWith(OWN) && !isOwnColumn(target.slice(OWN.length)) ? target.slice(OWN.length) : target);
 
 export type MappedRow = Partial<Record<ColumnTarget, string>>;
 
@@ -217,10 +221,10 @@ function ownColumnFor(header: string, headers: string[], own: ReadonlyArray<{ co
   if (isOwnColumn(header) && own.some((c) => c.col_key === header)) return header;
   const first = header.replace(/ \(\d+\)$/, '');
   const again = first !== header && headers.includes(first);
-  const hit = own.find((c) => fold(c.col_label.trim()) === fold(again ? first : header));
+  const hit = own.find((c) => fold(c.col_label.trim()) === fold(again ? first : header)) ?? (again ? own.find((c) => c.col_key === first) : undefined);
   if (!hit) return null;
   appWords ??= new Set([...EXPORT_WORDS, ...IMPORT_FIELDS.flatMap((f) => [f, ...inEveryLanguage(`field.${f}`)])].map(headerKey));
-  return again || !appWords.has(headerKey(header)) ? hit.col_key : null;
+  return again || !appWords.has(headerKey(header)) ? ownTarget(hit.col_key) : null;
 }
 
 /** The columns by their headers. One column of a sheet feeds the count: two would mix the shop's stock with what was ordered. */

@@ -8,7 +8,7 @@ import type { ImportMode, Json, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupCanonical, lookupComponent } from '../../domain/classify/datasheetDb';
 import { categorizeByDescription } from '../../domain/classify/words';
-import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
+import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, ownKey, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { kindFromLink } from '../../domain/shopLink';
@@ -242,7 +242,7 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
       r.resistance = m.resistance ?? '';
       r.tolerance = m.tolerance ?? '';
       r.attributes = t.attributes[index] ?? {};
-      for (const [f, v] of Object.entries(m)) if (v && isOwnColumn(f)) r.custom_fields[f] = v;
+      for (const [f, v] of Object.entries(m)) if (v && isOwnColumn(f)) r.custom_fields[ownKey(f)] = v;
       for (const f of ['unit_price', 'voltage_max', 'current_max', 'power_rating'] as const) {
         r[f] = n[f] ?? (m[f] ? amount(m[f]) : null);
         if (m[f] && r[f] === null) r.issues.push({ code: 'no-number', field: f, raw: m[f] });
