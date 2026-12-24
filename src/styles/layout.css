@@ -144,11 +144,11 @@
 .td.is-end { justify-content: flex-end; }
 .td.mono { font-family: var(--font-mono); font-size: 12.5px; }
 .td-actions { justify-content: flex-end; gap: 0; padding-inline-end: 6px; }
-.td-actions > * { opacity: 0; }
-.tr:hover .td-actions > *, .tr:focus-within .td-actions > *, .tr.is-open .td-actions > * { opacity: 1; }
+.table:not(.is-narrow) .td-actions, .is-narrow .td-actions > * { opacity: 0; }
+.table .tr:is(:hover, :focus-within, .is-open) :is(.td-actions, .td-actions > *) { opacity: 1; }
 /* The check box, the part code, the count and the buttons stay in view when the columns are wider
    than the table; the others pass under them. (added) */
-.th-check, .td-check, .pin-code, .pin-quantity, .th-actions, .td-actions { position: sticky; z-index: 1; background: var(--row-bg, var(--bg)); }
+.is-narrow :is(.th-check, .td-check, .pin-code, .pin-quantity, .th-actions, .td-actions) { position: sticky; z-index: 1; background: var(--row-bg, var(--bg)); }
 .th-check, .td-check { inset-inline-start: 0; }
 .pin-code { inset-inline-start: 40px; }
 .pin-quantity { inset-inline: calc(40px + var(--code-w)) 76px; }

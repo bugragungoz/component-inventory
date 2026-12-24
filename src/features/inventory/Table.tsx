@@ -26,6 +26,7 @@ export const ROW_HEIGHT = 36;
 /** The check box before the columns and the buttons behind them. */
 const CHECK_WIDTH = 40;
 const ACTIONS_WIDTH = 76;
+const ACTIONS_EDGE = 6;
 /** Columns that stay in view while the table scrolls sideways. */
 const PINNED: Record<string, string> = { part_code: 'pin-code', quantity: 'pin-quantity' };
 
@@ -117,6 +118,9 @@ export function Table() {
   const fit = squeeze(fitted, codeAt, view.width - CHECK_WIDTH - ACTIONS_WIDTH);
   const template = `${CHECK_WIDTH}px ${fit.tracks.join(' ')} ${ACTIONS_WIDTH}px`;
   const minWidth = CHECK_WIDTH + ACTIONS_WIDTH + fit.min;
+  // Cells are pinned only when columns are out of view: four pinned cells per row slow scrolling down.
+  // The last pixels are the empty edge behind the buttons.
+  const narrow = minWidth > view.width + ACTIONS_EDGE;
 
   useLayoutEffect(() => {
     const el = scroller.current!;
@@ -190,7 +194,7 @@ export function Table() {
 
   return (
     <div
-      class="table"
+      class={narrow ? 'table is-narrow' : 'table'}
       role="grid"
       aria-label={t('table.label')}
       aria-rowcount={rows.length + 1}
