@@ -16,9 +16,11 @@ const CAPITAL = 0.72;
 /** The white beside the ink of a letter, as a part of the font size. A PDF counts it to the word. */
 const SIDE = 0.06;
 
-/** Letters that recognition puts for digits: "ı", "I" and "l" for 1, "O" for 0. Changed only where nothing but a number makes sense. */
+/** Letters that recognition puts for digits: "ı", "I" and "l" for 1, "O" for 0. Changed only where nothing but a digit makes sense. */
 export function digitsOf(text: string): string {
   if (/^[ıIl|]$/.test(text)) return '1';
+  // Diodes are numbered 1N4148, 1N4007: four digits after the N, then at most a few letters.
+  if (/^[ıIl|]N\d{4}(?!\d)/.test(text)) return `1${text.slice(1)}`;
   const digits = text.replace(/[ıIl|]/g, '1').replace(/[Oo]/g, '0');
   return /\d/.test(text) && /^%?\d[\d.,]*%?$/.test(digits) ? digits : text;
 }

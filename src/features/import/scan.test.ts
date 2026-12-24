@@ -45,3 +45,8 @@ it('letters are taken for digits only in a number', () => {
   expect(['ı', '1O', '2.5OO', '%2O', 'l00'].map(digitsOf)).toEqual(['1', '10', '2.500', '%20', '100']);
   expect(['LM358DR', 'IO', 'Ol', '1O kΩ', 'Oda', '10A'].map(digitsOf)).toEqual(['LM358DR', 'IO', 'Ol', '1O kΩ', 'Oda', '10A']);
 });
+
+it('a diode number starts with a digit: no maker writes IN4148', () => {
+  expect(['IN4148W', 'lN4007', 'ıN5819', 'IN4742A,'].map(digitsOf)).toEqual(['1N4148W', '1N4007', '1N5819', '1N4742A,']);
+  expect(['INA219', 'IN74HC04', 'IN', 'IN41', 'LIN4148', 'IN12345'].map(digitsOf)).toEqual(['INA219', 'IN74HC04', 'IN', 'IN41', 'LIN4148', 'IN12345']);
+});
