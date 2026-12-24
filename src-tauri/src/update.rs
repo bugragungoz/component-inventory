@@ -55,6 +55,14 @@ fn disk(e: impl std::fmt::Display) -> ApiError {
     ApiError::new("disk", e.to_string())
 }
 
+/// The installation could not begin, for example because a virus scanner holds a file. A full disk is still "disk".
+fn not_started(e: std::io::Error) -> ApiError {
+    if e.kind() == std::io::ErrorKind::StorageFull {
+        return disk(e);
+    }
+    ApiError::new("not_started", e.to_string())
+}
+
 /// How the running copy was installed; decides which installer fits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -113,7 +121,7 @@ struct Progress {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UpdateFailure {
     pub version: String,
-    /// "cancelled", "checksum", "disk" or "failed"
+    /// "cancelled", "checksum", "disk", "not_started" or "failed"
     pub code: String,
     pub detail: String,
 }
@@ -174,6 +182,25 @@ impl Inner {
             self.helper = None;
         }
         self.helper.is_some()
+    }
+
+    /// The downloaded installer, checked once more. It is kept when it only cannot be opened now, so that the
+    /// next try needs no second download; one that is gone or was changed is forgotten.
+    fn checked(&mut self) -> Result<Ready, ApiError> {
+        let gone = |detail: &str| ApiError::new("not_found", detail);
+        let ready = self.ready.clone().ok_or_else(|| gone("no update was downloaded"))?;
+        match File::open(&ready.path).and_then(|mut f| hash_file(&mut f)) {
+            Ok(sha256) if sha256 == ready.offer.sha256 => Ok(ready),
+            Ok(_) => {
+                self.ready = None;
+                Err(ApiError::new("checksum", "the file changed after it was downloaded"))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                self.ready = None;
+                Err(gone("the downloaded file is gone"))
+            }
+            Err(e) => Err(not_started(e)),
+        }
     }
 }
 
@@ -604,13 +631,9 @@ pub async fn install_update(app: AppHandle, state: State<'_, UpdateState>) -> Re
             return Err(ApiError::new("busy", "an update is being downloaded"));
         }
         if !inner.helper_waits() {
-            let ready = inner.ready.clone().ok_or_else(|| ApiError::new("not_found", "no update was downloaded"))?;
             // The helper checks again right before it runs the file. A mistake found now can still be shown.
-            if File::open(&ready.path).and_then(|mut f| hash_file(&mut f)).map_err(disk)? != ready.offer.sha256 {
-                inner.ready = None;
-                return Err(ApiError::new("checksum", "the file changed after it was downloaded"));
-            }
-            inner.helper = Some(start_helper(&ready).map_err(disk)?);
+            let ready = inner.checked()?;
+            inner.helper = Some(start_helper(&ready).map_err(not_started)?);
         }
     }
     match app.get_webview_window("main") {
@@ -712,12 +735,12 @@ fn silent(program: &Path) -> Command {
 
 fn run_installer(job: &Job) -> Result<(), ApiError> {
     // Held open until the installer is done: nobody can write to the file or swap it after the check.
-    let mut file = open_locked(&job.installer).map_err(disk)?;
-    if hash_file(&mut file).map_err(disk)? != job.sha256 {
+    let mut file = open_locked(&job.installer).map_err(not_started)?;
+    if hash_file(&mut file).map_err(not_started)? != job.sha256 {
         return Err(ApiError::new("checksum", "the file changed after it was downloaded"));
     }
     let (program, args) = installer_command(job);
-    let status = silent(&program).args(args).status().map_err(|e| ApiError::new("failed", e.to_string()))?;
+    let status = silent(&program).args(args).status().map_err(not_started)?;
     installer_result(job.msi, status.code())
 }
 

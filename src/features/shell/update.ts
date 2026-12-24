@@ -24,9 +24,11 @@ export interface UpdateState {
   progress: UpdateProgress | null;
   /** The code of what went wrong (`update.errors.*`). */
   problem: string | null;
+  /** What is under way or comes next. An error leaves it as it is, and "Try again" repeats it. */
+  doing: 'check' | 'load' | 'install';
 }
 
-export const update = signal<UpdateState>({ step: 'none', found: null, askedAt: null, progress: null, problem: null });
+export const update = signal<UpdateState>({ step: 'none', found: null, askedAt: null, progress: null, problem: null, doing: 'check' });
 const set = (patch: Partial<UpdateState>) => { update.value = { ...update.value, ...patch }; };
 
 export async function readAppVersion(): Promise<string | null> {
@@ -38,29 +40,35 @@ export async function readAppVersion(): Promise<string | null> {
   }
 }
 
-/** Without a click a failed question stays silent. */
+/** Whether somebody waits for the answer to the question that is under way. */
+let waitedFor = false;
+
+/** Without a click a failed question stays silent, and one that was asked already is not asked again. */
 export async function checkForUpdate(manual = false): Promise<void> {
   const version = await readAppVersion();
   if (version) appVersion.value = version;
   if (!version || (!manual && settings.value && !settings.value.update_check)) return;
+  // A click during the question of the start gets its answer, also when that is an error.
+  if (update.value.step === 'asking') waitedFor ||= manual;
   // An update on its way is not asked about again.
   if (['asking', 'loading', 'ready', 'installing'].includes(update.value.step)) return;
-  const before = update.value;
-  set({ step: 'asking', problem: null });
+  if (!manual && update.value.step !== 'none') return;
+  waitedFor = manual;
+  set({ step: 'asking', problem: null, doing: 'check' });
   const found = await api.checkUpdate(manual).catch(() => null);
   if (found?.status === 'available' && found.latest) set({ step: 'available', found, askedAt: new Date() });
   else if (found?.status === 'current') set({ step: 'current', found, askedAt: new Date() });
-  else if (manual) set({ step: 'error', problem: 'network' });
-  else update.value = before;
+  else if (waitedFor) set({ step: 'error', problem: 'network' });
+  else set({ step: 'none' });
 }
 
 export async function loadUpdate(): Promise<void> {
   if (update.value.step === 'loading') return;
-  set({ step: 'loading', problem: null, progress: { done: 0, total: update.value.found?.file?.size ?? 0 } });
+  set({ step: 'loading', problem: null, doing: 'load', progress: { done: 0, total: update.value.found?.file?.size ?? 0 } });
   const stop = await onUpdateProgress((progress) => set({ progress }));
   try {
     await api.downloadUpdate();
-    set({ step: 'ready' });
+    set({ step: 'ready', doing: 'install' });
   } catch (e) {
     const { code } = toAppError(e);
     set(code === 'cancelled' ? { step: 'available' } : { step: 'error', problem: code });
@@ -92,8 +100,12 @@ export async function tellFailedUpdate(): Promise<void> {
   });
 }
 
-/** After an error: again from where it can go on. */
+/** After an error: the same step again. A file that is gone or not the promised one is looked up anew first. */
 export async function tryUpdateAgain(): Promise<void> {
-  if (update.value.found?.status === 'available' && update.value.found.file) await loadUpdate();
-  else await checkForUpdate(true);
+  const { doing, problem } = update.value;
+  const stale = doing !== 'check' && (problem === 'not_found' || problem === 'checksum');
+  if (doing === 'check' || stale) await checkForUpdate(true);
+  if (stale && update.value.step === 'available' && update.value.found?.file) await loadUpdate();
+  else if (doing === 'load' && !stale) await loadUpdate();
+  else if (doing === 'install' && !stale) await installUpdate();
 }

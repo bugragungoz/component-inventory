@@ -60,6 +60,7 @@ export function UpdatePanel() {
         <p class="tone-warn" role="alert">{t(problem && has(key) ? key : 'update.errors.other')}</p>
         <div class="inline-actions">
           <Button onClick={() => void tryUpdateAgain()}>{t('common.retry')}</Button>
+          {found?.url ? page : null}
           <Button variant="quiet" onClick={() => openUrl(RELEASES_URL)}>{t('update.allVersions')}</Button>
         </div>
       </div>

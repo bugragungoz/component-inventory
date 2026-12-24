@@ -102,7 +102,9 @@
       "disk": "The file could not be saved. Make room on the disk and try again.",
       "other": "The update did not work. This version stays as it is; load the new one from its page.",
       "cancelled": "The installation was cancelled.",
-      "busy": "An update is already on its way. Wait a moment and try again."
+      "busy": "An update is already on its way. Wait a moment and try again.",
+      "not_found": "The installer is no longer there. Try again to look for it once more.",
+      "not_started": "The installation could not start. A virus scanner may be blocking it. Try again, or download the new version from its page."
     },
     "notInstalled": "Version {version} was not installed. {reason}",
     "noInstaller": "The app found no installer for this copy in this version. Look on its page."

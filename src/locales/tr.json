@@ -102,7 +102,9 @@
       "disk": "Dosya kaydedilemedi. Diskte yer açıp yeniden deneyin.",
       "other": "Güncelleme olmadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin.",
       "cancelled": "Kurulum iptal edildi.",
-      "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin."
+      "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin.",
+      "not_found": "Kurulum dosyası artık yerinde değil. Yeniden aramak için tekrar deneyin.",
+      "not_started": "Kurulum başlatılamadı. Bir virüs tarayıcısı engelliyor olabilir. Yeniden deneyin ya da yeni sürümü sayfasından indirin."
     },
     "notInstalled": "{version} sürümü kurulmadı. {reason}",
     "noInstaller": "Uygulama bu sürümde bu kopyaya uygun bir kurulum dosyası bulamadı. Sürümün sayfasına bakın."

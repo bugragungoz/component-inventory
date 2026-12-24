@@ -102,7 +102,9 @@
       "disk": "Die Datei konnte nicht gespeichert werden. Schaffen Sie Platz auf dem Datenträger und versuchen Sie es erneut.",
       "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; laden Sie die neue von ihrer Seite.",
       "cancelled": "Die Installation wurde abgebrochen.",
-      "busy": "Ein Update läuft bereits. Warten Sie einen Moment und versuchen Sie es erneut."
+      "busy": "Ein Update läuft bereits. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "not_found": "Das Installationsprogramm ist nicht mehr da. Versuchen Sie es erneut, um noch einmal danach zu suchen.",
+      "not_started": "Die Installation konnte nicht starten. Vielleicht blockiert sie ein Virenscanner. Versuchen Sie es erneut oder laden Sie die neue Version von ihrer Seite herunter."
     },
     "notInstalled": "Version {version} wurde nicht installiert. {reason}",
     "noInstaller": "Die App hat in dieser Version kein passendes Installationsprogramm für diese Kopie gefunden. Sehen Sie auf ihrer Seite nach."

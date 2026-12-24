@@ -459,10 +459,45 @@ fn a_swapped_installer_is_not_run() {
     let dir = tempfile::tempdir().unwrap();
     let installer = dir.path().join("setup.exe");
     std::fs::write(&installer, "swapped").unwrap();
-    // Would be "failed" if it had been started: it is no program.
+    // Would be "not_started" if it had been tried: it is no program.
     let error = run_installer(&Job { sha256: sha(b"checked"), ..job(false, &installer) }).unwrap_err();
     assert_eq!(error.code, "checksum");
-    assert_eq!(run_installer(&Job { sha256: sha(b"swapped"), ..job(false, &installer) }).unwrap_err().code, "failed");
+    assert_eq!(run_installer(&Job { sha256: sha(b"swapped"), ..job(false, &installer) }).unwrap_err().code, "not_started");
+}
+
+#[test]
+fn an_installer_that_cannot_be_opened_is_not_blamed_on_the_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run_installer(&job(false, &dir.path().join("setup.exe"))).unwrap_err().code, "not_started");
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+    assert_eq!(not_started(full).code, "disk");
+}
+
+#[test]
+fn a_downloaded_file_is_kept_for_the_next_try_while_it_is_the_checked_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let ready = Ready { offer: offer("", b"abc"), path: dir.path().join("setup.exe") };
+    let mut inner = Inner { ready: Some(ready.clone()), ..Default::default() };
+    std::fs::write(&ready.path, "abc").unwrap();
+    assert!(inner.checked().is_ok());
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let scanner = std::fs::OpenOptions::new().read(true).share_mode(0).open(&ready.path).unwrap();
+        assert_eq!(inner.checked().unwrap_err().code, "not_started");
+        drop(scanner);
+        assert!(inner.checked().is_ok());
+    }
+
+    std::fs::write(&ready.path, "swapped").unwrap();
+    assert_eq!(inner.checked().unwrap_err().code, "checksum");
+    assert!(inner.ready.is_none());
+
+    inner.ready = Some(ready.clone());
+    std::fs::remove_file(&ready.path).unwrap();
+    assert_eq!(inner.checked().unwrap_err().code, "not_found");
+    assert!(inner.ready.is_none());
 }
 
 /// The copy of the test program does not know the flag of the helper and ends at once, like a helper that
@@ -471,7 +506,7 @@ fn a_swapped_installer_is_not_run() {
 fn a_helper_that_does_not_wait_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     let ready = Ready { offer: offer("", b"abc"), path: dir.path().join("setup.exe") };
-    assert!(start_helper(&ready).is_err());
+    assert_eq!(start_helper(&ready).map_err(not_started).unwrap_err().code, "not_started");
 }
 
 #[test]
