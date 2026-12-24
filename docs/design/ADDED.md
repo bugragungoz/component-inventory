@@ -39,6 +39,18 @@ artifact if the owner wants it there.
 | Kbd | Keyboard keys in the shortcut list and the search hint. |
 | Virtual table | Fixed rows, one scroller, sticky header, `role="grid"` with keyboard navigation. |
 | Category icons | A 24 px, 1.6 stroke glyph for every category and subcategory (`src/components/categoryIcons.ts`, gallery in `docs/design/category-icons.png`). |
+| Mode choice (added) | Three radio cards with a sentence each for add, set and replace, in a bar that stays in view with the import button. |
+| Sheet switches (added) | Which sheets of a workbook the review reads. |
+| Removal list (added) | The parts that "Replace everything" removes, before the button. |
+| Result strip (added) | The last import above the next review, with its undo. |
+| Undo dialog with preview (added) | What an undo will do and which parts it leaves alone. |
+| Did you mean (added) | A line of suggestions when a search finds nothing. |
+| Pinned table cells (added) | Code, count and row buttons stay in view when the columns do not fit. |
+| Selection note (added) | Ticked parts that are not in the open list. |
+| Boards field, take-out dialog (added) | How many boards a project is for, and booking its parts out. |
+| Schematic changes dialog (added) | What a schematic adds to a parts list, with a choice of sheet files. |
+| Picture zoom (added) | Zoom and move for a schematic that is a picture. |
+| Progress bar with Cancel (added) | While labels or the PDF list are made. |
 
 ## Print output
 

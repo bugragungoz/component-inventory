@@ -15,7 +15,7 @@ elektronik mağazalarından verdiğiniz siparişler veya seçtiğiniz komponentl
 - **Akıcı arayüz** Sayfasız, 100.000 satırda bile akıcı bir tablo; Türkçe harfleri doğru eşleyen arama
   (`direnc` yazınca `DİRENÇ` eşleşmesi); her kategori ve alt kategori için simge; azalan stok işareti ve
   her değişikliğin stok geçmişi.
-- **Kapsamlı içe aktarma yapısı** Mağaza siparişleri eklentiyle, Excel ve CSV dosyaları içe aktarma
+- **Kapsamlı içe aktarma yapısı** Mağaza siparişleri eklentiyle; Excel, CSV ve PDF dosyaları içe aktarma
   ekranıyla gelir. Her satırda adedin neden öyle olduğu görünür ("10 birim x 10'lu paket = 100 adet").
   İçe aktarma esnasında düzenleme yapabilme,içe aktarmayı daha sonra geri alabilme gibi özellikler mevcut.
 - **Saklama yerleri** Daha gerçeğe yakın ve tutarlı bir görünüm için komponentleri masanızdaki kutu ve çekmecelerle aynı adlı yerlere koyabilirsiniz, böylece neyin nerede olduğunu takip etmek daha da kolaylaşır.
@@ -60,8 +60,11 @@ basmanız yeter.
 
 ## Sonra eklenecekler
 
-- **PDF içe aktarma:** yazdırılmış sipariş sayfalarından okuma şu an çalışmıyor olabilir, düzeltilecek. Sadece uzantı üzerinden geliştirdim bu sürümü, dosya import etme henüz test edilmedi.
-- Mağaza ürün sayfasından kategori ve kılıf bilgisini otomatik doldurma.
+- Mağaza ürün sayfasından kılıf bilgisini otomatik doldurma.
+- İmzalı kurulum dosyaları.
+
+Bilinen sınır: taranmış (görüntü olan) PDF'lerde metni Windows tanır. Satır atlayabilir, 0 ile O gibi
+benzer karakterleri karıştırabilir; inceleme ekranında her satırı kâğıtla karşılaştırın.
 
 ## Çeviriler
 
