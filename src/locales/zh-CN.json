@@ -523,7 +523,8 @@
     },
     "taken": {
       "other": "已为 {name} 从库存中扣除 {count} 件。"
-    }
+    },
+    "lineThereAgain": "{code} 已重新在清单中，该行保持不变。"
   },
   "schematic": {
     "emptyTitle": "没有原理图",

@@ -691,7 +691,8 @@
       "few": "Для проекта {name} списано {count} шт.",
       "many": "Для проекта {name} списано {count} шт.",
       "other": "Для проекта {name} списано {count} шт."
-    }
+    },
+    "lineThereAgain": "{code} снова в списке. Эта строка осталась как есть."
   },
   "schematic": {
     "emptyTitle": "Схемы нет",

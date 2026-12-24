@@ -15,8 +15,8 @@ import { Checkbox } from '../../components/Switch';
 import { bomFromSchematic, referenceList } from '../../domain/kicad';
 import { formatNumber, t } from '../../i18n';
 import { components } from '../../state/inventory';
+import { offerUndo } from '../inventory/actions';
 import { errorMessage } from '../inventory/labels';
-import { toastUndo } from './state';
 
 export function SchematicBomDialog({ project, text, onClose, onDone }: { project: Project; text: string; onClose: () => void; onDone: () => void }) {
   const [rows, setRows] = useState<BomRow[] | null>(null);
@@ -53,14 +53,15 @@ export function SchematicBomDialog({ project, text, onClose, onDone }: { project
     setBusy(true);
     setError(null);
     try {
-      await api.addBomLines([...added, ...changed].map((l) => ({
+      const { generation } = await api.addBomLines([...added, ...changed].map((l) => ({
         project_id: project.id, component_id: l.component_id, required_qty: l.qty, note: l.row?.note ? '' : referenceList(l.refs, 1000), add_to_existing: false,
       })));
-      toastUndo([added.length && t('projects.schematicAdded', { count: added.length }), changed.length && t('projects.schematicChanged', { count: changed.length })].filter(Boolean).join(' '), async () => {
-        for (const { row } of changed) await api.updateBomLine({ id: row!.id, required_qty: row!.required_qty, note: row!.note });
-        for (const r of await api.listBom(project.id)) if (added.some((l) => l.component_id === r.component_id)) await api.deleteBomLine(r.id);
-        onDone();
-      });
+      offerUndo([added.length && t('projects.schematicAdded', { count: added.length }), changed.length && t('projects.schematicChanged', { count: changed.length })].filter(Boolean).join(' '), () => api.restoreBomLines({
+        project_id: project.id,
+        lines: changed.map(({ component_id, row }) => ({ component_id, required_qty: row!.required_qty, note: row!.note })),
+        added: added.map((l) => l.component_id),
+        generation,
+      }), onDone);
       onDone();
       onClose();
     } catch (e) {

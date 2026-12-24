@@ -579,7 +579,8 @@
     "taken": {
       "one": "{count} Stück für {name} aus dem Bestand genommen.",
       "other": "{count} Stück für {name} aus dem Bestand genommen."
-    }
+    },
+    "lineThereAgain": "{code} steht wieder auf der Liste. Diese Zeile blieb, wie sie ist."
   },
   "schematic": {
     "emptyTitle": "Kein Schaltplan",

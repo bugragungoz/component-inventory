@@ -579,7 +579,8 @@
     "taken": {
       "one": "{name} için stoktan {count} adet düşüldü.",
       "other": "{name} için stoktan {count} adet düşüldü."
-    }
+    },
+    "lineThereAgain": "{code} yeniden listede. O satır olduğu gibi bırakıldı."
   },
   "schematic": {
     "emptyTitle": "Şema yok",
