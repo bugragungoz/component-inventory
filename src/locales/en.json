@@ -1019,7 +1019,28 @@
     "turns_ratio": "Turns ratio",
     "v_supply": "Supply",
     "wavelength": "Wavelength",
-    "ztol": "Tolerance"
+    "ztol": "Tolerance",
+    "option": {
+      "N-Channel": "N-Channel",
+      "P-Channel": "P-Channel",
+      "Rectifier": "Rectifier",
+      "Schottky": "Schottky",
+      "Switching": "Switching",
+      "Varactor": "Varactor",
+      "Red": "Red",
+      "Green": "Green",
+      "Blue": "Blue",
+      "White": "White",
+      "Yellow": "Yellow",
+      "Orange": "Orange",
+      "Linear": "Linear",
+      "Fixed": "Fixed",
+      "Adjustable": "Adjustable",
+      "Buck": "Buck",
+      "Boost": "Boost",
+      "Buck-Boost": "Buck-boost",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Added",

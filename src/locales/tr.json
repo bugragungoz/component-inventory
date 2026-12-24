@@ -1019,7 +1019,28 @@
     "turns_ratio": "Sarım oranı",
     "v_supply": "Besleme",
     "wavelength": "Dalga boyu",
-    "ztol": "Tolerans"
+    "ztol": "Tolerans",
+    "option": {
+      "N-Channel": "N kanal",
+      "P-Channel": "P kanal",
+      "Rectifier": "Doğrultucu",
+      "Schottky": "Schottky",
+      "Switching": "Anahtarlama",
+      "Varactor": "Varaktör",
+      "Red": "Kırmızı",
+      "Green": "Yeşil",
+      "Blue": "Mavi",
+      "White": "Beyaz",
+      "Yellow": "Sarı",
+      "Orange": "Turuncu",
+      "Linear": "Lineer",
+      "Fixed": "Sabit",
+      "Adjustable": "Ayarlı",
+      "Buck": "Buck (düşürücü)",
+      "Boost": "Boost (yükseltici)",
+      "Buck-Boost": "Buck-boost (düşürücü-yükseltici)",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Eklendi",

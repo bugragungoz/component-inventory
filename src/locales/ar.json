@@ -1343,7 +1343,28 @@
     "turns_ratio": "نسبة اللفات",
     "v_supply": "التغذية",
     "wavelength": "الطول الموجي",
-    "ztol": "السماحية"
+    "ztol": "السماحية",
+    "option": {
+      "N-Channel": "قناة N",
+      "P-Channel": "قناة P",
+      "Rectifier": "تقويم",
+      "Schottky": "شوتكي",
+      "Switching": "تبديل",
+      "Varactor": "فاراكتور",
+      "Red": "أحمر",
+      "Green": "أخضر",
+      "Blue": "أزرق",
+      "White": "أبيض",
+      "Yellow": "أصفر",
+      "Orange": "برتقالي",
+      "Linear": "خطي",
+      "Fixed": "ثابت",
+      "Adjustable": "قابل للضبط",
+      "Buck": "خافض",
+      "Boost": "رافع",
+      "Buck-Boost": "خافض رافع",
+      "Analog": "تناظري"
+    }
   },
   "movement": {
     "create": "أُضيفت",

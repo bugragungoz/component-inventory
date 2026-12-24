@@ -1019,7 +1019,28 @@
     "turns_ratio": "Windungsverhältnis",
     "v_supply": "Versorgung",
     "wavelength": "Wellenlänge",
-    "ztol": "Toleranz"
+    "ztol": "Toleranz",
+    "option": {
+      "N-Channel": "N-Kanal",
+      "P-Channel": "P-Kanal",
+      "Rectifier": "Gleichrichter",
+      "Schottky": "Schottky",
+      "Switching": "Schaltdiode",
+      "Varactor": "Kapazitätsdiode",
+      "Red": "Rot",
+      "Green": "Grün",
+      "Blue": "Blau",
+      "White": "Weiß",
+      "Yellow": "Gelb",
+      "Orange": "Orange",
+      "Linear": "Linear",
+      "Fixed": "Fest",
+      "Adjustable": "Einstellbar",
+      "Buck": "Abwärtswandler",
+      "Boost": "Aufwärtswandler",
+      "Buck-Boost": "Auf-/Abwärtswandler",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Hinzugefügt",

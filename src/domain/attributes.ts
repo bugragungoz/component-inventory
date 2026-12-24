@@ -3,6 +3,7 @@
  * attribute_schemas.js). Field labels that are symbols (V_GS(th), R_DS(on)) stay as they are in
  * every language; word labels are translated with `attr.<key>`.
  */
+import { normalizeCategory } from './taxonomy';
 
 export interface AttributeField {
   key: string;
@@ -169,41 +170,39 @@ export const ATTRIBUTE_SCHEMAS: Record<string, AttributeSchema> = {
   },
 };
 
+/** The parameters of a category; `null` where nothing fits. A subcategory of its own goes first. */
+const BY_CATEGORY: Record<string, string> = {
+  Thyristors: 'thyristor', Diodes: 'diode', LEDs: 'led', Crystals: 'crystal', Inductors: 'inductor', Transformers: 'transformer', Sensors: 'sensor', Microcontrollers: 'mcu',
+};
+
+/**
+ * By exact name: a piece of a word made a screw a thyristor ("SCRew") and an LED driver an LED.
+ * "BJT", "N-Channel MOSFET" and "P-Channel MOSFET" are no names of the taxonomy, but older versions wrote them.
+ */
+const BY_SUBCATEGORY: Record<string, Record<string, string[]>> = {
+  Transistors: {
+    bjt: ['BJT NPN - General Purpose', 'BJT NPN - HV', 'BJT NPN - HC', 'BJT NPN - HF', 'BJT NPN', 'BJT PNP - General Purpose', 'BJT PNP - HV', 'BJT PNP - HC', 'BJT PNP - HF', 'BJT PNP',
+      'Darlington NPN', 'Darlington PNP', 'BJT'],
+    mosfet: ['MOSFET N-Channel', 'MOSFET N-Channel - HV', 'MOSFET N-Channel - HC', 'MOSFET N-Channel - Logic-Level', 'Power MOSFET', 'MOSFET P-Channel', 'MOSFET P-Channel - HV', 'MOSFET P-Channel - HC',
+      'N-Channel MOSFET', 'P-Channel MOSFET'],
+    igbt: ['IGBT'],
+  },
+  Diodes: { zener: ['Zener'], '': ['Bridge Rectifier'] },
+  LEDs: { '': ['Photodiode / Phototransistor', 'Laser'] },
+  Inductors: { '': ['Ferrite Core', 'Toroid Core'] },
+  ICs: {
+    opamp: ['Op-Amp', 'Op-Amps', 'Instrumentation Amplifier', 'Comparator'],
+    voltage_regulator: ['Voltage Regulator', 'Linear Regulator', 'LDO Regulator', 'Switching Regulator', 'Buck Converter', 'Boost Converter', 'DC-DC Converter'],
+    mcu: ['Microcontroller', 'WiFi / BT SoC'],
+  },
+};
+
 export function detectSchemaKey(category: string, subcategory = ''): string | null {
-  const cat = (category    || '').toLowerCase().trim();
-  const sub = (subcategory || '').toLowerCase().trim();
-
-  // --- subcategory takes priority ---
-  if (sub.includes('bjt') || sub.includes('npn') || sub.includes('pnp')) return 'bjt';
-  if (
-    sub.includes('mosfet') ||
-    sub.includes('n-channel') || sub.includes('p-channel') ||
-    sub.includes('n-ch')     || sub.includes('p-ch')
-  ) return 'mosfet';
-  if (sub.includes('igbt'))                                              return 'igbt';
-  if (sub.includes('thyristor') || sub.includes('scr') || sub.includes('triac')) return 'thyristor';
-  if (sub.includes('zener'))                                             return 'zener';
-  if (sub.includes('led'))                                               return 'led';
-
-  // --- category-level matching ---
-  if (cat.includes('mosfet') || cat.includes('n-ch') || cat.includes('p-ch')) return 'mosfet';
-  if (cat.includes('bjt') || cat.includes('npn') || cat.includes('pnp'))       return 'bjt';
-  if (cat.includes('igbt'))                                                     return 'igbt';
-  if (cat.includes('thyristor') || cat.includes('scr') || cat.includes('triac')) return 'thyristor';
-  if (cat.includes('zener'))                                                    return 'zener';
-  if (cat.includes('led'))                                                      return 'led';
-  if (cat.includes('diode'))                                                    return 'diode';
-  if (cat.includes('op-amp') || cat.includes('op amp') || cat.includes('opamp') || cat.includes('operational')) return 'opamp';
-  if (cat.includes('voltage regulator') || cat.includes('ldo') || (cat.includes('regulator') && !cat.includes('sensor'))) return 'voltage_regulator';
-  if (cat.includes('crystal') || cat.includes('oscillator') || cat.includes('xtal')) return 'crystal';
-  if (cat.includes('transformer'))                                              return 'transformer';
-  if (cat.includes('inductor') || cat.includes('coil'))                        return 'inductor';
-  if (cat.includes('sensor') || cat.includes('sensör'))                        return 'sensor';
-  if (cat.includes('microcontroller') || cat.includes('mcu'))                  return 'mcu';
-
-  return null;
+  const name = normalizeCategory(category);
+  const sub = subcategory.trim().toLowerCase();
+  const own = Object.entries(BY_SUBCATEGORY[name] ?? {}).find(([, subs]) => subs.some((s) => s.toLowerCase() === sub));
+  return (own ? own[0] : BY_CATEGORY[name]) || null;
 }
-
 
 export function schemaFor(category: string, subcategory = ''): AttributeSchema | null {
   const key = detectSchemaKey(category, subcategory);
@@ -214,3 +213,8 @@ export function schemaFor(category: string, subcategory = ''): AttributeSchema |
 export const ATTRIBUTE_FIELDS: Record<string, AttributeField> = Object.fromEntries(
   Object.values(ATTRIBUTE_SCHEMAS).flatMap((s) => s.fields.map((f) => [f.key, f])),
 );
+
+/** i18n key of a choice ("Red", "Adjustable"). Choices that are names (NPN, I2C) have no text of their own. */
+export function optionLabelKey(option: string): string {
+  return `attr.option.${option}`;
+}
