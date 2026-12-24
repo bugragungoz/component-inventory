@@ -467,6 +467,8 @@ export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): Dr
       for (const f of FROM_CODE) {
         const v = f === 'category' && hint.category ? normalizeCategory(hint.category) : hint[f];
         if (v === undefined || v === null || v === '' || (out[f] !== '' && out[f] !== null)) continue;
+        // A kind of transistor is none of the kinds of the category that the list says.
+        if (f === 'subcategory' && normalizeCategory(hint.category) !== normalizeCategory(out.category)) continue;
         (out as Record<typeof f, string | number | null>)[f] = v;
         out.suggested.push(f);
       }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Component, ImportMode } from '../../api/types';
 import { guessColumnMap, type RawRow } from '../../domain/importCore';
-import { draftFromTable, editRows, enrich, needsLook, totals } from './draft';
+import { draftFromTable, draftFromTables, editRows, enrich, needsLook, sourceTable, totals } from './draft';
 import { importRows, partLookup, planImport } from './plan';
 
 const part = (id: number, part_code: string, quantity: number, extra: Partial<Component> = {}): Component => ({
@@ -81,6 +81,47 @@ describe('"Replace everything"', () => {
     expect(row).toMatchObject({ quantity: 3, location: 'Box 1', package: 'DIP-8', notes: '', unit_price: 1.5, attributes: { gbw: '1 MHz' }, custom_fields: { cc_raf: 'A' }, category: 'Op-amps' });
     expect(row!.suggested).not.toContain('package');
     expect(importRows({ ...d, mode: 'sync' }, own)[0]).toMatchObject({ location: '', package: '' });
+  });
+});
+
+describe('what a part keeps when everything is replaced', () => {
+  const book = (...sheets: Array<{ rows: RawRow[]; hidden?: boolean }>) => {
+    const tables = sheets.map((s, i) => sourceTable(s.rows, `S${i}`, s.hidden));
+    return { ...draftFromTables({ label: 'x', kind: 'xlsx' }, tables, guessColumnMap(sheets.flatMap((s) => s.rows), [{ col_key: 'cc_raf', col_label: 'Raf' }])), mode: 'replace' as const };
+  };
+  const own = [part(1, 'LM358', 5, { location: 'Box 1', custom_fields: { cc_raf: 'A' } })];
+
+  it('does not depend on the columns of a sheet it is not on', () => {
+    const others = [{ Code: 'NE555', Qty: '1', Location: 'Box 9', Raf: 'C' }];
+    for (const hidden of [true, false]) {
+      expect(importRows(book({ rows: lines(['LM358', '3']) }, { rows: others, hidden }), own)[0]).toMatchObject({ location: 'Box 1', custom_fields: { cc_raf: 'A' } });
+    }
+  });
+  it('gives way to the sheet that says it, when the part is on two', () => {
+    const rows = importRows(book({ rows: lines(['LM358', '3']) }, { rows: [{ Code: 'lm358', Qty: '1', Location: 'Box 9' }] }), own);
+    expect(rows.map((r) => [r.location, r.custom_fields!.cc_raf])).toEqual([['', 'A'], ['Box 9', 'A']]);
+  });
+  it('takes a suggested category when it has none, as the review shows', () => {
+    const d = list(lines(['BC547', '3']), 'replace');
+    const [row] = importRows({ ...d, rows: enrich(d.rows, [null]) }, [part(3, 'BC547', 1, { category: 'Uncategorized' })]);
+    expect(row).toMatchObject({ category: 'Transistors' });
+    expect(row!.subcategory).not.toBe('');
+  });
+});
+
+describe('a suggested subcategory', () => {
+  const known = (rows: RawRow[], mode: ImportMode) => {
+    const d = list(rows, mode);
+    return { ...d, rows: enrich(d.rows, [null]) };
+  };
+  it('does not come without its category', () => {
+    for (const mode of ['add', 'sync', 'replace'] as const) {
+      const [row] = importRows(known(lines(['BC547', '3']), mode), [part(3, 'BC547', 1, { category: 'My box' })]);
+      expect(row!.subcategory).toBe('');
+      expect(row!.suggested).not.toContain('subcategory');
+    }
+    expect(importRows(known([{ Code: 'BC547', Qty: '3', Category: 'My box' }], 'add'), [])[0]).toMatchObject({ category: 'My box', subcategory: '' });
+    expect(importRows(known(lines(['BC547', '3']), 'add'), [part(3, 'BC547', 1, { category: 'Transistors' })])[0]!.subcategory).not.toBe('');
   });
 });
 

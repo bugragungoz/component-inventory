@@ -3,22 +3,20 @@
  * apply them, then write them in one step that can be undone. Past imports are listed with Undo.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Component } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Select } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { Badge, Note, Spinner, Tabs } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { chooseField, IMPORT_FIELDS, type ColumnTarget } from '../../domain/importCore';
+import { chooseField, IMPORT_FIELDS, ownTarget, type ColumnTarget } from '../../domain/importCore';
 import { parseUserQuantity } from '../../domain/number';
-import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, customColumns } from '../../state/inventory';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
 import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierImport } from './apply';
 import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
-import { partLookup, planImport, type RemovedPart, type Stock } from './plan';
+import { categoryAfter, partLookup, planImport, type RemovedPart, type Stock } from './plan';
 import { Done, DoneStrip, History, UndoDialog } from './Result';
 import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, switchSheet, waitingCount } from './sources';
 
@@ -203,7 +201,7 @@ function ColumnMapper({ draft }: { draft: Draft }) {
             </div>
             <Select label={t('import.mapping.fieldFor', { column: columnLabel(c) })} hideLabel value={map[c] ?? ''}
               onValue={(v) => void remap(chooseField(raw, map, c, (v || null) as ColumnTarget | null))}
-              options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) })), ...customColumns.value.map((f) => ({ value: f.col_key, label: f.col_label }))]} />
+              options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) })), ...customColumns.value.map((f) => ({ value: ownTarget(f.col_key), label: f.col_label }))]} />
           </div>
         ))}
       </div>
@@ -227,12 +225,6 @@ function SkippedLines({ draft }: { draft: Draft }) {
       </ul>
     </details>
   );
-}
-
-/** The category that the part has after the import: its own, unless the list says another one. */
-function shownCategory(r: DraftRow, part: Component | null, adding: boolean): string {
-  const own = part?.category ?? '';
-  return (own && own !== UNCATEGORIZED && (adding || !r.category || r.suggested.includes('category')) ? own : r.category) || UNCATEGORIZED;
 }
 
 function ReviewRow({ r, stock, idle, category }: { r: DraftRow; stock: Stock | undefined; idle: boolean; category: string }) {
@@ -405,7 +397,7 @@ function Review({ draft }: { draft: Draft }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => <ReviewRow key={r.key} r={r} stock={plan.stock.get(r.key)} idle={plan.idle.has(r.key)} category={shownCategory(r, partOf(r.part_code), mode === 'add')} />)}
+            {visible.map((r) => <ReviewRow key={r.key} r={r} stock={plan.stock.get(r.key)} idle={plan.idle.has(r.key)} category={categoryAfter(r, partOf(r.part_code), mode === 'add')} />)}
             {hasMore ? (
               <tr ref={moreRef} class="review-more">
                 <td colSpan={10} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>
