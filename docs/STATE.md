@@ -9,7 +9,7 @@ unit-tested, what is unproven. History is in git; owner reports are in `FEEDBACK
 
 | Check | Result |
 |---|---|
-| Static checks and unit tests | versions, tokens, 6 locale files of 1010 messages, lint, types; 565 unit tests |
+| Static checks and unit tests | versions, tokens, 6 locale files of 1010 messages, lint, types; 566 unit tests |
 | Rust | `cargo test --workspace` (126), `clippy -D warnings`, `rustfmt` |
 | UI on the real core | 681 of 681 checks in 19 areas; `performance` 14 of 14 |
 | Layout and extension | `tests/ui/visual.mjs` (111), `npm run test:ext`, with the switches and the removal of an older panel |
@@ -21,7 +21,7 @@ unit-tested, what is unproven. History is in git; owner reports are in `FEEDBACK
 
 - The installers with the bundled extension, and an update over an older version.
 - The extension loaded from the install folder in the owner's browser, and on live shop pages.
-- The frame on Windows 10.
+- The dark and light frame on Windows 10: written after the source of the window library, never run there.
 - The new texts in `de`, `ru`, `zh-CN` and `ar`; the owner's taste in the icons.
 
 ## Review for 1.0.0-beta.7, 2026-12-24 (released)

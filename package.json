@@ -9,7 +9,7 @@
     "node": ">=22.22.2"
   },
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "npm run ext:build && tauri dev",
     "dev:web": "vite",
     "build": "tauri build",
     "build:web": "npm run tokens && vite build && npm run ext:build",
