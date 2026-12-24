@@ -116,4 +116,16 @@ await scenario('a setting takes a number as the screen writes it', { locale: 'tr
   check('one and a half is refused', (await page.locator('.bg-field-msg-error').count()) === 1 && (await h.call('get_settings', {})).default_quantity === 1000);
 });
 
+await scenario('the window frame follows the theme', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.waitForTimeout(200);
+  const before = h.state.frame;
+  const shown = () => page.evaluate(() => document.documentElement.dataset.theme);
+  check('it has the theme of the page', before === await shown(), `${before} / ${await shown()}`);
+  await page.locator('.sidebar-foot-actions button').first().click();
+  await page.waitForTimeout(300);
+  check('and changes with it', h.state.frame !== before && h.state.frame === await shown(), `${h.state.frame} / ${await shown()}`);
+});
+
 finish('shell-controls');

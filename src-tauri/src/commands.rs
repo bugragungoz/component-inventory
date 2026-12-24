@@ -44,6 +44,7 @@ macro_rules! make_handler {
             crate::desktop::open_folder,
             crate::desktop::take_deep_links,
             crate::desktop::check_update,
+            crate::frame::set_window_theme,
             crate::ocr::recognize_text,
             crate::desktop::startup_status,
             crate::desktop::retry_startup,
