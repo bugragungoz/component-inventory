@@ -195,15 +195,15 @@ fn settings_defaults_patches_and_folder_rule() {
     assert_eq!((s.theme.as_str(), s.default_quantity, s.backup_retention, s.drive_base_name.as_str()), ("system", 1, 30, "croxz"));
     let s = api::update_settings(
         &core,
-        UpdateSettingsArgs { patch: json!({"theme": "light", "low_stock_threshold": 5, "drive_base_name": "my inv"}) },
+        UpdateSettingsArgs { patch: json!({"theme": "nord", "low_stock_threshold": 5, "drive_base_name": "my inv"}) },
     )
     .unwrap();
-    assert_eq!((s.theme.as_str(), s.low_stock_threshold, s.drive_base_name.as_str()), ("light", 5, "my_inv"));
+    assert_eq!((s.theme.as_str(), s.low_stock_threshold, s.drive_base_name.as_str()), ("nord", 5, "my_inv"));
     assert!(api::update_settings(&core, UpdateSettingsArgs { patch: json!({"drive_folder": "C:/anywhere"}) }).is_err());
     assert!(api::update_settings(&core, UpdateSettingsArgs { patch: json!({"theme": "neon"}) }).is_err());
     assert!(api::update_settings(&core, UpdateSettingsArgs { patch: json!({"nope": 1}) }).is_err());
     assert!(api::update_settings(&core, UpdateSettingsArgs { patch: json!({"drive_folder": null}) }).is_ok());
-    assert_eq!(api::get_settings(&core, NoArgs {}).unwrap().theme, "light");
+    assert_eq!(api::get_settings(&core, NoArgs {}).unwrap().theme, "nord");
     // 0 minutes turns the automatic backup off (Settings offers it); more than a day is refused.
     assert_eq!(
         api::update_settings(&core, UpdateSettingsArgs { patch: json!({"backup_interval_minutes": 0}) }).unwrap().backup_interval_minutes,

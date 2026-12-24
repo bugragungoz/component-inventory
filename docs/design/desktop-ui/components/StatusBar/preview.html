@@ -1,0 +1,9 @@
+<!-- @dsCard group="Durumlar" height=90 subtitle="Ne oluyor, ne hızda, hangi sürüm" -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>StatusBar</title><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></head>
+<body><div class=stage><div class="frame"><div class="du-status"><b><i class="dot"></i>Connected</b><code>1.5 records/s</code><span class="end"><button class="du-new">v0.4.2, 0.4.3 is available</button></span></div></div></div>
+<script>
+document.addEventListener('click',e=>{const s=e.target.closest('.du-sw');if(s)s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true');
+const g=e.target.closest('.du-seg button,.du-themes button');if(g)for(const b of g.parentElement.children)b.setAttribute('aria-pressed',b===g);
+const n=e.target.closest('[data-go]');if(n){for(const b of document.querySelectorAll('[data-go]'))b===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const p of document.querySelectorAll('[data-page]'))p.hidden=p.dataset.page!==n.dataset.go;const h=document.getElementById('sec');if(h)h.textContent=n.textContent.trim()}});
+</script></body></html>

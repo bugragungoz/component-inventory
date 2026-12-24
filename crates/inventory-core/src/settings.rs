@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 
 use crate::db::now;
 use crate::error::{invalid, Result};
+use crate::themes;
 
 pub const DEFAULT_DRIVE_BASE_NAME: &str = "croxz";
 
@@ -41,8 +42,16 @@ impl Default for SortPref {
 pub struct AppSettings {
     /// UI language (`en`, `tr`, ...); None follows the system.
     pub language: Option<String>,
-    /// "system", "dark" or "light".
+    /// "system", or the id of a theme (`themes.rs`).
     pub theme: String,
+    /// Size of the interface in percent.
+    pub interface_size: i64,
+    /// The app draws its own title bar; off brings back the one of Windows.
+    pub own_title_bar: bool,
+    /// Fill the screen at the start; off opens with the size and place it had last.
+    pub fill_screen: bool,
+    /// The tips on the empty inventory were closed.
+    pub tips_seen: bool,
     pub default_quantity: i64,
     /// "detailed" or "simple".
     pub form_mode: String,
@@ -69,7 +78,11 @@ impl Default for AppSettings {
     fn default() -> Self {
         AppSettings {
             language: None,
-            theme: "system".into(),
+            theme: themes::SYSTEM.into(),
+            interface_size: 100,
+            own_title_bar: true,
+            fill_screen: true,
+            tips_seen: false,
             default_quantity: 1,
             form_mode: "detailed".into(),
             low_stock_threshold: 1,
@@ -89,6 +102,9 @@ impl Default for AppSettings {
     }
 }
 
+/// The sizes of the interface that can be chosen, in percent.
+pub const INTERFACE_SIZES: &[i64] = &[90, 100, 110, 125, 150];
+
 const LANGUAGES: &[&str] = &["en", "tr", "zh-CN", "ru", "de", "ar", "en-XA"];
 
 impl AppSettings {
@@ -98,8 +114,11 @@ impl AppSettings {
                 return Err(invalid(format!("unknown language {l}")));
             }
         }
-        if !["system", "dark", "light"].contains(&self.theme.as_str()) {
-            return Err(invalid("theme must be system, dark or light"));
+        if self.theme != themes::SYSTEM && themes::find(&self.theme).is_none() {
+            return Err(invalid(format!("unknown theme {}", self.theme)));
+        }
+        if !INTERFACE_SIZES.contains(&self.interface_size) {
+            return Err(invalid(format!("interface_size must be one of {INTERFACE_SIZES:?}")));
         }
         if !["detailed", "simple"].contains(&self.form_mode.as_str()) {
             return Err(invalid("form_mode must be detailed or simple"));
@@ -162,7 +181,12 @@ pub fn get(conn: &Connection) -> Result<AppSettings> {
         }
     }
     // A stored value of the wrong shape falls back to the defaults instead of failing the app.
-    Ok(serde_json::from_value(base).unwrap_or_default())
+    let mut settings: AppSettings = serde_json::from_value(base).unwrap_or_default();
+    settings.theme = themes::stored(&settings.theme);
+    if !INTERFACE_SIZES.contains(&settings.interface_size) {
+        settings.interface_size = 100;
+    }
+    Ok(settings)
 }
 
 /// A value the app keeps for itself next to the owner's settings; `AppSettings` never shows it.
@@ -266,7 +290,7 @@ pub fn import_legacy(conn: &Connection, values: &Map<String, Value>) -> Result<A
     }
     if let Some(t) = s("theme") {
         if t == "dark" || t == "light" {
-            next.theme = t;
+            next.theme = themes::stored(&t);
         }
     }
     if let Some(v) = n("defaultQty") {
