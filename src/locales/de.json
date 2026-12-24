@@ -858,6 +858,7 @@
       "onSheets": "Dieser Code steht auf den Blättern {sheets}; die Mengen werden addiert. Sind es dieselben Teile, nehmen Sie bei einem Blatt den Haken weg.",
       "otherCount": "Auf dem Blatt „{sheet}“ steht eine andere Menge: „{count}“.",
       "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
+      "givenBack": "In der Liste steht für diese Zeile „{status}“: Lassen Sie sie weg, wenn die Teile nicht gekommen sind.",
       "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite.",
       "codeTooLong": "Der Code ist zu lang: höchstens {max} Zeichen. Kürzen Sie ihn oder lassen Sie die Zeile weg.",
       "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile.",

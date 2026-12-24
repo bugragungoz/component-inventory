@@ -12,6 +12,7 @@ import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, ownKey,
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { kindFromLink } from '../../domain/shopLink';
+import { fold } from '../../domain/search';
 import { normalizeCategory } from '../../domain/taxonomy';
 import { storedCategory, storedSubcategory } from '../inventory/labels';
 
@@ -47,7 +48,9 @@ export type Issue =
   /** The app's own export has the part on a second sheet, with another count. */
   | { code: 'other-count'; sheet: string; count: string }
   /** The reader is not sure of the line (a PDF whose columns run into each other). */
-  | { code: 'unsure' };
+  | { code: 'unsure' }
+  /** The list has the line as cancelled, sent back or refunded. */
+  | { code: 'given-back'; status: string };
 
 /** What the owner changed on a line. Kept apart from the line, so another column mapping keeps it. */
 export interface Edit {
@@ -163,7 +166,7 @@ export function pieces(r: DraftRow): number | null {
   return r.units === null ? null : r.units * r.pack;
 }
 
-const LOOK = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code', 'on-sheets', 'other-count', 'unsure']);
+const LOOK = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code', 'on-sheets', 'other-count', 'unsure', 'given-back']);
 
 /** The limits of the database (imports.rs). One line over them would stop the whole import. */
 export const MAX_CODE = 128;
@@ -203,6 +206,10 @@ function amount(text: string): number | null {
 
 /** Columns that only this app or a database writes; nobody misses them. */
 const BOOKKEEPING = new Set(['id', 'created_at', 'updated_at', 'created at', 'updated at', 'image_path']);
+
+/** A cell that says nothing but that the line was cancelled or sent back, folded. */
+const GIVEN_BACK = /^(?:(?:(?:siparis |urun )?(?:iptal|iade)(?: edildi| edilmis)?)|cancell?ed|refunded|returned|storniert|erstattet|retourniert|zuruckgegeben|отмен[её]н[оа]?|возвращ[её]н[оа]?|возврат|已取消|已退款|已退货|ملغى|ملغي|مسترد)$/;
+const isGivenBack = (cell: string) => cell.length > 2 && cell.length < 24 && !/\d/.test(cell) && GIVEN_BACK.test(fold(cell));
 
 /** The lines of the tables that are on, through the column map. */
 function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: string[]): Draft {
@@ -281,6 +288,8 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
         r.part_code = nameAsCode(rule?.base || r.name);
         r.issues.push({ code: 'name-as-code' });
       } else r.issues.push({ code: 'no-code' });
+      const status = Object.values(t.rows[index]!).find((c) => isGivenBack(c.trim()));
+      if (status) r.issues.push({ code: 'given-back', status: status.trim() });
       const remark = t.remarks.get(index);
       if (remark) r.issues.push(remark);
       const edit = d.edits[r.key];

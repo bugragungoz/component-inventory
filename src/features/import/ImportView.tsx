@@ -67,6 +67,7 @@ function issueText(i: Issue): string {
     case 'other-count': return t('import.issue.otherCount', { sheet: i.sheet, count: i.count });
     case 'no-number': return t('import.issue.noNumber', { field: fieldLabel(i.field), raw: i.raw });
     case 'unsure': return t('import.issue.unsure');
+    case 'given-back': return t('import.issue.givenBack', { status: i.status });
   }
 }
 
