@@ -166,7 +166,6 @@
     "addOne": "添加一个",
     "setTo": "设为",
     "set": "设定",
-    "qtyInvalid": "请输入 0 或更大的整数。",
     "edit": "编辑",
     "duplicate": "复制",
     "printLabel": "标签",

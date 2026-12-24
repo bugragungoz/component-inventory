@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n';
+import { tableRow } from './focus';
 import { IconButton } from './IconButton';
 
 export interface DialogProps {
@@ -66,7 +67,9 @@ export function Dialog({ title, onClose, children, actions, size = 'form', busy 
     return () => {
       document.removeEventListener('keydown', onDocKey, true);
       box.removeEventListener('keydown', onKey);
-      opener?.focus?.();
+      // What was done in the dialog can take its opener out of the table.
+      if (opener && !opener.isConnected) tableRow()?.focus({ preventScroll: true });
+      else opener?.focus?.();
     };
   }, []);
 

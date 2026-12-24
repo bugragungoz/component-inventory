@@ -13,6 +13,7 @@ import { UNCATEGORIZED } from '../domain/taxonomy';
 import { categoryLabel, subcategoryLabel } from '../features/inventory/labels';
 import { compareText, locale } from '../i18n';
 import { settings } from './settings';
+import { detailId } from './ui';
 
 export const components = signal<Component[]>([]);
 export const usage = signal<Map<number, UsageSummary>>(new Map());
@@ -207,8 +208,13 @@ export const stats = computed(() => {
   return { parts: components.value.length, pieces, categories: categoryTree.value.length, low };
 });
 
+/** Counts the changes made in place. A list that was read before the last one does not have it. */
+let changes = 0;
+
 export async function loadInventory(): Promise<void> {
+  const before = changes;
   const [list, use, cols] = await Promise.all([api.listComponents(), api.projectUsage(), api.listCustomColumns()]);
+  if (changes !== before) return loadInventory();
   batch(() => {
     components.value = list;
     usage.value = new Map(use.map((u) => [u.component_id, u]));
@@ -216,6 +222,7 @@ export async function loadInventory(): Promise<void> {
     loaded.value = true;
     const ids = new Set(list.map((c) => c.id));
     if ([...selection.value].some((id) => !ids.has(id))) selection.value = new Set([...selection.value].filter((id) => ids.has(id)));
+    if (detailId.value !== null && !ids.has(detailId.value)) detailId.value = null;
   });
 }
 
@@ -226,12 +233,14 @@ export async function refreshUsage(): Promise<void> {
 
 /** Replaces or adds one part without reloading the list. */
 export function upsertLocal(c: Component): void {
+  changes++;
   const list = components.value;
   const i = list.findIndex((x) => x.id === c.id);
   components.value = i === -1 ? [...list, c] : [...list.slice(0, i), c, ...list.slice(i + 1)];
 }
 
 export function removeLocal(ids: number[]): void {
+  changes++;
   const drop = new Set(ids);
   components.value = components.value.filter((c) => !drop.has(c.id));
   if (ids.some((id) => selection.value.has(id))) selection.value = new Set([...selection.value].filter((id) => !drop.has(id)));

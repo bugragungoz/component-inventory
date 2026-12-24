@@ -54,6 +54,27 @@ function useFontsReady(): number {
   return n;
 }
 
+/**
+ * A key for each drawn row. After a jump that leaves no row in view, the new rows take over the elements
+ * of the old ones, so it changes texts instead of building rows. Not after a small step: putting a few
+ * elements at the other end costs more than new ones. The row with the focus is not handed on, nor is any
+ * when the list itself changed: a dialog gives the focus back to the button that opened it, which would
+ * belong to another part by then.
+ */
+function useRowKeys(rows: Component[], ids: number[]): number[] {
+  const last = useRef<{ rows: Component[]; keys: Map<number, number>; next: number }>({ rows, keys: new Map(), next: 0 });
+  const { keys } = last.current;
+  const free: number[] = [];
+  if (last.current.rows === rows && !ids.some((id) => keys.has(id))) {
+    const focused = Number(document.activeElement?.closest<HTMLElement>('.tr')?.dataset.id);
+    for (const [id, key] of keys) if (id !== focused) free.push(key);
+  }
+  const list = ids.map((id) => keys.get(id) ?? free.shift() ?? last.current.next++);
+  last.current.rows = rows;
+  last.current.keys = new Map(ids.map((id, k) => [id, list[k]!]));
+  return list;
+}
+
 /** The visible columns in the owner's order. */
 export function useVisibleColumns(): ColumnDef[] {
   return useComputed(() => {
@@ -144,6 +165,8 @@ export function Table() {
 
   const bodyHeight = view.height - ROW_HEIGHT;
   const w = computeWindow({ scrollTop: view.top, viewportHeight: bodyHeight, rowHeight: ROW_HEIGHT, total: rows.length, overscan: 10 });
+  const drawn = rows.slice(w.start, w.end);
+  const keys = useRowKeys(rows, drawn.map((c) => c.id));
   // Tab reaches the row that was used last or, once it is scrolled out of view, the first one in view.
   const last = Math.min(active, rows.length - 1);
   const inView = (last + 1) * ROW_HEIGHT > view.top && last * ROW_HEIGHT < view.top + bodyHeight;
@@ -231,12 +254,12 @@ export function Table() {
         </div>
       </div>
       <div class="tbody" role="rowgroup" style={{ height: `${rows.length * ROW_HEIGHT}px` }}>
-        {rows.slice(w.start, w.end).map((c, k) => {
+        {drawn.map((c, k) => {
           const i = w.start + k;
           const selected = sel.has(c.id);
           return (
             <div
-              key={c.id}
+              key={keys[k]}
               class={['tr', selected && 'is-selected', detailId.value === c.id && 'is-open'].filter(Boolean).join(' ')}
               role="row"
               aria-rowindex={i + 2}

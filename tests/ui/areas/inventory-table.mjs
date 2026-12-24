@@ -188,4 +188,56 @@ for (const [size, width, height, panel] of [['960 x 600', 960, 600, false], ['14
   });
 }
 
+await scenario('the panel of a part that a restored backup does not have closes', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('ESKI-1') });
+  await h.call('create_backup', { reason: 'manual', label: 'manual' });
+  await h.call('save_component', { component: part('YENI-1') });
+  await h.open();
+  await page.locator('.tr', { hasText: 'YENI-1' }).click();
+  await page.locator('.nav-item').nth(3).click();
+  await page.locator('.row-actions button', { hasText: 'yükle' }).last().click();
+  await page.locator('.bg-dialog-actions button').last().click();
+  await page.waitForTimeout(500);
+  await page.locator('.nav-item').nth(0).click();
+  await page.locator('.tr').first().waitFor();
+  const [room, table] = await page.evaluate(() => ['.inventory-body', '.table'].map((s) => document.querySelector(s).clientWidth));
+  check('the table has the whole width again', room - table < 20, `${table} of ${room} px`);
+});
+
+await scenario('rows that scroll into view take over the elements of those that left, but not their state', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await many(h, 200);
+  await h.open();
+  await page.locator('.tr').first().waitFor();
+  await page.locator('.td-check').nth(1).click();
+  await page.locator('.tr').nth(2).focus();
+  await page.evaluate(() => { for (const el of document.querySelectorAll('.tr')) el.old = true; });
+  await scrollTo(h, 80 * 36);
+  const rows = await page.locator('.tr').evaluateAll((l) => l.map((el) => ({
+    old: !!el.old, code: el.querySelector('.code-cell').textContent.trim(), at: Number(el.dataset.row) + 1, ticked: el.querySelector('input').checked || el.classList.contains('is-selected'),
+    named: el.querySelector('.td-actions button').getAttribute('aria-label'), focus: el.contains(document.activeElement) && document.activeElement !== el,
+  })));
+  check('most rows are not built again', rows.filter((r) => r.old).length > rows.length / 2, `${rows.filter((r) => r.old).length} of ${rows.length}`);
+  check('every row shows its own part', rows.every((r) => Number(r.code.slice(2)) === r.at && r.named.includes(r.code)));
+  check('no tick comes along', rows.every((r) => !r.ticked) && (await page.locator('.selection-bar').innerText()).includes('1 '));
+  const f = await focus(h);
+  check('the focus goes to the first row in view, not along with the elements', f === 'P-081', f);
+  await scrollTo(h, 0);
+  check('the ticked part is still ticked', await page.locator('.tr', { hasText: 'P-002' }).locator('input').isChecked());
+});
+
+await scenario('a part that moves away by its new code leaves the table and the focus in place', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await many(h, 60);
+  await h.open();
+  await page.locator('.td-actions button').first().click();
+  await page.fill('#edit-part-code', 'Z-999');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  await page.waitForSelector('#edit-form', { state: 'detached' });
+  await page.waitForTimeout(200);
+  check('the table does not scroll', (await place(h)) === 0, String(await place(h)));
+  check('the focus is in the table', (await focus(h)) === 'P-002', await focus(h));
+});
+
 finish('inventory-table');

@@ -1,4 +1,7 @@
 // What the owner types into the part form and the detail panel is stored as typed, or refused with a message.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { check, finish, part, rowFor, scenario, toastText } from '../scenario.mjs';
 
 const all = async (h) => Object.fromEntries((await h.call('list_components', {})).map((c) => [c.part_code, c]));
@@ -242,6 +245,105 @@ await scenario('a category is renamed by the name the screen shows', { locale: '
   await page.getByRole('dialog').getByRole('button', { name: 'Adını değiştir', exact: true }).click();
   await page.locator('.bg-snackbar').first().waitFor({ timeout: 8000 });
   check('the parts join it', (await all(h)).BT136.category === 'Transistors', (await all(h)).BT136.category);
+});
+
+await scenario('what changed behind the open form is not written over', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('BC547B', { quantity: 5, location: 'Kutu 1', attributes: { hfe: '200' } }) });
+  await h.open();
+  await rowFor(h, 'BC547B').click();
+  h.delay.set('adjust_quantity', 400);
+  await page.getByRole('button', { name: 'Bir tane ekle', exact: true }).click();
+  await page.locator('.detail-actions button').first().click();
+  await page.locator('#edit-form textarea').first().fill('NPN');
+  await page.waitForTimeout(600);
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  check('the form closes', await formClosed(h));
+  const saved = (await all(h)).BC547B;
+  check('the piece that was added while the form opened stays', saved.quantity === 6, String(saved.quantity));
+  check('what was typed is stored, the rest as it was', saved.description === 'NPN' && saved.location === 'Kutu 1' && saved.attributes.hfe === '200', JSON.stringify(saved));
+
+  await page.locator('.td-check').first().click();
+  await page.locator('.selection-bar').getByRole('button', { name: 'Saklama yerine taşı' }).click();
+  await page.fill('#place-form input', 'Kutu 2');
+  await page.keyboard.press('Enter');
+  await page.locator('.snackbar-action').waitFor();
+  await page.locator('.detail-actions button').first().click();
+  await page.locator('.snackbar-action').click();
+  await page.waitForFunction(() => document.querySelector('.snackbars')?.textContent.includes('Geri alındı'));
+  await page.locator('#edit-form textarea').first().fill('NPN 45 V');
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  await formClosed(h);
+  check('an Undo clicked beside the open form is not taken back by saving', (await all(h)).BC547B.location === 'Kutu 1', (await all(h)).BC547B.location);
+});
+
+await scenario('a negative number can be corrected in Arabic', { locale: 'ar-EG' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('BC557', { category: 'Transistors', voltage_max: -45 }) });
+  await h.open();
+  await page.locator('.td-actions button').first().click();
+  const volts = page.locator('#edit-form input[inputmode="decimal"]').first();
+  await volts.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('6');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  check('the form closes', await formClosed(h));
+  check('the corrected number is stored', (await all(h)).BC557.voltage_max === -46, String((await all(h)).BC557.voltage_max));
+});
+
+/** Version 0.3.1 took any text as a link; the core lets such a one stay. */
+await scenario('an old datasheet link without http does not block the form', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { quantity: 5, datasheet_url: 'https://www.ti.com/lm358.pdf' }) });
+  const db = new DatabaseSync(path.join(h.state.dataDir, fs.readdirSync(h.state.dataDir).find((f) => f.endsWith('.db'))));
+  db.exec("UPDATE components SET datasheet_url = 'www.ti.com/lm358.pdf'");
+  db.close();
+  await h.open();
+  await page.locator('.td-actions button').first().click();
+  await page.getByLabel('Adet', { exact: true }).fill('7');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  check('a new count is saved', (await formClosed(h)) && (await all(h)).LM358.quantity === 7, String((await all(h)).LM358.quantity));
+  check('the link stays', (await all(h)).LM358.datasheet_url === 'www.ti.com/lm358.pdf', (await all(h)).LM358.datasheet_url);
+  if (!(await page.locator('#edit-form').count())) await page.locator('.td-actions button').first().click();
+  await page.locator('#edit-form input[type="url"]').first().fill('ti.com');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  check('a new one still has to be a link', await refusal(h));
+});
+
+await scenario('a count that is too large is refused and not cut', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { quantity: 5 }) });
+  await h.open();
+  await rowFor(h, 'LM358').click();
+  await page.fill('#detail-set-qty', '99999999999');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  check('the count stays as it was', (await all(h)).LM358.quantity === 5, String((await all(h)).LM358.quantity));
+  check('the message names the largest count', (await page.locator('.stepper-msg').allInnerTexts()).join('').includes('999.999.999'), (await page.locator('.stepper-msg').allInnerTexts()).join(''));
+  await page.keyboard.press('Control+n');
+  await page.fill('#edit-part-code', 'LM358');
+  await page.locator('#edit-form').getByLabel('Adet', { exact: true }).fill('999999999');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  await page.locator('#edit-form .inline-actions .bg-btn-primary').click();
+  await page.waitForTimeout(300);
+  check('nor when it is added to an existing part', (await all(h)).LM358.quantity === 5 && (await refusal(h)), String((await all(h)).LM358.quantity));
+});
+
+await scenario('a list that was read before a change does not hide the change', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { quantity: 5 }) });
+  await h.call('save_component', { component: part('NE555') });
+  await h.open();
+  await rowFor(h, 'NE555').locator('.td-actions button').last().click();
+  await page.locator('.bg-dialog-question button').last().click();
+  await rowFor(h, 'LM358').click();
+  h.delay.set('project_usage', 600);
+  await page.locator('.snackbar-action').click();
+  await page.waitForTimeout(200);
+  await page.getByRole('button', { name: 'Add one', exact: true }).click();
+  await rowFor(h, 'NE555').waitFor({ timeout: 5000 });
+  check('the panel shows the count that is stored', (await page.locator('.stepper-value').innerText()).trim() === '6' && (await all(h)).LM358.quantity === 6, await page.locator('.stepper-value').innerText());
 });
 
 finish('inventory-entry');

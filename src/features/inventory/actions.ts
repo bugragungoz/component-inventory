@@ -89,6 +89,9 @@ export async function savePart(input: ComponentInput): Promise<Component> {
   return saved;
 }
 
+/** The most pieces of one part that the core stores (MAX_QUANTITY); adding stops there without a word. */
+export const MAX_QUANTITY = 999_999_999;
+
 /** Adds (or takes away) pieces; the movement log records it. False, after a notice, when nothing was written. */
 export async function adjustQuantity(c: Component, delta: number): Promise<boolean> {
   if (!delta) return true;

@@ -52,6 +52,8 @@ await scenario('the arrow of the chosen category closes and opens it', { locale:
   const node = page.locator('.tree > li', { has: page.locator('.tree-label', { hasText: /^ICs$/ }) });
   const subs = () => node.locator('.tree-sub').count();
   await node.locator('.tree-row').first().click();
+  // The page may draw only every 33 ms.
+  await node.locator('.tree-sub').waitFor({ timeout: 2000 }).catch(() => {});
   check('choosing a category opens it', await subs() === 1);
   await node.locator('.tree-toggle').click();
   check('the arrow closes it', await subs() === 0, String(await subs()));
@@ -98,6 +100,20 @@ await scenario('the Drive file name cannot be emptied without a word', { locale:
   await field.blur();
   await page.waitForTimeout(300);
   check('also when the used name did not change', await field.inputValue() === 'my_parts', await field.inputValue());
+});
+
+await scenario('a setting takes a number as the screen writes it', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.locator('.nav-item').nth(4).click();
+  const count = page.locator('.settings-main input.num').first();
+  await count.fill('1.000');
+  await count.press('Enter');
+  await page.waitForTimeout(300);
+  check('1.000 is a thousand', (await h.call('get_settings', {})).default_quantity === 1000, `${(await h.call('get_settings', {})).default_quantity} ${(await page.locator('.bg-field-msg-error').allInnerTexts()).join('')}`);
+  await count.fill('1,5');
+  await count.press('Enter');
+  check('one and a half is refused', (await page.locator('.bg-field-msg-error').count()) === 1 && (await h.call('get_settings', {})).default_quantity === 1000);
 });
 
 finish('shell-controls');
