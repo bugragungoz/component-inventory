@@ -526,7 +526,7 @@
     "emptyBody": "Создайте проект слева и добавьте нужные детали.",
     "nameRequired": "Введите название проекта.",
     "schematicTitle": "Список деталей по схеме",
-    "schematicBody": "На схеме {symbols}, на одну плату: {pieces}.",
+    "schematicBody": "На схеме {symbols}, на одну плату: {pieces}",
     "schematicApply": {
       "one": "Добавить {count} строку",
       "few": "Добавить {count} строки",

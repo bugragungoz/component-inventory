@@ -156,8 +156,10 @@ function ProjectDetail({ project }: { project: Project }) {
   return (
     <section class="project-detail" aria-label={project.name}>
       <header class="project-head">
-        <input class="title-input" aria-label={t('projects.name')} title={texts.name} value={texts.name} maxLength={200}
-          onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value })} onBlur={leaveName} onKeyDown={(e) => { if (e.key === 'Enter') void save.flush(); }} />
+        {/* A long name wraps, so that it can be read to its end; a line break is no part of it. */}
+        <textarea class="title-input" aria-label={t('projects.name')} rows={1} value={texts.name} maxLength={200}
+          onInput={(e) => edit({ name: (e.currentTarget as HTMLTextAreaElement).value.replace(/[\r\n]+/g, ' ') })} onBlur={leaveName}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save.flush(); } }} />
         <Button variant="danger" size="sm" icon="trash" onClick={() => void remove()}>{t('projects.delete')}</Button>
       </header>
       <div class="project-summary num">
