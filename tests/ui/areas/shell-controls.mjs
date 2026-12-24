@@ -105,8 +105,6 @@ await scenario('a setting takes a number as the screen writes it', { locale: 'tr
   await h.open();
   await page.locator('.nav-item').nth(4).click();
   const count = page.locator('.settings-main input.num').first();
-  await count.waitFor();
-  await page.waitForTimeout(200);
   await count.fill('1.000');
   await count.press('Enter');
   await page.waitForTimeout(300);

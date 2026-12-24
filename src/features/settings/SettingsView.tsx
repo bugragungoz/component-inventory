@@ -3,7 +3,7 @@
  * Languages show whether a native speaker has reviewed them.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { AppInfo, AppSettings } from '../../api/types';
 import { Button } from '../../components/Button';
@@ -39,7 +39,8 @@ function Section({ id, title, children, hint }: { id: string; title: string; chi
 function NumberSetting({ label, value, min, max, onSave, hint }: { label: string; value: number; min: number; max: number; onSave: (n: number) => void; hint?: string }) {
   const [text, setText] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setText(String(value)), [value]);
+  // Before the next key: an effect after drawing would put the old text over what is typed by then.
+  useLayoutEffect(() => setText(String(value)), [value]);
   const commit = () => {
     const n = parseUserQuantity(text, locale.value);
     if (n === null || n < min || n > max) {
@@ -66,7 +67,7 @@ export function SettingsView() {
     api.appInfo().then(setInfo, () => {});
     void readAppVersion().then((v) => { if (v) appVersion.value = v; });
   }, []);
-  useEffect(() => setBaseName(s?.drive_base_name ?? ''), [s?.drive_base_name]);
+  useLayoutEffect(() => setBaseName(s?.drive_base_name ?? ''), [s?.drive_base_name]);
   if (!s) return null;
 
   const save = (patch: Partial<AppSettings>) => void saveSettings(patch).catch((e) => toast(errorMessage(e), { tone: 'warn' }));
