@@ -60,7 +60,7 @@ pub fn paint(window: &WebviewWindow, dark: bool) {
     let _ = window;
 }
 
-/// Windows changed its theme and may have given the frame its own again.
+/// Windows may have given the frame its own theme again: after any change of its settings, some without an event.
 pub fn repaint(window: &WebviewWindow) {
     paint(window, DARK.load(Ordering::Relaxed));
 }
@@ -73,17 +73,22 @@ pub fn set_window_theme(window: WebviewWindow, dark: bool) {
 
 #[cfg(windows)]
 mod dwm {
-    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE,
     };
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, WM_NCACTIVATE};
 
     use super::Colors;
 
-    /// Windows 10 knows no frame colors and answers with an error, which leaves its dark or light frame.
-    fn set(hwnd: HWND, attribute: DWMWINDOWATTRIBUTE, value: u32) {
+    /// The dark frame before Windows 10 2004, where it had another number.
+    const DARK_MODE_BEFORE_2004: DWMWINDOWATTRIBUTE = DWMWINDOWATTRIBUTE(19);
+
+    /// Whether this version of Windows knows the attribute.
+    fn set(hwnd: HWND, attribute: DWMWINDOWATTRIBUTE, value: u32) -> bool {
         // SAFETY: the window lives as long as the app, and the value is the 4 bytes each of these attributes takes.
-        let _ = unsafe { DwmSetWindowAttribute(hwnd, attribute, std::ptr::from_ref(&value).cast(), 4) };
+        unsafe { DwmSetWindowAttribute(hwnd, attribute, std::ptr::from_ref(&value).cast(), 4) }.is_ok()
     }
 
     fn colorref([r, g, b]: [u8; 3]) -> u32 {
@@ -91,8 +96,21 @@ mod dwm {
     }
 
     pub fn paint(hwnd: HWND, dark: bool, c: &Colors) {
-        set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark));
-        set(hwnd, DWMWA_CAPTION_COLOR, colorref(c.caption));
+        if !set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark)) {
+            set(hwnd, DARK_MODE_BEFORE_2004, u32::from(dark));
+        }
+        if !set(hwnd, DWMWA_CAPTION_COLOR, colorref(c.caption)) {
+            // Windows 10 has no frame colors, and draws the dark or light frame only when the window is
+            // activated or left: play that, ending in the state it has.
+            // SAFETY: called on the thread of the window, with messages that only draw its frame.
+            unsafe {
+                let active = GetActiveWindow() == hwnd;
+                for on in [!active, active] {
+                    DefWindowProcW(hwnd, WM_NCACTIVATE, WPARAM(usize::from(on)), LPARAM(0));
+                }
+            }
+            return;
+        }
         set(hwnd, DWMWA_TEXT_COLOR, colorref(c.text));
         set(hwnd, DWMWA_BORDER_COLOR, colorref(c.border));
     }

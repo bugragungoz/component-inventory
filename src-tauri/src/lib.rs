@@ -118,7 +118,11 @@ pub fn run() {
                 if let Ok(core) = app.state::<AppState>().core() {
                     core.finish();
                 }
-            } else if let tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::ThemeChanged(_), .. } = event {
+            } else if let tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::ThemeChanged(_) | tauri::WindowEvent::Focused(true),
+                ..
+            } = event
+            {
                 if let Some(w) = app.get_webview_window("main") {
                     frame::repaint(&w);
                 }
