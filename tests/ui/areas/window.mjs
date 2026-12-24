@@ -377,4 +377,24 @@ await scenario('with the bar of Windows no own buttons flash at the start', { lo
   check('and none after', await page.locator('.win-button').count() === 0);
 });
 
+for (const locale of ['tr-TR', 'de-DE', 'ru-RU', 'ar', 'en-US', 'zh-CN']) {
+  await scenario(`the way to a new version fits the smallest window (${locale})`, { locale, viewport: { width: 640, height: 400 } }, async (h) => {
+    const { page } = h;
+    h.state.update = () => NEW;
+    for (let i = 0; i < 30; i++) await h.call('save_component', { component: part(`P${i}`, { quantity: 0 }) });
+    await h.open();
+    await h.emit('backup-created', { file_name: 'x.db', kind: 'auto', size: 1, created_at: '2026-12-22 10:15:00', parts: 30 });
+    const said = page.locator('.status-update');
+    await said.waitFor({ timeout: 8000 });
+    const fits = () => said.evaluate((el) => { const r = el.getBoundingClientRect(); return { ok: r.left >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth, at: `${r.left} to ${r.right}` }; });
+    let at = await fits();
+    check('it is whole', at.ok, at.at);
+    await h.emit('sync-status', { state: 'error', last_error: 'The folder of the Drive copy cannot be reached at the moment, because the drive is gone', last_sync_at: null, folder: 'G:/x', files: [], other: null });
+    await page.waitForTimeout(100);
+    at = await fits();
+    check('also beside a long Drive error', at.ok, at.at);
+    if (locale === 'ar') check('the version is in its order', (await said.innerText()).includes('\u20661.0.0-beta.2\u2069'), await said.innerText());
+  });
+}
+
 finish('window');
