@@ -202,7 +202,7 @@ fn offer(base: &str, promised: &[u8]) -> Offer {
 }
 
 fn get(offer: &Offer, dir: &Path, cancel: &AtomicBool, progress: impl FnMut(Progress) + Send) -> Result<PathBuf, ApiError> {
-    tauri::async_runtime::block_on(fetch(offer, dir, "ComponentInventory/test", LOCAL, cancel, progress))
+    tauri::async_runtime::block_on(fetch(offer, dir, LOCAL, cancel, progress))
 }
 
 /// Downloads what the server sends and expects a refusal that leaves the folder empty.
@@ -239,6 +239,24 @@ fn a_good_file_is_downloaded_and_old_ones_go() {
     let total = bytes.len() as u64;
     assert_eq!(steps.first(), Some(&Progress { done: 0, total }));
     assert_eq!(steps.last(), Some(&Progress { done: total, total }));
+}
+
+#[test]
+fn github_is_told_the_name_of_the_app_only() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let asked = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let lines = BufReader::new(stream.try_clone().unwrap()).lines().map_while(Result::ok);
+        let head: Vec<String> = lines.take_while(|l| !l.is_empty()).collect();
+        send(&mut stream, "200 OK", "", b"abc");
+        head
+    });
+    let dir = tempfile::tempdir().unwrap();
+    get(&offer(&base, b"abc"), dir.path(), &AtomicBool::new(false), |_| {}).unwrap();
+    let head = asked.join().unwrap();
+    let agent = head.iter().find_map(|l| l.to_ascii_lowercase().strip_prefix("user-agent:").map(|v| v.trim().to_string()));
+    assert_eq!(agent.as_deref(), Some("componentinventory"));
 }
 
 #[test]
@@ -325,7 +343,7 @@ fn an_address_of_somebody_else_is_never_asked() {
     let dir = tempfile::tempdir().unwrap();
     let offer = Offer { url: "https://example.com/setup.exe".into(), ..offer("", b"abc") };
     let cancel = AtomicBool::new(false);
-    let work = fetch(&offer, dir.path(), "ComponentInventory/test", GITHUB, &cancel, |_| {});
+    let work = fetch(&offer, dir.path(), GITHUB, &cancel, |_| {});
     assert_eq!(tauri::async_runtime::block_on(work).unwrap_err().code, "network");
 }
 

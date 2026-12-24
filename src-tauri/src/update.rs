@@ -31,6 +31,8 @@ const RELEASES_API: &str = "https://api.github.com/repos/bugragungoz/component-i
 const RAW_FILES: &str = "https://raw.githubusercontent.com/bugragungoz/component-inventory";
 /// The path of every file of a release, on github.com.
 const ASSET_PATH: &str = "/bugragungoz/component-inventory/releases/download/";
+/// All that GitHub is told about the app: no version, nothing about the computer.
+const USER_AGENT: &str = "ComponentInventory";
 const PROGRESS_EVENT: &str = "update-progress";
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 /// The installers have 10 to 15 MB. A release that names far more is not ours to download.
@@ -212,11 +214,7 @@ pub async fn check_update(app: AppHandle, state: State<'_, AppState>, manual: Op
 }
 
 fn ask_github(current: &Version, product: &str, install: Option<Install>) -> reqwest::Result<(UpdateCheck, Option<Offer>)> {
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(format!("ComponentInventory/{current}"))
-        .timeout(Duration::from_secs(15))
-        .https_only(true)
-        .build()?;
+    let client = reqwest::blocking::Client::builder().user_agent(USER_AGENT).timeout(Duration::from_secs(15)).https_only(true).build()?;
     let releases: Vec<Value> =
         client.get(RELEASES_API).header("Accept", "application/vnd.github+json").send()?.error_for_status()?.json()?;
     let (mut check, release) = pick_update(current, &releases);
@@ -441,8 +439,7 @@ pub async fn download_update(app: AppHandle, state: State<'_, UpdateState>) -> R
         offer
     };
     let _running = Running(&state);
-    let agent = format!("ComponentInventory/{}", app.package_info().version);
-    let path = fetch(&offer, &dir, &agent, GITHUB, &cancel, |progress| {
+    let path = fetch(&offer, &dir, GITHUB, &cancel, |progress| {
         let _ = app.emit(PROGRESS_EVENT, progress);
     })
     .await?;
@@ -485,7 +482,6 @@ async fn or_cancel<T>(cancel: &AtomicBool, work: impl std::future::Future<Output
 async fn fetch(
     offer: &Offer,
     dir: &Path,
-    agent: &str,
     allowed: Allowed,
     cancel: &AtomicBool,
     progress: impl FnMut(Progress) + Send,
@@ -497,7 +493,7 @@ async fn fetch(
     remove_files(&files_in(dir));
     let part = dir.join(format!("{}.part", offer.name));
     let whole = dir.join(&offer.name);
-    let result = match fetch_part(offer, url, &part, agent, allowed, cancel, progress).await {
+    let result = match fetch_part(offer, url, &part, allowed, cancel, progress).await {
         Ok(()) => std::fs::rename(&part, &whole).map_err(disk),
         Err(e) => Err(e),
     };
@@ -511,7 +507,6 @@ async fn fetch_part(
     offer: &Offer,
     url: Url,
     part: &Path,
-    agent: &str,
     allowed: Allowed,
     cancel: &AtomicBool,
     mut progress: impl FnMut(Progress) + Send,
@@ -526,7 +521,7 @@ async fn fetch_part(
         }
     });
     let client = reqwest::Client::builder()
-        .user_agent(agent)
+        .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(30))
         .redirect(redirects)
