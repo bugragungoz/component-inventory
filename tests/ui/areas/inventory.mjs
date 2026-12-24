@@ -49,20 +49,10 @@ await scenario('parts: add, find, edit, delete with Cancel, undo', { locale: 'en
   const detail = await h.call('get_component', { id: stored.id });
   check('the stepper adds one and logs it', detail.component.quantity === 1256 && detail.movements[0]?.reason === 'adjust');
 
-  // Delete: Cancel must keep the part (B7, B8), Delete removes it, Undo brings it back with its id.
+  // Delete acts at once and can be taken back: Undo brings the part back with its id.
   await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
-  check('delete asks in the app', await confirmDialog(h).isVisible());
-  check('the question focuses Cancel', await page.waitForFunction(() => document.activeElement?.hasAttribute('data-cancel'), null, { timeout: 2000 }).then(() => true, () => false));
-  await confirmDialog(h).locator('[data-cancel]').click();
   await page.waitForTimeout(300);
-  check('Cancel keeps the part', (await h.call('list_components', {})).length === 1);
-  await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  check('Escape keeps the part', (await h.call('list_components', {})).length === 1);
-  await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
-  await confirmDialog(h).locator('[data-confirm]').click();
-  await page.waitForTimeout(300);
+  check('one part in view is deleted without a question', await confirmDialog(h).count() === 0);
   check('Delete removes it', (await h.call('list_components', {})).length === 0);
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
   await page.waitForTimeout(400);

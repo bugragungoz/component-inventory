@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { api } from '../../api/commands';
 import type { Project } from '../../api/types';
 import { t } from '../../i18n';
-import { toast } from '../../state/toasts';
+import { toast, toastWithUndo } from '../../state/toasts';
 import { errorMessage } from '../inventory/labels';
 
 export const projects = signal<Project[]>([]);
@@ -27,7 +27,7 @@ export function toastUndo(message: string, undo: () => Promise<void>): void {
       toast(t('projects.undoFailed', { error: errorMessage(e) }), { tone: 'warn', actionLabel: t('common.retry'), onAction });
     }
   };
-  toast(message, { tone: 'ok', actionLabel: t('common.undo'), onAction });
+  toastWithUndo(message, t('common.undo'), onAction);
 }
 
 export function upsertProject(p: Project): void {

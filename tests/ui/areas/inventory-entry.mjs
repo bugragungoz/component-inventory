@@ -336,7 +336,6 @@ await scenario('a list that was read before a change does not hide the change', 
   await h.call('save_component', { component: part('NE555') });
   await h.open();
   await rowFor(h, 'NE555').locator('.td-actions button').last().click();
-  await page.locator('.bg-dialog-question button').last().click();
   await rowFor(h, 'LM358').click();
   h.delay.set('project_usage', 600);
   await page.locator('.snackbar-action').click();

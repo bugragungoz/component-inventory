@@ -1,5 +1,5 @@
 // Controls that did nothing, or undid themselves, without a word: dialogs, the sidebar, the settings.
-import { check, confirmDialog, finish, part, rowFor, scenario, toastText } from '../scenario.mjs';
+import { check, confirmDialog, finish, openSettings, part, rowFor, scenario, toastText } from '../scenario.mjs';
 
 /** Two presses at the same spot, as a mouse sends them for a double click. */
 async function pressTwice(page, target, gap = 200) {
@@ -22,9 +22,8 @@ await scenario('a double click on a button leaves the dialog open that it opens'
     check(`${name}: the dialog is open`, await page.getByRole('dialog').count() === 1, String(await page.getByRole('dialog').count()));
     await page.keyboard.press('Escape');
   }
-  await rowFor(h, 'LM358').locator('.code-cell').click();
-  await rowFor(h, 'LM358').press('Delete');
-  await confirmDialog(h).waitFor();
+  await page.keyboard.press('F1');
+  await page.getByRole('dialog').waitFor();
   await page.mouse.click(5, 5);
   check('one press beside the dialog still closes it', await page.getByRole('dialog').count() === 0);
 });
@@ -72,16 +71,17 @@ await scenario('a theme that cannot be stored is said', { locale: 'en-US' }, asy
   const { page } = h;
   await h.open();
   h.fail.set('update_settings', { code: 'database', detail: 'x' });
-  await page.locator('.sidebar-foot button').first().click();
+  await openSettings(h, 'appearance');
+  await page.getByRole('radio', { name: 'Nord' }).click();
   await page.waitForTimeout(200);
   check('a notice says that it was not saved', /database/i.test(await toastText(h)), await toastText(h));
-  check('the theme goes back', await page.evaluate(() => document.documentElement.dataset.theme) === 'dark');
+  check('the theme goes back', await page.evaluate(() => document.documentElement.dataset.palette) === 'bugra');
 });
 
 await scenario('the Drive file name cannot be emptied without a word', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   await h.open();
-  await page.locator('.nav').getByRole('button', { name: 'Settings' }).click();
+  await openSettings(h, 'drive');
   const field = page.getByLabel('File name');
   const stored = async () => (await h.call('get_settings', {})).drive_base_name;
   const before = await stored();
@@ -105,7 +105,7 @@ await scenario('the Drive file name cannot be emptied without a word', { locale:
 await scenario('a setting takes a number as the screen writes it', { locale: 'tr-TR' }, async (h) => {
   const { page } = h;
   await h.open();
-  await page.locator('.nav-item').nth(4).click();
+  await openSettings(h, 'parts');
   const count = page.locator('.settings-main input.num').first();
   await count.fill('1.000');
   await count.press('Enter');
@@ -121,9 +121,10 @@ await scenario('the window frame follows the theme', { locale: 'en-US' }, async 
   await h.open();
   await page.waitForTimeout(200);
   const before = h.state.frame;
-  const shown = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const shown = () => page.evaluate(() => document.documentElement.dataset.palette);
   check('it has the theme of the page', before === await shown(), `${before} / ${await shown()}`);
-  await page.locator('.sidebar-foot-actions button').first().click();
+  await openSettings(h, 'appearance');
+  await page.getByRole('radio', { name: 'Nord' }).click();
   await page.waitForTimeout(300);
   check('and changes with it', h.state.frame !== before && h.state.frame === await shown(), `${h.state.frame} / ${await shown()}`);
 });

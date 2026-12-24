@@ -2,6 +2,7 @@
 import { computed, effect, signal } from '@preact/signals';
 import { api } from '../api/commands';
 import type { AppSettings } from '../api/types';
+import { shownTheme, SYSTEM } from '../domain/themes';
 import { setLocale, systemLocale } from '../i18n';
 
 export const settings = signal<AppSettings | null>(null);
@@ -13,17 +14,15 @@ if (typeof matchMedia === 'function') {
   });
 }
 
-export const theme = computed<'dark' | 'light'>(() => {
-  const t = settings.value?.theme ?? 'system';
-  if (t === 'system') return systemDark.value ? 'dark' : 'light';
-  return t;
-});
+export const theme = computed(() => shownTheme(settings.value?.theme ?? SYSTEM, systemDark.value));
 
 effect(() => {
   if (typeof document === 'undefined') return;
-  document.documentElement.dataset.theme = theme.value;
-  // Until the settings are read the shell has painted the frame by itself.
-  if (settings.value) api.setWindowTheme(theme.value === 'dark').catch(() => {});
+  // Until the settings are read, the shell has set the theme by itself (`first_theme_script`).
+  if (!settings.value) return;
+  document.documentElement.dataset.palette = theme.value.id;
+  document.documentElement.dataset.theme = theme.value.dark ? 'dark' : 'light';
+  api.setWindowTheme(theme.value.id).catch(() => {});
 });
 
 effect(() => {

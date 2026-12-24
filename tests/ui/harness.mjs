@@ -95,7 +95,19 @@ const DESKTOP = {
     return s.startup ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] };
   },
   'plugin:window|destroy': (_a, s) => { s.closed = true; return null; },
-  set_window_theme: (a, s) => { s.frame = a.dark ? 'dark' : 'light'; return null; },
+  set_window_theme: (a, s) => { s.frame = a.theme; return null; },
+  // The window: what its buttons and settings did is in `s.window`; events are sent with `h.emit`.
+  window_state: () => ({ maximized: true, fullscreen: false, focused: true }),
+  toggle_fullscreen: (_a, s) => { s.window.push('fullscreen'); return null; },
+  press_window_button: (a, s) => { s.window.push(a.button); return null; },
+  apply_window_settings: async (_a, s) => {
+    const { interface_size: size, own_title_bar: own } = await s.bridge.call('get_settings', {});
+    s.window.push(`size ${size}, own bar ${own}`);
+    return null;
+  },
+  download_update: (a, s) => s.download(a),
+  cancel_update: (_a, s) => { s.cancelled = true; return null; },
+  install_update: (_a, s) => { s.installed = true; return null; },
   take_deep_links: (_a, s) => s.deepLinks.splice(0),
   check_update: (a, s) => s.update(a),
   open_url: (a, s) => { s.opened.push(a.url); return null; },
@@ -207,8 +219,9 @@ export async function startHarness(opts = {}) {
     acceptDownloads: false,
   });
   const state = {
-    dataDir, outDir, bridge, deepLinks: [], opened: [], saved: [], nextFolder: null, nextSchematic: null, schematics: {}, external: [], errors: [], calls: [], startup: opts.startup ?? null,
-    update: () => ({ status: 'current', current: '1.0.0-beta.1', latest: null, url: null }),
+    dataDir, outDir, bridge, deepLinks: [], opened: [], saved: [], window: [], nextFolder: null, nextSchematic: null, schematics: {}, external: [], errors: [], calls: [], startup: opts.startup ?? null,
+    update: () => ({ status: 'current', current: '1.0.0-beta.1', latest: null, url: null, published_at: null, notes: null, file: null, error: null }),
+    download: () => ({ version: '1.0.0-beta.2' }),
   };
   await context.route('**/*', (route) => {
     const url = route.request().url();
@@ -240,7 +253,7 @@ export async function startHarness(opts = {}) {
     page, context, browser, state, origin, bridge, fail, delay,
     async open(hash = '', timeout = 20_000) {
       await page.goto(`${origin}/${hash}`);
-      await page.waitForSelector('.app, .startup-error', { timeout });
+      await page.waitForSelector('#main, .startup-error', { timeout });
     },
     emit: (event, payload) => page.evaluate(([e, p]) => window.__harnessEmit(e, p), [event, payload]),
     call: (cmd, args) => bridge.call(cmd, args),

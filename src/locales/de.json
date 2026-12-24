@@ -41,7 +41,13 @@
     "noMatch": "Keine Kategorie passt."
   },
   "about": {
-    "github": "Projekt auf GitHub"
+    "github": "Projekt auf GitHub",
+    "version": "Version {version}, MIT-Lizenz",
+    "what": "Führt ein Inventar elektronischer Bauteile auf deinem Computer und liest Bestellungen aus Shops, PDF- und Excel-Dateien.",
+    "madeBy": "Von bugra",
+    "details": "Technische Angaben",
+    "themes": "Woher die Themen stammen",
+    "madeWith": "Erstellt mit Rust, Tauri und Preact. Keine Verbindung zu den Shops und Marken, deren Bestellungen gelesen werden."
   },
   "startup": {
     "title": "Der Bestand konnte nicht geöffnet werden",
@@ -73,13 +79,29 @@
     "lastBackup": "Sicherung {time}",
     "syncOn": "Drive-Abgleich an",
     "syncOther": "Drive-Ordner: ein anderer Bestand",
-    "backupFailed": "Sicherung fehlgeschlagen"
+    "backupFailed": "Sicherung fehlgeschlagen",
+    "newer": "{version} ist verfügbar"
   },
   "update": {
-    "available": "Version {version} ist verfügbar.",
-    "download": "Herunterladen",
-    "current": "Sie haben die neueste Version ({version}).",
-    "failed": "Die Suche nach Updates ist fehlgeschlagen. Prüfen Sie die Internetverbindung."
+    "available": "Component Inventory {version} ist verfügbar.",
+    "download": "Update herunterladen",
+    "current": "Das ist die neueste Version (geprüft um {time}).",
+    "look": "Nach neuer Version suchen",
+    "availableFrom": "Component Inventory {version} ist verfügbar, vom {date}.",
+    "page": "Zur Seite",
+    "allVersions": "Alle Versionen",
+    "loading": "{version} wird geladen: {done} MB von {total} MB",
+    "loadingLabel": "Download",
+    "ready": "Version {version} ist geladen und geprüft.",
+    "readyBody": "Die App schließt sich, Windows fragt vielleicht nach Erlaubnis, dann öffnet sich die neue Version. Deine Teile und Einstellungen bleiben.",
+    "install": "Schließen und aktualisieren",
+    "onlyPage": "Diese Kopie wurde nicht installiert und kann sich nicht selbst ersetzen. Lade die neue Version von ihrer Seite.",
+    "errors": {
+      "network": "Die neue Version ist nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
+      "checksum": "Die Datei kam nicht vollständig an und wurde nicht verwendet. Lade sie erneut.",
+      "disk": "Die Datei konnte nicht gespeichert werden. Schaffe Platz auf dem Datenträger und versuche es erneut.",
+      "other": "Das Update hat nicht geklappt. Diese Version bleibt, wie sie ist; lade die neue von ihrer Seite."
+    }
   },
   "table": {
     "label": "Teile",
@@ -304,7 +326,8 @@
     "select": "Zeile auswählen",
     "delete": "Teil löschen",
     "close": "Bereich oder Dialog schließen",
-    "help": "Diese Liste zeigen"
+    "help": "Diese Liste zeigen",
+    "undo": "Letzte Änderung rückgängig machen"
   },
   "labels": {
     "title": {
@@ -989,18 +1012,13 @@
     "choose": "Ordner wählen",
     "clear": "Leeren",
     "language": {
-      "title": "Sprache und Aussehen",
       "label": "Sprache",
       "unreviewed": "noch nicht geprüft",
       "unreviewedNote": "Diese Übersetzung wurde noch nicht von Muttersprachlern geprüft. Korrekturen sind auf GitHub willkommen."
     },
     "theme": {
       "label": "Design",
-      "system": "Wie Windows",
-      "dark": "Dunkel",
-      "light": "Hell",
-      "switchLight": "Zum hellen Design wechseln",
-      "switchDark": "Zum dunklen Design wechseln"
+      "system": "Wie Windows"
     },
     "parts": {
       "title": "Teile",
@@ -1012,7 +1030,8 @@
       "storagePlaceHint": "Wo ein Teil liegt (Schublade, Kiste, Regal). Wird gezeigt, sobald Sie ihn nutzen.",
       "placeAuto": "Zeigen, sobald genutzt",
       "placeShow": "Immer zeigen",
-      "placeHide": "Ausblenden"
+      "placeHide": "Ausblenden",
+      "hint": "Womit ein neues Teil beginnt und ab wann der Bestand niedrig ist."
     },
     "backups": {
       "title": "Sicherungen",
@@ -1067,21 +1086,19 @@
       "delete": "Spalte löschen"
     },
     "updates": {
-      "title": "Updates",
-      "auto": "Beim Start nach einer neuen Version suchen",
-      "hint": "Es wird nur ein Hinweis gezeigt; nichts wird von selbst heruntergeladen.",
-      "now": "Jetzt suchen"
+      "auto": "Beim Start nach neuer Version suchen",
+      "hint": "Es wird nur gefragt; ohne Klick wird nichts geladen. Aus: Es wird nie von selbst gefragt."
     },
     "about": {
       "title": "Über",
-      "version": "Version",
       "data": "Datenordner",
       "schema": "Datenbankformat",
       "library": "Teilebibliothek",
       "libraryOn": "Vorhanden",
       "libraryOff": "Nicht gefunden",
       "languages": "Sprachen",
-      "translate": "Beim Übersetzen helfen"
+      "translate": "Beim Übersetzen helfen",
+      "hint": "Version, Updates und Tasten."
     },
     "extension": {
       "title": "Browsererweiterung",
@@ -1097,6 +1114,21 @@
       "open": "Ordner öffnen",
       "update": "Ein Update der App bringt die neue Erweiterung mit. Der Browser übernimmt sie beim nächsten Start oder wenn Sie auf ihrer Karte auf Neu laden klicken.",
       "missing": "Diese Kopie der App wurde ohne die Erweiterung gebaut."
+    },
+    "saved": "Wird sofort gespeichert",
+    "done": "Fertig",
+    "appearance": {
+      "title": "Darstellung",
+      "hint": "Thema, Größe, Fenster und Sprache."
+    },
+    "window": {
+      "title": "Fenster",
+      "size": "Größe der Oberfläche",
+      "percent": "{n} %",
+      "ownBar": "Eigene Titelleiste der App",
+      "ownBarHint": "Aus: Die Titelleiste von Windows steht über der Werkzeugleiste.",
+      "fill": "Beim Start den Bildschirm füllen",
+      "fillHint": "Aus: zuletzt verwendete Größe und Position."
     }
   },
   "field": {
@@ -1453,5 +1485,50 @@
       "one": "{count} Teil aus seinem Lagerort genommen.",
       "other": "{count} Teile aus ihren Lagerorten genommen."
     }
+  },
+  "window": {
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Verkleinern",
+    "close": "Schließen",
+    "fullscreen": "Vollbild",
+    "larger": "Oberfläche vergrößern",
+    "smaller": "Oberfläche verkleinern",
+    "usual": "Oberfläche bei 100 %"
+  },
+  "menu": {
+    "open": "Menü öffnen",
+    "guide": "Anleitung",
+    "quit": "Beenden",
+    "nothingToUndo": "Es gibt nichts rückgängig zu machen."
+  },
+  "commands": {
+    "title": "Befehle suchen",
+    "placeholder": "Befehl oder Einstellung eingeben",
+    "none": "Kein Befehl passt. Versuche ein anderes Wort.",
+    "page": "Seite",
+    "current": "Aktiv",
+    "words": {
+      "theme": "dunkel hell farbe aussehen nacht tag",
+      "size": "zoom skalierung schrift größer kleiner",
+      "window": "fenster maximieren titelleiste",
+      "language": "sprache übersetzung englisch deutsch",
+      "drive": "google cloud abgleich kopie",
+      "extension": "browser chrome brave edge shop",
+      "about": "version lizenz autor",
+      "add": "neues bauteil",
+      "import": "öffnen bestellung excel pdf csv",
+      "export": "speichern excel csv pdf json",
+      "projects": "stückliste schaltplan bom",
+      "backups": "wiederherstellen kopie",
+      "update": "aktualisierung update"
+    }
+  },
+  "tips": {
+    "title": "Gut zu wissen",
+    "commands": "Ctrl+K findet jeden Befehl und jede Einstellung.",
+    "import": "Zieh eine Bestellung (PDF, Excel, CSV) auf die Importseite; du prüfst sie, bevor etwas hinzukommt.",
+    "undo": "Ctrl+Z holt Gelöschtes zurück.",
+    "done": "Verstanden"
   }
 }

@@ -57,7 +57,7 @@ pre, code, .ltr { direction: ltr; unicode-bidi: isolate; }
 .skip-link {
   position: absolute; inset-inline-start: -9999px; top: 0; z-index: var(--z-skip);
   padding: 12px 18px; background: var(--accent); color: var(--on-accent);
-  border-end-end-radius: var(--radius-sm); font-weight: 600; text-decoration: none;
+  border-end-end-radius: var(--radius-panel); font-weight: 600; text-decoration: none;
 }
 .skip-link:focus { inset-inline-start: 0; }
 

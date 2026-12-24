@@ -71,10 +71,20 @@ export const api = {
   /** Where the browser extension lies that was installed with the app; null when it is not there. */
   extensionFolder: () => callDesktop<string | null>('extension_folder'),
   openFolder: (target: 'data' | 'backups' | 'drive' | 'extension') => callDesktop<null>('open_folder', { target }),
-  /** The window frame takes the colors of the theme. */
-  setWindowTheme: (dark: boolean) => callDesktop<null>('set_window_theme', { dark }),
+  /** The window takes the colors of the theme. */
+  setWindowTheme: (theme: string) => callDesktop<null>('set_window_theme', { theme }),
+  windowState: () => callDesktop<T.WindowState>('window_state'),
+  toggleFullscreen: () => callDesktop<null>('toggle_fullscreen'),
+  pressWindowButton: (button: 'minimize' | 'maximize' | 'close') => callDesktop<null>('press_window_button', { button }),
+  /** Shows the stored size of the interface and choice of title bar. */
+  applyWindowSettings: () => callDesktop<null>('apply_window_settings'),
   takeDeepLinks: () => callDesktop<string[]>('take_deep_links'),
   checkUpdate: (manual = false) => callDesktop<T.UpdateCheck>('check_update', { manual }),
+  /** Loads the installer of the version that the last check found, and checks it. */
+  downloadUpdate: () => callDesktop<{ version: string }>('download_update'),
+  cancelUpdate: () => callDesktop<null>('cancel_update'),
+  /** Starts the checked installer and closes the app. */
+  installUpdate: () => callDesktop<null>('install_update'),
   /** The words of a scanned page (a PNG picture), read by Windows on this computer. */
   recognizeText: (png: Uint8Array) => callWithBody<T.RecognizedPage>('recognize_text', png, {}),
 };

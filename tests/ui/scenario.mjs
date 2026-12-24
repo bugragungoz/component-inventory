@@ -49,5 +49,10 @@ export const part = (code, extra = {}) => ({
   image_path: '', attributes: {}, custom_fields: {}, ...extra,
 });
 export const rowFor = (h, code) => h.page.locator('.tr', { has: h.page.locator('.code-cell', { hasText: code }) });
+/** Opens the settings at one section. */
+export async function openSettings(h, section) {
+  await h.page.locator('.titlebar-settings').click();
+  await h.page.locator(`.settings-tab[data-section="${section}"]`).click();
+}
 export const confirmDialog = (h) => h.page.locator('.bg-dialog-question');
 export const toastText = (h) => h.page.locator('.snackbars').innerText();

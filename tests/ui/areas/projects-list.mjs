@@ -118,7 +118,6 @@ await scenario('an Undo that fails is said and can be tried again', { locale: 'e
   check('comes back with its note on the second try', (await list()) === 'NE555P 2 U3', await list());
 
   await page.getByRole('button', { name: 'Delete project' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete project' }).click();
   await undo(page).waitFor();
   await fail('restore_project');
   await undo(page).click();

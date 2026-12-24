@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ROOT, startHarness } from '../harness.mjs';
-import { check, confirmDialog, finish, part, scenario, toastText } from '../scenario.mjs';
+import { check, confirmDialog, finish, openSettings, part, scenario, toastText } from '../scenario.mjs';
 
 await scenario('backups: make, compare, restore with Cancel, undo the restore', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -48,7 +48,7 @@ await scenario('the owner\'s old database opens, migrated, with a copy kept', {
   });
   await h.open();
   const s = await h.call('get_settings', {});
-  check("the old app's settings are carried over once", s.legacy_imported && s.language === 'tr' && s.theme === 'light' && s.default_quantity === 5
+  check("the old app's settings are carried over once", s.legacy_imported && s.language === 'tr' && s.theme === 'bugra-light' && s.default_quantity === 5
     && s.low_stock_threshold === 3 && s.form_mode === 'simple' && s.drive_base_name === 'Envanterim', JSON.stringify({ ...s, table_columns: undefined }));
   check('every old part is listed', await page.locator('.tr').count() === 10);
   check('the migration toast offers the backups', (await toastText(h)).includes('yeni biçime'));
@@ -71,7 +71,7 @@ await scenario('Google Drive copy: choose a folder, turn it on, write now', { lo
   await h.call('save_component', { component: part('NE555', { quantity: 3 }) });
   const folder = fs.mkdtempSync(path.join(h.state.outDir, 'drive-'));
   await h.open();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(h, 'drive');
   const drive = page.locator('section[aria-labelledby="settings-drive"]');
   check('Drive cannot be turned on before a folder is chosen', await drive.getByRole('switch').isDisabled());
   h.state.nextFolder = folder;
@@ -118,7 +118,7 @@ await scenario('a new computer and the Drive folder of the old one', { locale: '
   await h.call('save_component', { component: part('BC547') });
   await h.call('set_folder_for_test', { kind: 'drive', path: folder });
   await h.open();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(h, 'drive');
   const drive = page.locator('section[aria-labelledby="settings-drive"]');
   await drive.getByRole('switch').click();
   const note = drive.getByRole('alert');

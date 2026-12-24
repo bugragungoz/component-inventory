@@ -176,15 +176,19 @@ export function parseLocalDate(s: string): Date | null {
 }
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
-function dateFormat(loc: string, kind: 'datetime' | 'time'): Intl.DateTimeFormat {
+function dateFormat(loc: string, kind: 'datetime' | 'time' | 'date'): Intl.DateTimeFormat {
   const key = `${loc}|${kind}`;
   let f = dateFormats.get(key);
-  if (!f) dateFormats.set(key, (f = new Intl.DateTimeFormat(loc, kind === 'time' ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' })));
+  if (!f) dateFormats.set(key, (f = new Intl.DateTimeFormat(loc, kind === 'time' ? { timeStyle: 'short' } : kind === 'date' ? { dateStyle: 'long' } : { dateStyle: 'medium', timeStyle: 'short' })));
   return f;
 }
 
 export function formatDateTime(d: Date | null, loc = intlLocale.value): string {
   return d ? dateFormat(loc, 'datetime').format(d) : '-';
+}
+
+export function formatDate(d: Date | null, loc = intlLocale.value): string {
+  return d ? dateFormat(loc, 'date').format(d) : '-';
 }
 
 export function formatTime(d: Date | null, loc = intlLocale.value): string {

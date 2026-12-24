@@ -1,0 +1,218 @@
+// The window itself: the title bar, the command search, the settings, the themes and the update.
+import { check, finish, openSettings, part, rowFor, scenario, toastText } from '../scenario.mjs';
+
+const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-section') ?? document.activeElement?.className);
+const NEW = {
+  status: 'available', current: '1.0.0-beta.1', latest: '1.0.0-beta.2', url: 'https://github.com/bugragungoz/component-inventory/releases/tag/v1.0.0-beta.2',
+  published_at: '2026-12-20T10:00:00Z', notes: '### Added\n\n- **Themes**\n', file: { name: 'setup.exe', size: 4_000_000 }, error: null,
+};
+
+await scenario('the title bar moves, sizes and closes the window', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const bar = page.locator('.titlebar');
+  for (const name of ['Minimize', 'Restore down', 'Close']) await bar.getByRole('button', { name, exact: true }).click();
+  await page.waitForTimeout(100);
+  check('its three buttons reach the window', h.state.window.join() === 'minimize,maximize,close', h.state.window.join());
+  const corner = await page.locator('.win-close').evaluate((el) => { const r = el.getBoundingClientRect(); return [innerWidth - r.right, r.top]; });
+  check('the close button fills the corner', corner[0] === 0 && corner[1] === 0, corner.join());
+  await h.emit('window-state', { maximized: false, fullscreen: false, focused: true });
+  check('the middle button follows the window', await bar.getByRole('button', { name: 'Maximize', exact: true }).isVisible());
+  await h.emit('window-state', { maximized: false, fullscreen: false, focused: false });
+  check('a window behind others is muted', await page.locator('.titlebar.is-behind').count() === 1);
+  await h.emit('window-state', { maximized: false, fullscreen: true, focused: true });
+  await page.waitForTimeout(100);
+  check('the bar stays in full screen, and its middle button leads out', await bar.getByRole('button', { name: 'Restore down' }).isVisible());
+  await h.emit('window-state', { maximized: true, fullscreen: false, focused: true });
+  const drags = await page.locator('.titlebar-room').getAttribute('data-tauri-drag-region');
+  check('the free room moves the window', drags !== null && drags !== 'false');
+  // A dialog covers the page, not the way out.
+  await openSettings(h, 'parts');
+  h.state.window.length = 0;
+  await page.locator('.win-minimize').click();
+  check('the window buttons work over an open dialog', h.state.window.join() === 'minimize' && await page.locator('.settings').isVisible());
+});
+
+await scenario('without the own title bar the window buttons go and the menu stays', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('update_settings', { patch: { own_title_bar: false } });
+  await h.open();
+  check('Windows draws the buttons', await page.locator('.win-button').count() === 0);
+  check('the menu and the pages are still there', await page.locator('button.titlebar-app').isVisible() && await page.locator('.nav-item').count() === 4);
+  await openSettings(h, 'appearance');
+  await page.getByRole('switch', { name: "The app's own title bar" }).click();
+  await page.waitForTimeout(300);
+  check('switched on, the window is told and the buttons come', h.state.window.includes('size 100, own bar true') && await page.locator('.win-button').count() === 3, h.state.window.join());
+});
+
+await scenario('keys: command search, settings, size, full screen, undo', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358') });
+  await h.open();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('combobox', { name: 'Search commands' });
+  check('Ctrl+K opens the search with the field focused', await field.evaluate((el) => el === document.activeElement));
+  await field.fill('dark');
+  const found = (await page.getByRole('option').allInnerTexts()).join(' | ');
+  check('a word that is not in the name finds it', /Theme/.test(found), found);
+  await field.fill('fill the scr');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  check('a setting opens its section with the setting in view', await page.getByRole('switch', { name: 'Fill the screen at the start' }).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const box = el.closest('.settings-main').getBoundingClientRect();
+    return r.top >= box.top && r.bottom <= box.bottom;
+  }));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await field.fill('zzzz');
+  check('no match says so', await page.locator('.commands-none').isVisible());
+  await field.fill('nord');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  check('a theme is chosen by its name', await page.evaluate(() => document.documentElement.dataset.palette) === 'nord' && (await h.call('get_settings', {})).theme === 'nord');
+
+  await page.keyboard.press('Control+,');
+  check('Ctrl+, opens the settings on the first section', await focused(page) === 'appearance', await focused(page));
+  await page.keyboard.press('Control+k');
+  check('nothing opens over a dialog', await field.count() === 0);
+  await page.keyboard.press('Control+=');
+  await page.waitForTimeout(200);
+  check('the interface grows, also over the settings', (await h.call('get_settings', {})).interface_size === 110 && h.state.window.includes('size 110, own bar true'), h.state.window.join());
+  await page.keyboard.press('Control+0');
+  await page.waitForTimeout(200);
+  check('Ctrl+0 goes back', (await h.call('get_settings', {})).interface_size === 100);
+  await page.keyboard.press('F11');
+  await page.waitForTimeout(100);
+  check('F11 asks for the full screen', h.state.window.includes('fullscreen'));
+  await page.keyboard.press('Escape');
+
+  await rowFor(h, 'LM358').locator('.code-cell').click();
+  await rowFor(h, 'LM358').press('Delete');
+  await rowFor(h, 'LM358').waitFor({ state: 'detached' });
+  await page.locator('#inventory-search').click();
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(200);
+  check('Ctrl+Z in a field belongs to its text', (await h.call('list_components', {})).length === 0);
+  await page.locator('.bg-snackbar').waitFor({ state: 'detached', timeout: 9000 });
+  await page.locator('#inventory-search').blur();
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(400);
+  check('Ctrl+Z works after the notice is gone', (await h.call('list_components', {})).length === 1);
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(100);
+  check('with nothing left it says so', (await toastText(h)).includes('nothing to undo'), await toastText(h));
+});
+
+await scenario('the settings: one size, each section from its top, the theme by keyboard', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openSettings(h, 'appearance');
+  const size = () => page.locator('.settings').evaluate((el) => `${el.offsetWidth}x${el.offsetHeight}`);
+  const first = await size();
+  await page.locator('.settings-main').evaluate((el) => { el.scrollTop = 400; });
+  const sizes = [];
+  for (const s of ['parts', 'backups', 'drive', 'extension', 'about', 'appearance']) {
+    await page.locator(`[data-section=${s}]`).click();
+    sizes.push(await size());
+    if (await page.locator('.settings-main').evaluate((el) => el.scrollTop) !== 0) sizes.push(`${s} is not at its top`);
+  }
+  check('the window keeps its size and every section opens at its top', sizes.every((x) => x === first), [first, ...sizes].join(' '));
+  const palette = () => page.evaluate(() => document.documentElement.dataset.palette);
+  await page.locator('.theme[data-id=bugra]').click();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  check('the right arrow chooses the next theme', await palette() === 'bugra-light', await palette());
+  await page.keyboard.press('End');
+  await page.waitForTimeout(200);
+  const last = await palette();
+  check('End chooses the last', last === await page.locator('.theme').last().getAttribute('data-id') && await page.locator('.theme[aria-checked=true]').count() === 1, last);
+  check('one theme takes part in the Tab order', await page.locator('.theme[tabindex="0"]').count() === 1);
+  await page.keyboard.press('Escape');
+  check('Escape closes, and the focus goes back to the button', await page.locator('.settings').count() === 0 && (await focused(page)).includes('titlebar-settings'), await focused(page));
+  await page.reload();
+  await page.waitForSelector('#main');
+  check('the theme is there after a new start', await palette() === last, await palette());
+});
+
+await scenario('a question asked from the settings stands in front of them', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_custom_column', { column: { id: null, col_label: 'Shelf', col_type: 'text', is_visible: true, order_index: 0 } });
+  await h.open();
+  await openSettings(h, 'appearance');
+  await page.locator('.settings-main .plain-list button').first().click();
+  const cancel = page.locator('.bg-dialog-question [data-cancel]');
+  await cancel.click({ timeout: 3000 });
+  check('it can be answered, and the settings stay open', await page.locator('.bg-dialog-question').count() === 0 && await page.locator('.settings').isVisible());
+});
+
+await scenario('an update: seen in the status bar, loaded and installed from About', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  let finishLoad;
+  h.state.download = () => new Promise((done) => { finishLoad = () => done({ version: '1.0.0-beta.2' }); });
+  await h.open();
+  const said = page.locator('.status-update');
+  await said.waitFor({ timeout: 8000 });
+  check('the status bar names it, and no notice does', (await said.innerText()) === '1.0.0-beta.2 is available' && await page.locator('.bg-snackbar').count() === 0);
+  await said.click();
+  const box = page.locator('.update');
+  check('it opens About with the notes', (await box.innerText()).includes('December 20, 2026') && await box.locator('li', { hasText: 'Themes' }).isVisible(), await box.innerText());
+  await box.getByRole('button', { name: 'Download the update' }).click();
+  await h.emit('update-progress', { done: 1_000_000, total: 4_000_000 });
+  await page.waitForTimeout(100);
+  check('the progress is shown', (await box.innerText()).includes('1.0 MB of 4.0 MB') && await box.getByRole('progressbar').getAttribute('aria-valuenow') === '25', await box.innerText());
+  finishLoad();
+  await box.getByRole('button', { name: 'Close and update' }).click();
+  await page.waitForTimeout(200);
+  check('the installer is started only by the second click', h.state.installed === true);
+});
+
+await scenario('an update that fails says why and can be tried again', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  h.state.download = () => { throw { code: 'checksum', detail: '' }; };
+  await h.open();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  const box = page.locator('.update');
+  await box.getByRole('button', { name: 'Download the update' }).click();
+  await box.getByRole('alert').waitFor();
+  check('a broken file is named', (await box.innerText()).includes('did not arrive whole'), await box.innerText());
+  h.state.download = () => ({ version: '1.0.0-beta.2' });
+  await box.getByRole('button', { name: 'Try again' }).click();
+  check('the second try gets it', await box.getByRole('button', { name: 'Close and update' }).waitFor({ timeout: 3000 }).then(() => true, () => false));
+});
+
+await scenario('a copy without an installer is sent to the page, a silent failure stays silent', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.fail.set('check_update', { code: 'network', detail: '' });
+  await h.open();
+  await page.waitForTimeout(1000);
+  check('no word about a failed question at the start', await page.locator('.bg-snackbar, .status-update').count() === 0);
+  await openSettings(h, 'about');
+  const box = page.locator('.update');
+  const look = box.getByRole('button', { name: 'Look for a new version' });
+  await look.click();
+  await box.getByRole('alert').waitFor();
+  check('a question that was asked for says that it failed', (await box.innerText()).includes('could not be reached'));
+  h.fail.delete('check_update');
+  h.state.update = () => ({ ...NEW, file: null });
+  await box.getByRole('button', { name: 'Try again' }).click();
+  await box.getByRole('button', { name: 'Its page' }).click();
+  await page.waitForTimeout(100);
+  check('there is no download, only the page', await box.getByRole('button', { name: 'Download the update' }).count() === 0 && h.state.opened.some((u) => u.includes('v1.0.0-beta.2')));
+});
+
+await scenario('the tips are shown once, on the empty inventory', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  check('three tips on the first day', await page.locator('.tips li').count() === 3);
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.locator('.tips').waitFor({ state: 'detached' });
+  await page.reload();
+  await page.waitForSelector('#main');
+  await page.waitForTimeout(200);
+  check('closed, they do not come back', await page.locator('.tips').count() === 0);
+});
+
+finish('window');

@@ -13,17 +13,11 @@ await scenario('several quick deletions can all be undone', { locale: 'tr-TR' },
   for (const code of codes) {
     await rowFor(h, code).locator('.code-cell').click();
     await rowFor(h, code).press('Delete');
-    await page.locator('[data-confirm]').click();
-    await confirmDialog(h).waitFor({ state: 'detached' });
+    await rowFor(h, code).waitFor({ state: 'detached' });
   }
-  await page.waitForTimeout(200);
   const said = await notices(h);
-  check('each notice names its part, and none is pushed out', codes.every((c) => said.includes(`${c} silindi.`)), said.join(' '));
-  for (const code of codes) {
-    const notice = page.locator('.bg-snackbar', { hasText: `${code} silindi.` });
-    if (await notice.count()) await notice.locator('.snackbar-action').click();
-    await page.waitForTimeout(60);
-  }
+  check('one notice, for the last part', said.length === 1 && said[0].includes('TL072 silindi.'), said.join(' '));
+  for (const _ of codes) await page.keyboard.press('Control+z');
   await page.waitForTimeout(300);
   check('and every part comes back', (await list(h)) === [...codes].sort().join(', '), await list(h));
 });
@@ -57,11 +51,9 @@ await scenario('parts that were ticked under another search are named before any
   await page.waitForTimeout(150);
   await page.locator('.thead input[type=checkbox]').click();
   await bar.getByRole('button', { name: 'Sil' }).click();
-  const all = (await confirmDialog(h).innerText()).replace(/\s+/g, ' ');
-  check('a long list ends with the number of the others', / ve \d+ parça daha\./.test(all) && !all.includes('listede değil'), all);
-  await page.locator('[data-confirm]').click();
   await page.waitForTimeout(300);
-  check('and so does the notice', / ve \d+ parça daha\.$/.test((await notices(h))[0]) && (await notices(h))[0].startsWith('8 parça silindi: '), (await notices(h)).join(' '));
+  check('no question when all of them are in the list', await confirmDialog(h).count() === 0);
+  check('a long list ends with the number of the others', / ve \d+ parça daha\.$/.test((await notices(h))[0]) && (await notices(h))[0].startsWith('8 parça silindi: '), (await notices(h)).join(' '));
   await page.locator('.snackbar-action').click();
   await page.waitForTimeout(400);
   check('Undo brings all of them back', (await list(h)).split(', ').length === 8, await list(h));

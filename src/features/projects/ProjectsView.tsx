@@ -11,7 +11,6 @@ import { TextArea, TextField } from '../../components/Field';
 import { IconButton } from '../../components/IconButton';
 import { Badge, EmptyState, Spinner, Tabs } from '../../components/Misc';
 import { formatNumber, t } from '../../i18n';
-import { confirm } from '../../state/dialogs';
 import { components, refreshUsage } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { errorMessage } from '../inventory/labels';
@@ -127,14 +126,6 @@ function ProjectDetail({ project }: { project: Project }) {
   };
 
   const remove = async () => {
-    const ok = await confirm({
-      title: t('projects.deleteTitle', { name: project.name }),
-      body: t('projects.deleteBody', { count: project.line_count }),
-      confirmLabel: t('projects.delete'),
-      cancelLabel: t('common.cancel'),
-      danger: true,
-    });
-    if (!ok) return;
     try {
       await save.flush();
       const snap = await api.deleteProject(project.id);

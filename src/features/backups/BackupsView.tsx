@@ -15,7 +15,8 @@ import { formatBytes, formatDateTime, formatNumber, formatValue, parseLocalDate,
 import { confirm } from '../../state/dialogs';
 import { customColumns, loadInventory } from '../../state/inventory';
 import { settings } from '../../state/settings';
-import { toast } from '../../state/toasts';
+import { toast, toastWithUndo } from '../../state/toasts';
+import { forgetUndo } from '../../state/undo';
 import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, subcategoryLabel, valueText } from '../inventory/labels';
 import { lastBackup } from '../shell/StatusBar';
 
@@ -139,18 +140,17 @@ function DiffDialog({ entry, onClose }: { entry: BackupEntry; onClose: () => voi
 
 /** Says that another inventory is in place now and offers Undo: back to the copy made right before. */
 export function restoredFrom(safetyCopy: string, message: string, onDone?: () => void): void {
-  toast(message, {
-    tone: 'ok', duration: 12000, actionLabel: t('common.undo'),
-    onAction: async () => {
-      try {
-        await api.restoreBackup(safetyCopy);
-        await loadInventory();
-        onDone?.();
-        toast(t('backups.restoreUndone'), { tone: 'ok' });
-      } catch (e) {
-        toast(errorMessage(e), { tone: 'warn' });
-      }
-    },
+  forgetUndo();
+  toastWithUndo(message, t('common.undo'), async () => {
+    try {
+      await api.restoreBackup(safetyCopy);
+      forgetUndo();
+      await loadInventory();
+      onDone?.();
+      toast(t('backups.restoreUndone'), { tone: 'ok' });
+    } catch (e) {
+      toast(errorMessage(e), { tone: 'warn' });
+    }
   });
 }
 

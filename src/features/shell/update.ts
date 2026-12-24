@@ -1,10 +1,30 @@
-/** The update check only shows a snackbar; it never opens Settings by itself (B6, brief section 2). */
+/**
+ * Updating from inside the app (docs/design/desktop-ui/updates.md). At the start the app only asks; the
+ * answer stands beside the version in the status bar. Loading and installing wait for a click.
+ */
+import { signal } from '@preact/signals';
 import { getVersion } from '@tauri-apps/api/app';
 import { api } from '../../api/commands';
-import { t } from '../../i18n';
+import { onUpdateProgress } from '../../api/events';
+import { toAppError } from '../../api/invoke';
+import type { UpdateCheck, UpdateProgress } from '../../api/types';
+import { flushAll } from '../../state/autosave';
 import { settings } from '../../state/settings';
-import { toast } from '../../state/toasts';
 import { appVersion } from './StatusBar';
+
+export type UpdateStep = 'none' | 'asking' | 'current' | 'available' | 'loading' | 'ready' | 'installing' | 'error';
+
+export interface UpdateState {
+  step: UpdateStep;
+  found: UpdateCheck | null;
+  askedAt: Date | null;
+  progress: UpdateProgress | null;
+  /** The code of what went wrong (`update.errors.*`). */
+  problem: string | null;
+}
+
+export const update = signal<UpdateState>({ step: 'none', found: null, askedAt: null, progress: null, problem: null });
+const set = (patch: Partial<UpdateState>) => { update.value = { ...update.value, ...patch }; };
 
 export async function readAppVersion(): Promise<string | null> {
   try {
@@ -15,25 +35,52 @@ export async function readAppVersion(): Promise<string | null> {
   }
 }
 
-export async function checkForUpdate(manual = false): Promise<'skipped' | 'current' | 'available' | 'error'> {
+/** Without a click a failed question stays silent. */
+export async function checkForUpdate(manual = false): Promise<void> {
   const version = await readAppVersion();
   if (version) appVersion.value = version;
-  if (!version) return 'skipped';
-  if (!manual && settings.value && !settings.value.update_check) return 'skipped';
-  const res = await api.checkUpdate(manual).catch(() => null);
-  if (!res) return 'error';
-  if (res.status === 'available' && res.latest && res.url) {
-    const url = res.url;
-    toast(t('update.available', { version: res.latest }), {
-      tone: 'info',
-      duration: 15000,
-      actionLabel: t('update.download'),
-      onAction: () => void api.openUrl(url).catch(() => {}),
-    });
-  } else if (manual && res.status === 'current') {
-    toast(t('update.current', { version }), { tone: 'ok' });
-  } else if (manual && res.status === 'error') {
-    toast(t('update.failed'), { tone: 'warn' });
+  if (!version || (!manual && settings.value && !settings.value.update_check)) return;
+  // An update on its way is not asked about again.
+  if (['asking', 'loading', 'ready', 'installing'].includes(update.value.step)) return;
+  const before = update.value;
+  set({ step: 'asking', problem: null });
+  const found = await api.checkUpdate(manual).catch(() => null);
+  if (found?.status === 'available' && found.latest) set({ step: 'available', found, askedAt: new Date() });
+  else if (found?.status === 'current') set({ step: 'current', found, askedAt: new Date() });
+  else if (manual) set({ step: 'error', problem: 'network' });
+  else update.value = before;
+}
+
+export async function loadUpdate(): Promise<void> {
+  if (update.value.step === 'loading') return;
+  set({ step: 'loading', problem: null, progress: { done: 0, total: update.value.found?.file?.size ?? 0 } });
+  const stop = await onUpdateProgress((progress) => set({ progress }));
+  try {
+    await api.downloadUpdate();
+    set({ step: 'ready' });
+  } catch (e) {
+    const { code } = toAppError(e);
+    set(code === 'cancelled' ? { step: 'available' } : { step: 'error', problem: code });
+  } finally {
+    stop();
   }
-  return res.status;
+}
+
+export const cancelUpdate = () => api.cancelUpdate().catch(() => null);
+
+/** The app closes, and the new version opens in its place. What is being typed is saved first. */
+export async function installUpdate(): Promise<void> {
+  set({ step: 'installing', problem: null });
+  try {
+    await flushAll();
+    await api.installUpdate();
+  } catch (e) {
+    set({ step: 'error', problem: toAppError(e).code });
+  }
+}
+
+/** After an error: again from where it can go on. */
+export async function tryUpdateAgain(): Promise<void> {
+  if (update.value.found?.status === 'available' && update.value.found.file) await loadUpdate();
+  else await checkForUpdate(true);
 }

@@ -40,7 +40,13 @@
     "noMatch": "没有匹配的分类。"
   },
   "about": {
-    "github": "GitHub 上的项目"
+    "github": "GitHub 上的项目",
+    "version": "版本 {version}，MIT 许可",
+    "what": "在你的电脑上管理电子元件库存，并读取商店订单、PDF 和 Excel 文件。",
+    "madeBy": "由 bugra 制作",
+    "details": "技术信息",
+    "themes": "主题来源",
+    "madeWith": "使用 Rust、Tauri 和 Preact 制作。与所读取订单的商店和品牌没有关联。"
   },
   "startup": {
     "title": "无法打开库存",
@@ -69,13 +75,29 @@
     "lastBackup": "备份 {time}",
     "syncOn": "Drive 同步已开启",
     "syncOther": "Drive 文件夹中有另一份库存",
-    "backupFailed": "备份失败"
+    "backupFailed": "备份失败",
+    "newer": "{version} 可用"
   },
   "update": {
-    "available": "{version} 版本已发布。",
-    "download": "下载",
-    "current": "你使用的是最新版本（{version}）。",
-    "failed": "无法检查更新。请检查网络连接。"
+    "available": "Component Inventory {version} 可用。",
+    "download": "下载更新",
+    "current": "已是最新版本（检查时间 {time}）。",
+    "look": "检查新版本",
+    "availableFrom": "Component Inventory {version} 可用，发布于 {date}。",
+    "page": "版本页面",
+    "allVersions": "所有版本",
+    "loading": "正在下载 {version}：{done} MB / {total} MB",
+    "loadingLabel": "下载",
+    "ready": "版本 {version} 已下载并校验。",
+    "readyBody": "应用会关闭，Windows 可能会请求许可，然后打开新版本。你的元件和设置会保留。",
+    "install": "关闭并更新",
+    "onlyPage": "此副本不是通过安装程序安装的，无法自行更新。请从版本页面下载。",
+    "errors": {
+      "network": "无法获取新版本。检查网络连接后重试。",
+      "checksum": "文件下载不完整，未被使用。请重新下载。",
+      "disk": "无法保存文件。清理磁盘空间后重试。",
+      "other": "更新未成功。当前版本保持不变；请从版本页面下载新版本。"
+    }
   },
   "table": {
     "label": "元件",
@@ -280,7 +302,8 @@
     "select": "选择行",
     "delete": "删除元件",
     "close": "关闭面板或对话框",
-    "help": "显示此列表"
+    "help": "显示此列表",
+    "undo": "撤销上次更改"
   },
   "labels": {
     "title": {
@@ -899,18 +922,13 @@
     "choose": "选择文件夹",
     "clear": "清除",
     "language": {
-      "title": "语言和外观",
       "label": "语言",
       "unreviewed": "尚未审校",
       "unreviewedNote": "此翻译尚未经母语人士审校。欢迎在 GitHub 上提交修改。"
     },
     "theme": {
       "label": "主题",
-      "system": "跟随 Windows",
-      "dark": "深色",
-      "light": "浅色",
-      "switchLight": "切换到浅色主题",
-      "switchDark": "切换到深色主题"
+      "system": "跟随 Windows"
     },
     "parts": {
       "title": "元件",
@@ -922,7 +940,8 @@
       "storagePlaceHint": "元件存放的地方（抽屉、盒子、架子）。使用后显示。",
       "placeAuto": "使用后显示",
       "placeShow": "始终显示",
-      "placeHide": "隐藏"
+      "placeHide": "隐藏",
+      "hint": "新元件的默认值，以及何时算库存不足。"
     },
     "backups": {
       "title": "备份",
@@ -974,21 +993,19 @@
       "delete": "删除列"
     },
     "updates": {
-      "title": "更新",
       "auto": "启动时检查新版本",
-      "hint": "只显示通知；不会自动下载任何内容。",
-      "now": "立即检查"
+      "hint": "只做检查；你点击之前不会下载。关闭时：不会自动检查。"
     },
     "about": {
       "title": "关于",
-      "version": "版本",
       "data": "数据文件夹",
       "schema": "数据库格式",
       "library": "元件库",
       "libraryOn": "可用",
       "libraryOff": "未找到",
       "languages": "语言",
-      "translate": "帮助翻译"
+      "translate": "帮助翻译",
+      "hint": "版本、更新和快捷键。"
     },
     "extension": {
       "title": "浏览器扩展",
@@ -1004,6 +1021,21 @@
       "open": "打开文件夹",
       "update": "更新应用时会一并更新扩展。浏览器会在下次启动时，或在你点击扩展卡片上的重新加载后使用新版本。",
       "missing": "此应用副本在构建时未包含扩展。"
+    },
+    "saved": "更改会自动保存",
+    "done": "完成",
+    "appearance": {
+      "title": "外观",
+      "hint": "主题、大小、窗口和语言。"
+    },
+    "window": {
+      "title": "窗口",
+      "size": "界面大小",
+      "percent": "{n}%",
+      "ownBar": "使用应用自带标题栏",
+      "ownBarHint": "关闭时：工具栏上方显示 Windows 标题栏。",
+      "fill": "启动时铺满屏幕",
+      "fillHint": "关闭时：使用上次的大小和位置。"
     }
   },
   "field": {
@@ -1357,5 +1389,50 @@
     "cleared": {
       "other": "已将 {count} 个零件移出存放位置。"
     }
+  },
+  "window": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "向下还原",
+    "close": "关闭",
+    "fullscreen": "全屏",
+    "larger": "放大界面",
+    "smaller": "缩小界面",
+    "usual": "界面恢复 100%"
+  },
+  "menu": {
+    "open": "打开菜单",
+    "guide": "使用说明",
+    "quit": "退出",
+    "nothingToUndo": "没有可撤销的操作。"
+  },
+  "commands": {
+    "title": "搜索命令",
+    "placeholder": "输入命令或设置",
+    "none": "没有匹配的命令。换个词试试。",
+    "page": "页面",
+    "current": "使用中",
+    "words": {
+      "theme": "深色 浅色 颜色 外观 夜间 白天",
+      "size": "缩放 字体 放大 缩小",
+      "window": "窗口 最大化 标题栏",
+      "language": "翻译 中文 英文",
+      "drive": "google 云 同步 副本",
+      "extension": "浏览器 chrome brave edge 商店",
+      "about": "版本 许可 作者",
+      "add": "新建 元件",
+      "import": "打开 订单 excel pdf csv",
+      "export": "保存 excel csv pdf json",
+      "projects": "bom 原理图 清单",
+      "backups": "恢复 副本",
+      "update": "更新 升级"
+    }
+  },
+  "tips": {
+    "title": "小提示",
+    "commands": "Ctrl+K 可查找所有命令和设置。",
+    "import": "把订单（PDF、Excel、CSV）拖到导入页面；添加前由你核对。",
+    "undo": "Ctrl+Z 可恢复删除的内容。",
+    "done": "知道了"
   }
 }

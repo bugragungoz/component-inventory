@@ -2,7 +2,7 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { toAppError, type AppError } from './invoke';
-import type { BackupEntry, SyncStatus } from './types';
+import type { BackupEntry, SyncStatus, UpdateProgress, WindowState } from './types';
 
 async function safeListen<T>(name: string, cb: (payload: T) => void): Promise<UnlistenFn> {
   try {
@@ -16,6 +16,8 @@ export const onDeepLinkPending = (cb: () => void) => safeListen<null>('deep-link
 export const onSyncStatus = (cb: (s: SyncStatus) => void) => safeListen<SyncStatus>('sync-status', cb);
 export const onBackupCreated = (cb: (b: BackupEntry) => void) => safeListen<BackupEntry>('backup-created', cb);
 export const onBackupFailed = (cb: (e: AppError) => void) => safeListen<unknown>('backup-failed', (e) => cb(toAppError(e)));
+export const onWindowState = (cb: (s: WindowState) => void) => safeListen<WindowState>('window-state', cb);
+export const onUpdateProgress = (cb: (p: UpdateProgress) => void) => safeListen<UpdateProgress>('update-progress', cb);
 
 /** Runs `before` when the owner closes the window; the window closes when it is done. */
 export async function onWindowClosing(before: () => Promise<void>): Promise<UnlistenFn> {

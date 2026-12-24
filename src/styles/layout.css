@@ -6,32 +6,57 @@
 .app {
   display: grid; height: 100%;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) var(--statusbar-h);
-  grid-template-areas: 'side main' 'status status';
+  grid-template-rows: auto minmax(0, 1fr) var(--statusbar-h);
+  grid-template-areas: 'title title' 'side main' 'status status';
 }
+/* A page without the categories. */
+.app.is-plain { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'main' 'status'; }
+
+/* ---- Title bar (docs/design/desktop-ui/titlebar.md) ---- */
+.titlebar {
+  grid-area: title; display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--titlebar-h);
+  padding-inline-start: 12px; background: var(--bg); border-bottom: 1px solid var(--line); user-select: none;
+}
+.titlebar-app {
+  display: inline-flex; align-items: center; gap: 8px; height: var(--control-h); padding: 0 6px; border: 0; background: transparent;
+  border-radius: var(--radius-xs); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+button.titlebar-app:hover, button.titlebar-app[aria-expanded='true'] { background: var(--surface-2); }
+.titlebar-app .icon { color: var(--muted); }
+/* The words are not in the way of moving the window. */
+span.titlebar-app > * { pointer-events: none; }
+.logo { display: block; flex: none; width: 20px; height: 20px; color: var(--accent-ink); }
+.titlebar-sep { width: 1px; height: 24px; margin-inline: var(--space-1); background: var(--line); flex: none; }
+.titlebar-room { flex: 1; align-self: stretch; min-width: 24px; }
+.titlebar-tools { display: flex; align-items: center; gap: var(--space-1); padding-inline-end: var(--space-2); }
+.titlebar-tool {
+  display: grid; place-items: center; width: var(--control-h); height: var(--control-h); padding: 0; border: 0;
+  border-radius: var(--radius-xs); background: transparent; color: var(--muted);
+}
+.titlebar-tool:hover { background: var(--surface-2); color: var(--ink); }
+/* Over the scrim: the window can be moved and closed while a dialog is open. */
+.titlebar-room, .win-buttons { position: relative; z-index: var(--z-window); }
+.win-buttons { display: flex; align-self: stretch; flex: none; }
+.win-button { display: grid; place-items: center; width: var(--winbtn-w); height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); }
+.win-button:hover { background: var(--surface-2); color: var(--ink); }
+.win-close:hover { background: var(--warn); color: var(--bg); }
+.titlebar :focus-visible { outline-offset: -2px; }
+.titlebar.is-behind .logo, .titlebar.is-behind .titlebar-name, .titlebar.is-behind .nav-item[aria-current='page'] .icon { color: var(--muted); }
 
 /* ---- Sidebar ---- */
 .sidebar {
   grid-area: side; display: flex; flex-direction: column; min-height: 0;
   background: var(--surface); border-inline-end: 1px solid var(--line);
 }
-.wordmark {
-  display: flex; align-items: center; gap: 10px; height: var(--toolbar-h); padding-inline: 18px;
-  font-size: var(--text-wordmark-size); font-weight: var(--text-wordmark-weight); letter-spacing: var(--text-wordmark-tracking);
-}
-.wordmark-mark { width: 24px; height: 24px; color: var(--accent-ink); flex: none; }
-.wordmark-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.nav { display: flex; flex-direction: column; gap: 2px; padding: 4px 10px 10px; border-bottom: 1px solid var(--line); }
+.nav { display: inline-flex; flex: none; height: var(--control-h); padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-button); background: var(--surface); }
 .nav-item {
-  display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 12px;
-  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted);
-  font-size: 14px; font-weight: 500; text-align: start;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: var(--radius-button);
+  background: transparent; color: var(--muted); font-size: 13px; white-space: nowrap;
 }
-.nav-item:hover { background: var(--surface-2); color: var(--ink); }
-.nav-item[aria-current='page'] { background: var(--accent-quiet); color: var(--accent-ink); }
-.nav-item span:first-of-type { flex: 1; }
-.nav-count { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
-.nav-item[aria-current='page'] .nav-count { color: var(--accent-ink); }
+.nav-item:hover { color: var(--ink); }
+.nav-item[aria-current='page'] { background: var(--selected); color: var(--ink); }
+.nav-item[aria-current='page'] .icon { color: var(--accent-ink); }
+.nav-count { font-family: var(--font-mono); font-size: 11.5px; }
 
 .sidebar-section { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px; }
 .sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -39,7 +64,7 @@
 .sidebar-title { font-size: 13px; font-weight: 600; color: var(--muted); }
 .sidebar-search {
   display: flex; align-items: center; gap: 8px; margin: 2px 2px 6px; padding: 0 10px; min-height: 34px;
-  border: 1px solid var(--line-strong); border-radius: var(--pill); color: var(--muted);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-button); color: var(--muted);
 }
 .sidebar-search:focus-within { border-color: var(--ink); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .sidebar-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; text-overflow: ellipsis; font-size: 13px; }
@@ -54,7 +79,7 @@
   border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--ink); font-size: 13.5px; text-align: start;
 }
 .tree-row:hover { background: var(--surface-2); }
-.tree-row[aria-current='true'] { background: var(--accent-quiet); color: var(--accent-ink); }
+.tree-row[aria-current='true'] { background: var(--selected); color: var(--ink); font-weight: 600; }
 .tree-row[aria-current='true'] .cat-icon { color: var(--accent-ink); }
 .tree-sub { min-height: 30px; font-size: 13px; color: var(--muted); }
 /* Long names wrap to a second line instead of ending in "..." (owner's request). A name that does
@@ -71,8 +96,6 @@
 .tree-line:hover .tree-count, .tree-line:has(> .tree-rename:focus-visible) .tree-count { visibility: hidden; }
 .cat-icon { color: var(--muted); }
 
-.sidebar-foot { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); }
-.sidebar-foot-actions { display: flex; gap: 2px; }
 
 /* ---- Main ---- */
 .main { grid-area: main; display: flex; flex-direction: column; min-width: 0; min-height: 0; outline: none; }
@@ -91,7 +114,7 @@
   /* Grows to 420 px when there is room and gives way first when there is not, so the toolbar keeps
      one line down to the 960 px minimum (in Turkish too). */
   display: flex; align-items: center; gap: 8px; flex: 1 1 160px; max-width: 420px; min-height: 36px; padding: 0 6px 0 12px;
-  border: 1px solid var(--border-control); border-radius: var(--pill); background: var(--surface); color: var(--muted);
+  border: 1px solid var(--border-control); border-radius: var(--radius-button); background: var(--surface); color: var(--muted);
 }
 .search-box:focus-within { border-color: var(--ink); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .search-box input { flex: 1; width: 0; min-width: 0; border: 0; background: transparent; outline: none; text-overflow: ellipsis; font-size: 14px; color: var(--ink); }
@@ -180,17 +203,16 @@
 
 @media (max-width: 1100px) {
   .app { grid-template-columns: 232px minmax(0, 1fr); }
-  .snackbars { inset-inline-start: calc(232px + 20px); }
-  .wordmark { gap: 8px; padding-inline: 14px; }
+  .app:not(.is-plain) .snackbars { inset-inline-start: calc(232px + 20px); }
   .inventory-body.has-panel { grid-template-columns: minmax(0, 1fr); }
   .inventory-body.has-panel .detail-panel { position: absolute; inset-block: 0; inset-inline-end: 0; width: min(var(--panel-w), 92%); z-index: var(--z-panel); box-shadow: var(--shadow-menu); }
 }
 
 /* ---- Startup error ---- */
 .startup-error { display: grid; place-items: center; height: 100%; padding: var(--space-6); }
-.startup-error-box { display: flex; flex-direction: column; gap: var(--space-3); max-width: 560px; padding: var(--space-6); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.startup-error-box { display: flex; flex-direction: column; gap: var(--space-3); max-width: 560px; padding: var(--space-6); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-panel); }
 .startup-error-box h1 { font-size: 22px; }
-.startup-detail { max-height: 160px; overflow: auto; padding: 10px 12px; background: var(--code-bg); border-radius: var(--radius-sm); font-size: 12px; white-space: pre-wrap; }
+.startup-detail { max-height: 160px; overflow: auto; padding: 10px 12px; background: var(--code-bg); border-radius: var(--radius-panel); font-size: 12px; white-space: pre-wrap; }
 .startup-path { overflow-wrap: anywhere; }
 .startup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .startup-backups { display: flex; flex-direction: column; gap: 6px; padding-top: var(--space-3); border-top: 1px solid var(--line); }
@@ -200,3 +222,14 @@
 
 /* Arrows that point along the reading direction turn around in right-to-left languages. */
 [dir='rtl'] .tree-toggle .icon, [dir='rtl'] .flip-rtl { transform: scaleX(-1); }
+
+/* A narrow window: the names of the pages become icons, then the name of the app goes. The menu, the
+   settings and the buttons of the window always stay. */
+@media (max-width: 860px) {
+  .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nav-count { display: none; }
+}
+@media (max-width: 560px) {
+  .titlebar-name, .titlebar-sep { display: none; }
+  .nav-item { padding: 0 9px; }
+}

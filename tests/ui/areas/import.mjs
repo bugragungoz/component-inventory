@@ -126,9 +126,11 @@ await scenario('a small window: notices never cover the import button, and repea
       .filter((r) => !(r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom)).length;
   });
   check('scrolled to the end, no notice covers the import button', covered === 0, `${covered} covering`);
-  const sidebarRight = await page.locator('.sidebar').evaluate((el) => el.getBoundingClientRect().right);
   const stackLeft = await page.locator('.snackbars').evaluate((el) => el.getBoundingClientRect().left);
-  check('notices start just past the narrow sidebar', stackLeft - sidebarRight >= 0 && stackLeft - sidebarRight <= 24, `${Math.round(stackLeft - sidebarRight)} px`);
+  check('notices start at the edge of a page without the categories', stackLeft >= 8 && stackLeft <= 24, `${Math.round(stackLeft)} px`);
+  await page.locator('.nav-item').first().click();
+  const gap = await page.evaluate(() => document.querySelector('.snackbars').getBoundingClientRect().left - document.querySelector('.sidebar').getBoundingClientRect().right);
+  check('and just past the categories where they are shown', gap >= 0 && gap <= 24, `${Math.round(gap)} px`);
 });
 
 await scenario('import: a plain JSON list of parts (an export, not from the extension)', { locale: 'en-US' }, async (h) => {
