@@ -1,7 +1,7 @@
 /**
- * Part-number repair for imports (ported from import_fixup.js): finds a real manufacturer part
- * number in a row, in a product name or in an unmapped column. A shop's own stock code is not a
- * part number.
+ * Part codes of import lines (ported from import_fixup.js): the code column as it is, else a real
+ * manufacturer part number from the line's own column or from a product name. A shop's own stock code
+ * is not a part number.
  */
 
 const PLACEHOLDER_RE = /^IMP-\d{4}$/i;
@@ -41,31 +41,20 @@ export function extractMpnFromText(text: string | null | undefined): string | nu
   return candidates[0]!;
 }
 
-export function resolvePartCodeFromRow(out: Record<string, string | undefined>, raw: Record<string, string>, mappedKeys: string[]): string {
-  const mapped = new Set(mappedKeys);
-  const pc = String(out.part_code || '').trim();
-  const mpn = String(out.mpn || '').trim();
-  if (pc && !isPlaceholderPartCode(pc) && looksLikeManufacturerMpn(pc)) return pc;
-  if (mpn && looksLikeManufacturerMpn(mpn)) return mpn;
-  if (pc && !isPlaceholderPartCode(pc)) return pc;
-  for (const t of [out.description, out.notes]) {
-    const found = extractMpnFromText(t);
-    if (found) return found;
-  }
-  for (const [k, v] of Object.entries(raw)) {
-    if (mapped.has(k)) continue;
-    const s = String(v ?? '').trim();
-    if (looksLikeManufacturerMpn(s)) return s.toUpperCase();
-  }
-  return pc || mpn || '';
-}
+/** What a list writes where it has no code. Taken for one, all such lines would become one part. */
+const NO_CODE_RE = /^(?:[-./?_*\u2013\u2014]+|n\/?a|none|null|yok)$/i;
 
-export function isDiscardableImportRow(row: Record<string, string | undefined>): boolean {
-  const pc = String(row.part_code || '').trim();
-  const hasText = Boolean(String(row.description || '').trim() || String(row.notes || '').trim() || String(row.mpn || '').trim());
-  const qty = Number(row.quantity);
-  const hasQty = row.quantity !== '' && row.quantity != null && !Number.isNaN(qty) && qty > 0;
-  if (!pc) return !hasText && !hasQty;
-  if (!isPlaceholderPartCode(pc)) return false;
-  return !hasQty && !hasText;
+/** The code of a line and the field it came from; null when the line has none. */
+export function resolvePartCode(row: Partial<Record<'part_code' | 'mpn' | 'description' | 'notes', string>>): { code: string; from: 'part_code' | 'mpn' | 'description' | 'notes' } | null {
+  const cell = (v: string | undefined) => (NO_CODE_RE.test((v ?? '').trim()) ? '' : (v ?? '').trim());
+  const code = cell(row.part_code);
+  // The owner's own code stays, whatever it looks like: the maker's number instead made a second part of it.
+  if (code) return { code, from: 'part_code' };
+  const mpn = cell(row.mpn);
+  if (looksLikeManufacturerMpn(mpn) && !NOT_A_PART.test(mpn)) return { code: mpn, from: 'mpn' };
+  for (const from of ['description', 'notes'] as const) {
+    const found = extractMpnFromText(row[from]);
+    if (found) return { code: found, from };
+  }
+  return mpn ? { code: mpn, from: 'mpn' } : null;
 }

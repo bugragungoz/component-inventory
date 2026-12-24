@@ -36,9 +36,12 @@ A small panel sits at the bottom right of the shop page. It says how many lines 
    order lines (cancelled lines left out, count x unit price checked
    against the line total). Tested against the real pages in `test-fixtures/orders`.
 2. Otherwise schema.org JSON-LD orders, the GA4/UA `dataLayer` cart or purchase, or a JSON-LD
-   product (`src/structured.ts`).
+   product (`src/structured.ts`). Only events that list an order or the whole cart count. What was taken out
+   of the cart afterwards is gone, and a line whose count changed afterwards is reported as not read.
 
-A count that is not a whole number is never guessed: the line is reported as not read. Packs follow
+A known order page whose lines cannot be read says so; it never falls back to an older cart.
+
+A count that is not a whole number is never guessed: the panel names the line as not read. Packs follow
 each shop's own rule from `packages/cinv/src/shops.ts`: only names ending in "- 10 Adet" at the one shop that sells that way are packs;
 "8'li" and "16'lı" are part properties. A shop's stock code is never used as a part number.
 

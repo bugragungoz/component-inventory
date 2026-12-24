@@ -1,9 +1,10 @@
 import { buildPayload, parseCinvPayload } from '@cinv/core';
 import { describe, expect, it } from 'vitest';
+import type { LibraryPart } from '../../api/types';
 import { guessColumnMap } from '../../domain/importCore';
-import { draftFromCinv, draftFromTable, enrich, markDuplicates, needsLook, pieces, stockLookup, toImportRows, totals } from './draft';
-import * as XLSX from 'xlsx';
-import { decodeText, parseCsv, rowsFromCsv, rowsFromXlsx } from './parsers';
+import { draftFromCinv, draftFromTable, editRows, enrich, needsLook, pieces, totals } from './draft';
+import { decodeText, parseCsv, tableFromCsv } from './parsers';
+import { toImportRows } from './plan';
 
 const cinv = (site: string, items: Array<{ name: string; code?: string; qty: number; packSize?: number }>) => {
   const r = parseCinvPayload(buildPayload({ site, kind: 'order', url: '', items }));
@@ -67,17 +68,58 @@ describe('import draft', () => {
   it('marks codes that appear on several lines (summed when written)', () => {
     const raw = [{ Code: 'LM7805', Qty: '2' }, { Code: 'lm7805', Qty: '3' }];
     const d = draftFromTable(raw, guessColumnMap(raw), 'csv', 'x');
-    markDuplicates(d.rows);
     expect(d.rows[0]!.issues).toContainEqual({ code: 'duplicate', count: 2 });
   });
 
   it('fills empty fields from the library without overwriting', () => {
     const raw = [{ Code: 'LM7805', Qty: '2', Package: 'TO-220F' }];
     const d = draftFromTable(raw, guessColumnMap(raw), 'csv', 'x');
-    const lib = [{ part_code: 'LM7805', mpn: 'LM7805CT', category: 'ICs', subcategory: 'Voltage Regulator', package: 'TO-220', manufacturer: 'ST', description: '5V regulator', datasheet_url: '', voltage_max: 35, current_max: 1.5, resistance: '', tolerance: '', power_rating: null, attributes: {} }];
-    const [r] = enrich(d.rows, lib);
+    const [r] = enrich(d.rows, [part('LM7805', { mpn: 'LM7805CT' })]);
     expect(r).toMatchObject({ category: 'ICs', package: 'TO-220F', manufacturer: 'ST', mpn: 'LM7805CT' });
     expect(r!.issues).toContainEqual({ code: 'filled-library', source: 'library' });
+  });
+});
+
+const part = (part_code: string, extra: Partial<LibraryPart> = {}): LibraryPart => ({
+  part_code, mpn: '', category: 'ICs', subcategory: 'Voltage Regulator', package: 'TO-220', manufacturer: 'ST', description: '5V regulator', datasheet_url: '',
+  voltage_max: 35, current_max: 1.5, resistance: '', tolerance: '', power_rating: null, attributes: {}, ...extra,
+});
+const codes = (...list: string[]) => draftFromTable(list.map((Code) => ({ Code, Qty: '1' })), { Code: 'part_code', Qty: 'quantity' }, 'csv', 'x');
+
+describe('what the library and the rules add', () => {
+  it('is sent as a suggestion, so it never replaces what a part already says', () => {
+    const raw = [{ Code: 'LM7805', Qty: '2', Package: 'TO-220F', Place: 'Box 1' }];
+    const [row] = toImportRows(enrich(draftFromTable(raw, guessColumnMap(raw), 'csv', 'x').rows, [part('LM7805')]));
+    expect(row).toMatchObject({ category: 'ICs', package: 'TO-220F', location: 'Box 1' });
+    expect(row!.suggested!.slice().sort()).toEqual(['category', 'current_max', 'description', 'manufacturer', 'subcategory', 'voltage_max']);
+    const [guess] = toImportRows(enrich(draftFromTable([{ Name: 'Kırmızı LED 5mm', Qty: '4' }], { Name: 'description', Qty: 'quantity' }, 'csv', 'x').rows, [null]));
+    expect(guess).toMatchObject({ category: 'LEDs' });
+    expect(guess!.suggested).toEqual(['category', 'subcategory']);
+  });
+
+  it('is not what the shop is called, or its own number, on a part that has a supplier and notes', () => {
+    const [row] = toImportRows(cinv('robocombo', [{ name: "8'li DIP Switch", code: '1605200024', qty: 1 }]).rows);
+    expect(row!.suggested).toEqual(['preferred_supplier', 'notes']);
+  });
+
+  it('is nothing from another part whose number only starts the same', () => {
+    const rows = enrich(codes('74LS107', 'LM3524N', 'CD40174').rows, [part('74LS10', { subcategory: 'NAND' }), null, null]);
+    for (const r of rows) expect(r).toMatchObject({ package: '', manufacturer: '', description: '', datasheet_url: '', subcategory: '' });
+    expect(rows[1]!.category).not.toBe('Sensors');
+  });
+
+  it('is only the kind of part for a variant of the number', () => {
+    const [diode, regulator] = enrich(codes('1N4148W', 'LM317LZ').rows, [null, part('LM317', { subcategory: 'Linear Regulator' })]);
+    expect(diode).toMatchObject({ category: 'Diodes', package: '', datasheet_url: '', voltage_max: null });
+    expect(regulator).toMatchObject({ category: 'ICs', subcategory: 'Linear Regulator', package: '', manufacturer: '', voltage_max: null, mpn: '' });
+  });
+
+  it('goes with the code when the owner corrects it', () => {
+    const d = codes('LM7805', 'BC547');
+    const filled = { ...d, rows: enrich(d.rows, [part('LM7805'), null]) };
+    const [r] = editRows(filled, new Set(['0.0']), { part_code: 'NE556' }).rows;
+    expect(r).toMatchObject({ part_code: 'NE556', category: '', package: '', manufacturer: '', voltage_max: null, suggested: [] });
+    expect(r!.issues).toEqual([]);
   });
 });
 
@@ -86,42 +128,6 @@ describe('CSV', () => {
     expect(parseCsv('a;b\n"x;1";"say ""hi"""\n')).toEqual([['a', 'b'], ['x;1', 'say "hi"']]);
     const cp1254 = Uint8Array.from([0x50, 0x61, 0x72, 0xe7, 0x61, 0x3b, 0x41, 0x64, 0x65, 0x74, 0x0a, 0x44, 0xfe, 0x3b, 0x32, 0x0a]);
     expect(decodeText(cp1254)).toBe('Parça;Adet\nDş;2\n');
-    expect(rowsFromCsv(new TextEncoder().encode('﻿Part Code,Quantity\nNE555,4\n'))).toEqual([{ 'Part Code': 'NE555', Quantity: '4' }]);
-  });
-});
-
-describe('Excel', () => {
-  it('reads every sheet with known headers, with numbers as typed, and skips the others', async () => {
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Parça Kodu', 'Adet'], ['NE555', 4], ['BC547', 100]]), 'Sipariş');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Kargo', 'Teslim'], ['Yurtiçi', 'yarın']]), 'Kargo');
-    const bytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
-    const { rows, sheets } = await rowsFromXlsx(bytes);
-    expect(sheets).toEqual(['Sipariş']);
-    expect(rows).toEqual([
-      { 'Parça Kodu': 'NE555', Adet: '4' },
-      { 'Parça Kodu': 'BC547', Adet: '100' },
-    ]);
-  });
-});
-
-describe('stockLookup', () => {
-  const parts = [
-    { id: 3, part_code: 'NE555', quantity: 5 },
-    { id: 7, part_code: 'ne555', quantity: 2 },
-    { id: 9, part_code: 'Lm7805', quantity: 4 },
-  ];
-  const stock = stockLookup(parts);
-  it('finds the exact code first', () => {
-    expect(stock('ne555')).toBe(2);
-    expect(stock('NE555')).toBe(5);
-  });
-  it('else a code that differs only in case, the oldest part, as the import writes it', () => {
-    expect(stock('Ne555')).toBe(5);
-    expect(stock('LM7805')).toBe(4);
-    expect(stock(' lm7805 ')).toBe(4);
-  });
-  it('says null for a new code', () => {
-    expect(stock('BC547')).toBeNull();
+    expect(tableFromCsv(new TextEncoder().encode('﻿Part Code,Quantity\nNE555,4\n')).rows).toEqual([{ 'Part Code': 'NE555', Quantity: '4' }]);
   });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { guessColumnMap } from '../../domain/importCore';
-import { rowsFromJson } from './parsers';
+import { tableFromJson } from './parsers';
+
+const rowsFromJson = (text: string) => tableFromJson(text)?.rows ?? null;
 
 describe('rowsFromJson', () => {
   it('reads a plain array of parts (the old app and this app export this)', () => {

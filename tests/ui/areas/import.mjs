@@ -24,6 +24,12 @@ await scenario('import: CSV review, pack size edit, apply, undo from history', {
   await ne.getByLabel(/Pieces per unit/).press('Enter');
   check('editing the pack size updates the pieces', (await ne.locator('.why').innerText()).trim() === '20');
   check('"why this number" explains it', (await ne.locator('.why').getAttribute('title'))?.includes('2 units x 10-piece pack = 20 pieces'));
+  const units = ne.getByLabel(/^Units of/);
+  await units.fill('1');
+  await units.press('Enter');
+  check('one unit is "1 unit"', (await ne.locator('.why').getAttribute('title'))?.includes('1 unit x 10-piece pack = 10 pieces'));
+  await units.fill('2');
+  await units.press('Enter');
   await page.getByRole('button', { name: /Import 2 lines/ }).click();
   await page.getByRole('heading', { name: 'Imported' }).waitFor();
   const after = Object.fromEntries((await h.call('list_components', {})).map((c) => [c.part_code, c.quantity]));

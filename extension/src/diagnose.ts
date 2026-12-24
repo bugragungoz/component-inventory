@@ -57,7 +57,7 @@ export async function diagnose(): Promise<object> {
     page: location.origin + location.pathname,
     hash: trunc(location.hash, 40),
     site: detectShop(location.hostname)?.id ?? null,
-    detected: found ? { kind: found.payload.source.kind, skipped: found.skipped, items: found.payload.items.map((i) => ({ name: trunc(i.name), code: i.code, qty: i.qty, packSize: i.packSize })) } : null,
+    detected: found ? { kind: found.payload.source.kind, skipped: found.skipped.map((n) => trunc(n)), items: found.payload.items.map((i) => ({ name: trunc(i.name), code: i.code, qty: i.qty, packSize: i.packSize })) } : null,
     jsonLdTypes: [...ldTypes],
     dataLayerEvents: events,
     qtyInputs,

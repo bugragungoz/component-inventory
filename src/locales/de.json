@@ -586,9 +586,9 @@
     "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}"
   },
   "import": {
-    "dropTitle": "Datei hier ablegen",
+    "dropTitle": "Dateien hier ablegen",
     "dropBody": "Eine als PDF gedruckte Bestell- oder Warenkorbseite, eine Excel- oder CSV-Liste oder eine .cinv.json-Datei aus der Browsererweiterung.",
-    "choose": "Datei wählen",
+    "choose": "Dateien wählen",
     "reading": "{name} wird gelesen",
     "sources": {
       "extension": {
@@ -601,13 +601,12 @@
       },
       "table": {
         "title": "Eine Tabelle",
-        "body": "Jedes Blatt mit Spaltennamen wie Teilecode, Menge oder Beschreibung wird gelesen."
+        "body": "CSV oder Excel, mit allen Blättern. Spaltennamen wie Teilecode, Menge oder Beschreibung sind bekannt; für die anderen wählen Sie das Feld."
       }
     },
     "errors": {
       "tooLarge": "Die Datei ist größer als {mb} MB.",
       "empty": "Die Datei enthält keine Zeilen.",
-      "noHeaders": "Kein Blatt hat Spaltennamen, die diese App kennt (etwa Teilecode oder Menge).",
       "pdfNoText": "Dieses PDF hat keine Textebene (es ist ein gescanntes Bild) und kann nicht gelesen werden.",
       "pdfNoRows": "In diesem PDF wurden keine Zeilen mit einer Menge gefunden.",
       "pdfTimeout": "Das PDF konnte nicht innerhalb von {seconds} Sekunden gelesen werden. Drucken Sie die Bestellseite erneut als PDF oder speichern Sie die Bestellung als CSV- oder Excel-Datei.",
@@ -620,7 +619,9 @@
         "no-items": "Die Datei enthält keine Teile.",
         "no-valid-items": "Keine Zeile der Datei konnte gelesen werden."
       },
-      "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher."
+      "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher.",
+      "tooManyLines": "Die Datei hat {lines} Zeilen; auf einmal lassen sich höchstens {max} importieren. Teilen Sie die Datei auf.",
+      "refused": "Zeile {n} ({code}) lässt sich nicht importieren. Es wurde nichts geschrieben: Korrigieren Sie die Zeile oder lassen Sie sie weg."
     },
     "linkReceived": {
       "one": "{count} Zeile von {shop} ist bereit zur Prüfung.",
@@ -633,7 +634,11 @@
       },
       "body": "Welches Feld jede Spalte der Datei füllt. Auf „Ignorieren“ gesetzte Spalten werden nicht gelesen.",
       "fieldFor": "Feld für Spalte {column}",
-      "ignore": "Ignorieren"
+      "ignore": "Ignorieren",
+      "column": "Spalte {n}",
+      "unknown": "Kein Spaltenname ist bekannt. Wählen Sie, in welcher Spalte der Teilecode und in welcher die Menge steht.",
+      "unread": "Nicht gelesene Spalten: {columns}",
+      "counts": "Die Menge wurde aus „{column}“ gelesen. Weitere mögliche Spalten: {others}."
     },
     "review": {
       "title": "Prüfung: {source}",
@@ -650,16 +655,16 @@
         "other": "{count} zu prüfen"
       },
       "unreadable": {
-        "one": "{count} ohne Menge oder Code",
-        "other": "{count} ohne Menge oder Code"
+        "one": "{count} Zeile nicht importierbar",
+        "other": "{count} Zeilen nicht importierbar"
       },
       "excluded": {
         "one": "{count} ausgelassen",
         "other": "{count} ausgelassen"
       },
       "skipped": {
-        "one": "{count} Zeile der Quelle konnte nicht gelesen werden",
-        "other": "{count} Zeilen der Quelle konnten nicht gelesen werden"
+        "one": "{count} Zeile der Quelle ergab kein Teil",
+        "other": "{count} Zeilen der Quelle ergaben kein Teil"
       },
       "filter": "Anzeigen",
       "all": "Alle",
@@ -671,24 +676,34 @@
       "pieces": "Stück",
       "stock": "Auf Lager",
       "new": "Neu",
-      "inStock": {
-        "one": "jetzt {count}",
-        "other": "jetzt {count}"
-      },
       "include": "{name} importieren",
       "check": "Bitte prüfen",
       "ok": "Sieht richtig aus",
       "codeFor": "Teilecode für {name}",
       "unitsFor": "Einheiten von {name}",
       "packFor": "Stück je Einheit von {name}",
-      "showing": "Zeilen 1 bis {shown} von {total}. Für weitere nach unten scrollen."
+      "showing": "Zeilen 1 bis {shown} von {total}. Für weitere nach unten scrollen.",
+      "skippedMore": {
+        "one": "und {count} weitere Zeile",
+        "other": "und {count} weitere Zeilen"
+      },
+      "after": "Danach",
+      "nowAfter": "Jetzt {now}, danach {after}",
+      "newAfter": "Neues Teil, danach {after}",
+      "earlier": {
+        "one": "{count} von {of} Teilen dieser Liste kam schon mit derselben Menge: {when}, {source}.",
+        "other": "{count} von {of} Teilen dieser Liste kamen schon mit denselben Mengen: {when}, {source}."
+      }
     },
     "why": {
       "plain": {
         "one": "{count} Stück",
         "other": "{count} Stück"
       },
-      "pack": "{units} Einheiten x {pack}er-Packung = {pieces} Stück",
+      "pack": {
+        "one": "{count} Einheit x {pack}er-Packung = {pieces} Stück",
+        "other": "{count} Einheiten x {pack}er-Packung = {pieces} Stück"
+      },
       "unknown": "Die Menge konnte nicht gelesen werden."
     },
     "reason": {
@@ -696,7 +711,8 @@
       "packRule": "Der Name endet auf „- {size} Adet“: der Shop verkauft das als {size}er-Packung.",
       "packExtension": "Die Erweiterung hat eine {size}er-Packung erkannt.",
       "packEdited": "Sie haben {size} Stück je Einheit eingegeben.",
-      "perPiece": "Ein Stück je Einheit."
+      "perPiece": "Ein Stück je Einheit.",
+      "countEdited": "Diese Menge haben Sie eingegeben."
     },
     "issue": {
       "noQuantity": "Keine Mengenspalte; ein Stück wird angenommen.",
@@ -711,7 +727,16 @@
       "duplicate": {
         "one": "Dieser Code steht auf {count} Zeile; die Mengen werden addiert.",
         "other": "Dieser Code steht auf {count} Zeilen; die Mengen werden addiert."
-      }
+      },
+      "codeFromField": "Der Teilecode wurde aus dem Feld „{field}“ übernommen.",
+      "emptyCount": "Die Menge fehlt: geben Sie sie ein oder lassen Sie die Zeile weg.",
+      "onSheets": "Dieser Code steht auf den Blättern {sheets}; die Mengen werden addiert. Sind es dieselben Teile, nehmen Sie bei einem Blatt den Haken weg.",
+      "otherCount": "Auf dem Blatt „{sheet}“ steht eine andere Menge: „{count}“.",
+      "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
+      "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite.",
+      "codeTooLong": "Der Code ist zu lang: höchstens {max} Zeichen. Kürzen Sie ihn oder lassen Sie die Zeile weg.",
+      "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile.",
+      "addsNothing": "0 Stück: Zu Ihrem Teil kommt nichts hinzu."
     },
     "mode": {
       "label": "Wie anwenden",
@@ -725,7 +750,7 @@
       },
       "replace": {
         "title": "Alles ersetzen",
-        "body": "Der Bestand entspricht danach genau dieser Datei. Teile, die nicht darin stehen, werden entfernt."
+        "body": "Der Bestand wird zu dieser Liste: Teile, die nicht darin stehen, werden entfernt. Felder ohne Spalte in der Liste bleiben, wie sie sind."
       }
     },
     "backupNote": "Vor dem Schreiben wird gesichert, und Sie können den Import danach rückgängig machen.",
@@ -735,8 +760,8 @@
     },
     "replaceTitle": "Den ganzen Bestand ersetzen?",
     "replaceBody": {
-      "one": "Ihr {count} Teil wird durch die Zeilen dieser Datei ersetzt.",
-      "other": "Ihre {count} Teile werden durch die Zeilen dieser Datei ersetzt."
+      "one": "{count} Teil wird entfernt: {codes}. Die übrigen bekommen die Mengen dieser Liste.",
+      "other": "{count} Teile werden entfernt: {codes}. Die übrigen bekommen die Mengen dieser Liste."
     },
     "replaceConfirm": "Ersetzen",
     "doneTitle": "Importiert",
@@ -750,16 +775,11 @@
     "another": "Weitere Datei importieren",
     "undo": "Import rückgängig machen",
     "undoTitle": "Diesen Import rückgängig machen?",
-    "undoBody": "{source}: von ihm angelegte Teile werden entfernt und geänderte Mengen zurückgesetzt. Spätere Änderungen von Ihnen bleiben soweit möglich erhalten.",
-    "undone": {
-      "one": "Import rückgängig gemacht, {count} Teil zurückgesetzt.",
-      "other": "Import rückgängig gemacht, {count} Teile zurückgesetzt."
-    },
     "undoNote": {
-      "deleted_since": "{code} wurde nach dem Import gelöscht.",
-      "edited_since": "{code} wurde nach dem Import bearbeitet; Ihre Änderung blieb erhalten.",
-      "used_in_project": "{code} steht auf einer Projektliste und wurde behalten.",
-      "stock_below": "{code} hat weniger Stück, als der Import hinzufügte; es steht jetzt auf 0.",
+      "deleted_since": "Schon gelöscht: {codes}",
+      "edited_since": "Seitdem von Ihnen geändert, Ihre Änderung bleibt: {codes}",
+      "used_in_project": "Auf einer Projektliste, daher bleibt das Teil: {codes}",
+      "stock_below": "Weniger Stück übrig, als der Import hinzufügte, die Menge wird 0: {codes}",
       "code_taken": "{code} gehört jetzt einem anderen Teil; dieses hat deshalb einen anderen Code.",
       "counted_since": "Die Stückzahl von {code} stammt aus einem späteren Import und bleibt, wie sie ist.",
       "imported_since": "{code} kommt auch in einem späteren Import vor; was dieser eingetragen hat, blieb erhalten."
@@ -772,9 +792,68 @@
       "mode": "Wie",
       "result": "Ergebnis",
       "counts": "{created} neu, {updated} aktualisiert, {pieces}",
-      "undone": "Rückgängig gemacht"
+      "undone": "Rückgängig gemacht",
+      "failed": "Die früheren Importe konnten nicht geladen werden.",
+      "countsSet": "{created} neu, {updated} aktualisiert"
     },
-    "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen."
+    "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen.",
+    "quoted": "„{name}“",
+    "sheets": {
+      "title": "Blätter",
+      "body": "Nur angekreuzte Blätter werden gelesen.",
+      "hidden": "in der Datei ausgeblendet",
+      "repeats": "Gelesen wurde das Blatt „{sheet}“. Nicht gelesen, weil dort dieselben Teile noch einmal nach Kategorie stehen: {others}."
+    },
+    "waiting": {
+      "one": "{count} weitere Liste wartet. Sie öffnet sich nach dieser.",
+      "other": "{count} weitere Listen warten. Sie öffnen sich nacheinander."
+    },
+    "linkOpen": "Diese Liste ist schon geöffnet. Hier können Sie sie prüfen.",
+    "codesAndMore": {
+      "one": "{codes} und {count} weitere",
+      "other": "{codes} und {count} weitere"
+    },
+    "replaceKeepsAll": "Kein Teil wird entfernt. Jedes Teil bekommt die Menge dieser Liste.",
+    "removed": {
+      "title": {
+        "one": "{count} Teil wird entfernt",
+        "other": "{count} Teile werden entfernt"
+      },
+      "more": {
+        "one": "und {count} weiteres Teil",
+        "other": "und {count} weitere Teile"
+      },
+      "no-count": "die Zeile ist nicht importierbar",
+      "left-out": "Sie haben die Zeile ausgelassen",
+      "absent": "nicht in dieser Liste"
+    },
+    "writing": {
+      "one": "{count} Zeile wird geschrieben",
+      "other": "{count} Zeilen werden geschrieben"
+    },
+    "discardTitle": "Ihre Korrekturen verwerfen?",
+    "discardBody": {
+      "one": "Sie haben {count} Zeile dieser Liste geändert. Wenn Sie die Prüfung jetzt schließen, geht die Änderung verloren.",
+      "other": "Sie haben {count} Zeilen dieser Liste geändert. Wenn Sie die Prüfung jetzt schließen, gehen die Änderungen verloren."
+    },
+    "discardConfirm": "Prüfung schließen",
+    "discardKeep": "Weiter prüfen",
+    "undoCount": {
+      "deleted": "Neue Teile entfernt: {n}",
+      "reverted": "Teile zurückgesetzt: {n}",
+      "restored": "Entfernte Teile zurückgeholt: {n}"
+    },
+    "undoneOf": "Import rückgängig gemacht: {source}",
+    "finished": "Importiert: {source}",
+    "doneUnchanged": {
+      "one": "{count} Teil hatte diese Menge schon.",
+      "other": "{count} Teile hatten diese Menge schon."
+    },
+    "doneRemoved": {
+      "one": "{count} Teil wurde entfernt.",
+      "other": "{count} Teile wurden entfernt."
+    },
+    "undoIntro": "Vorher wird gesichert. Das ändert sich:"
   },
   "settings": {
     "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
@@ -991,6 +1070,7 @@
     "Uncategorized": "Nicht eingeordnet"
   },
   "subcategory": {
+    "8051": "8051",
     "Carbon Film": "Kohleschicht",
     "Metal Film": "Metallschicht",
     "Through-Hole": "Bedrahtet",
@@ -1123,7 +1203,6 @@
     "PIC": "PIC",
     "MSP430": "MSP430",
     "RP2040 (Pi Pico)": "RP2040 (Pi Pico)",
-    "8051": "8051",
     "ESP32 / ESP8266": "ESP32 / ESP8266",
     "Temperature": "Temperatur",
     "Humidity": "Feuchte",
