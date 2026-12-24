@@ -11,6 +11,7 @@ import { Select, TextField } from '../../components/Field';
 import { IconButton } from '../../components/IconButton';
 import { Badge, Note } from '../../components/Misc';
 import { Switch } from '../../components/Switch';
+import { parseUserQuantity } from '../../domain/number';
 import { formatDateTime, formatNumber, LOCALES, locale, parseDbDate, PSEUDO_LOCALE, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, customColumns, loadInventory } from '../../state/inventory';
@@ -40,12 +41,13 @@ function NumberSetting({ label, value, min, max, onSave, hint }: { label: string
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setText(String(value)), [value]);
   const commit = () => {
-    const n = Number.parseInt(text.trim(), 10);
-    if (!Number.isInteger(n) || n < min || n > max || String(n) !== text.trim()) {
+    const n = parseUserQuantity(text, locale.value);
+    if (n === null || n < min || n > max) {
       setError(t('settings.range', { min, max }));
       return;
     }
     setError(null);
+    setText(String(n));
     if (n !== value) onSave(n);
   };
   return (

@@ -100,4 +100,20 @@ await scenario('the Drive file name cannot be emptied without a word', { locale:
   check('also when the used name did not change', await field.inputValue() === 'my_parts', await field.inputValue());
 });
 
+await scenario('a setting takes a number as the screen writes it', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.locator('.nav-item').nth(4).click();
+  const count = page.locator('.settings-main input.num').first();
+  await count.waitFor();
+  await page.waitForTimeout(200);
+  await count.fill('1.000');
+  await count.press('Enter');
+  await page.waitForTimeout(300);
+  check('1.000 is a thousand', (await h.call('get_settings', {})).default_quantity === 1000, `${(await h.call('get_settings', {})).default_quantity} ${(await page.locator('.bg-field-msg-error').allInnerTexts()).join('')}`);
+  await count.fill('1,5');
+  await count.press('Enter');
+  check('one and a half is refused', (await page.locator('.bg-field-msg-error').count()) === 1 && (await h.call('get_settings', {})).default_quantity === 1000);
+});
+
 finish('shell-controls');
