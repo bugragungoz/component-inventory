@@ -19,7 +19,7 @@ const WATCH = () => {
   };
 };
 const plain = (texts) => texts.join('').replace(/[\s\u2066-\u2069]/g, '');
-const picture = (h, name, url) => fs.writeFileSync(path.join(process.env.SHOTS ?? h.outDir, `${name}.png`), Buffer.from(url.split(',')[1], 'base64'));
+const picture = (name, url) => { if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(url.split(',')[1], 'base64')); };
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
 
 async function start(h, parts) {
@@ -63,7 +63,7 @@ await scenario('labels tell similar parts apart and the fields say what is print
   const texts = printed.map((p) => plain(p.texts));
   check('each part has its whole code on the label', printed.length === 2 && TWINS.every(([code]) => texts.some((s) => s.includes(code))), texts.join(' | '));
   check('each label has its whole storage place', TWINS.every(([, over]) => texts.some((s) => s.includes(over.location.replace(/\s/g, '')))), texts.join(' | '));
-  printed.forEach((p, i) => picture(h, `label-${i}`, p.url));
+  printed.forEach((p, i) => picture(`label-${i}`, p.url));
   check('the file name has the local day', path.basename(h.state.saved.at(-1)).includes(`labels-${today()}`), path.basename(h.state.saved.at(-1)));
 });
 
@@ -102,7 +102,7 @@ for (const locale of ['en-US', 'ar']) {
     const all = plain(pages.flatMap((p) => p.texts));
     check('long codes, places and descriptions are printed whole', !all.includes('…') && all.includes(plain([LONG])) && TWINS.every(([code]) => all.includes(code)), `${pages.length} pages`);
     check('every part is printed', Array.from({ length: 60 }, (_, i) => pages.some((p) => p.texts.includes(`R-${i}`))).every(Boolean));
-    picture(h, `list-${locale}`, pages[0].url);
+    picture(`list-${locale}`, pages[0].url);
     check('the file name has the local day', path.basename(h.state.saved.at(-1)).includes(today()), path.basename(h.state.saved.at(-1)));
   });
 }

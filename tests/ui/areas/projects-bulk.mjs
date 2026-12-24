@@ -42,7 +42,7 @@ await scenario('auto-categorize applies the open list only and joins nothing by 
   check('only the same code is offered as a duplicate, with its drawers, and not ticked', (await row.count()) === 1 && !(await row.locator('input').isChecked()) && /Box 1/.test(await row.innerText()) && /Box 2/.test(await row.innerText()), await row.allInnerTexts().then((x) => x.join(' | ')));
   check('nothing to apply before a tick', await dialog.getByRole('button', APPLY).isDisabled());
   await row.locator('input').check();
-  await page.screenshot({ path: `${process.env.SHOTS ?? h.outDir}/bulk-merge.png` });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/bulk-merge.png` });
   await dialog.getByRole('button', APPLY).click();
   await dialog.waitFor({ state: 'detached' });
   check('a ticked duplicate becomes one part with all pieces', (await stock()).some((s) => /^lm7805 x5 /.test(s)) && (await stock()).length === 5, (await stock()).join('; '));
