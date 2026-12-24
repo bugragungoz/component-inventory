@@ -28,6 +28,17 @@ await scenario('backups: make, compare, restore with Cancel, undo the restore', 
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
   await page.waitForTimeout(800);
   check('Undo of the restore brings the newer data back', (await h.call('list_components', {}))[0].quantity === 15);
+
+  await page.getByRole('button', { name: 'Restore', exact: true }).last().click();
+  await confirmDialog(h).locator('[data-confirm]').click();
+  await page.locator('.bg-snackbar', { hasText: 'Backup restored.' }).waitFor();
+  await h.call('save_component', { component: part('NEWWORK') });
+  await page.keyboard.press('Control+z');
+  const refused = page.locator('.bg-snackbar', { hasText: 'cannot be undone here' });
+  check('after new work the restore is not undone, and the backups are offered', await refused.waitFor({ timeout: 3000 }).then(() => true, () => false)
+    && await refused.getByRole('button', { name: 'Backups' }).count() === 1, (await page.locator('.snackbars').innerText()).replace(/\s+/g, ' '));
+  const now = (await h.call('list_components', {})).map((c) => c.part_code).sort().join(', ');
+  check('the new work is still there', now === 'BC547, NEWWORK', now);
 });
 
 await scenario('the owner\'s old database opens, migrated, with a copy kept', {
@@ -138,6 +149,13 @@ await scenario('a new computer and the Drive folder of the old one', { locale: '
   await page.locator('.bg-snackbar', { hasText: 'Inventory loaded' }).getByRole('button', { name: 'Undo' }).click();
   await page.locator('.bg-snackbar', { hasText: 'Restore undone.' }).waitFor({ timeout: 8000 });
   check('Undo brings back what this computer had', await codes() === 'BC547', await codes());
+
+  await h.call('save_component', { component: part('BEFORE') });
+  await h.call('load_drive_copy', {}).then(async (done) => {
+    await h.call('save_component', { component: part('NEWWORK') });
+    const refused = await h.call('undo_bulk', { backup_file: done.safety_backup.file_name, generation: done.generation }).then(() => 'undone', (e) => e.code);
+    check('a loaded copy is not undone over new work', refused === 'conflict' && (await codes()).includes('NEWWORK'), `${refused}: ${await codes()}`);
+  });
 });
 
 await scenario('an automatic backup that fails is said, and the status bar keeps saying it', { locale: 'en-US' }, async (h) => {

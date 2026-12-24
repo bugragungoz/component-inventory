@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
-import type { BackupDiff, BackupEntry, FieldChange } from '../../api/types';
+import type { BackupDiff, BackupEntry, FieldChange, RestoreBackupResult } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { IconButton } from '../../components/IconButton';
@@ -15,8 +15,9 @@ import { formatBytes, formatDateTime, formatNumber, formatValue, parseLocalDate,
 import { confirm } from '../../state/dialogs';
 import { customColumns, loadInventory } from '../../state/inventory';
 import { settings } from '../../state/settings';
-import { toast, toastWithUndo } from '../../state/toasts';
+import { toast } from '../../state/toasts';
 import { forgetUndo } from '../../state/undo';
+import { offerUndo } from '../inventory/actions';
 import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, subcategoryLabel, valueText } from '../inventory/labels';
 import { lastBackup } from '../shell/StatusBar';
 
@@ -139,18 +140,13 @@ function DiffDialog({ entry, onClose }: { entry: BackupEntry; onClose: () => voi
 }
 
 /** Says that another inventory is in place now and offers Undo: back to the copy made right before. */
-export function restoredFrom(safetyCopy: string, message: string, onDone?: () => void): void {
+export function restoredFrom(done: RestoreBackupResult, message: string, onDone?: () => void): void {
   forgetUndo();
-  toastWithUndo(message, t('common.undo'), async () => {
-    try {
-      await api.restoreBackup(safetyCopy);
-      forgetUndo();
-      await loadInventory();
-      onDone?.();
-      toast(t('backups.restoreUndone'), { tone: 'ok' });
-    } catch (e) {
-      toast(errorMessage(e), { tone: 'warn' });
-    }
+  offerUndo(message, () => api.undoBulk({ backup_file: done.safety_backup.file_name, generation: done.generation }), async () => {
+    forgetUndo();
+    await loadInventory();
+    onDone?.();
+    toast(t('backups.restoreUndone'), { tone: 'ok' });
   });
 }
 
@@ -167,7 +163,7 @@ export async function restoreBackup(entry: BackupEntry, onDone?: () => void): Pr
     const r = await api.restoreBackup(entry.file_name);
     await loadInventory();
     onDone?.();
-    restoredFrom(r.safety_backup.file_name, t('backups.restored'), onDone);
+    restoredFrom(r, t('backups.restored'), onDone);
   } catch (e) {
     toast(errorMessage(e), { tone: 'warn' });
   }

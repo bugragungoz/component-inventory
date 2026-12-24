@@ -142,10 +142,10 @@ export function SettingsDialog() {
     });
     if (!ok) return;
     await whileSyncing(async () => {
-      const { safety_backup } = await api.loadDriveCopy();
+      const loaded = await api.loadDriveCopy();
       await loadInventory();
       syncStatus.value = await api.syncNow();
-      restoredFrom(safety_backup.file_name, t('settings.drive.loaded', { count: components.value.length }));
+      restoredFrom(loaded, t('settings.drive.loaded', { count: components.value.length }));
     });
   };
   const replaceDriveCopy = async () => {
