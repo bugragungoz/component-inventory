@@ -330,4 +330,20 @@ await scenario('a count that is too large is refused and not cut', { locale: 'tr
   check('nor when it is added to an existing part', (await all(h)).LM358.quantity === 5 && (await refusal(h)), String((await all(h)).LM358.quantity));
 });
 
+await scenario('a list that was read before a change does not hide the change', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { quantity: 5 }) });
+  await h.call('save_component', { component: part('NE555') });
+  await h.open();
+  await rowFor(h, 'NE555').locator('.td-actions button').last().click();
+  await page.locator('.bg-dialog-question button').last().click();
+  await rowFor(h, 'LM358').click();
+  h.delay.set('project_usage', 600);
+  await page.locator('.snackbar-action').click();
+  await page.waitForTimeout(200);
+  await page.getByRole('button', { name: 'Add one', exact: true }).click();
+  await rowFor(h, 'NE555').waitFor({ timeout: 5000 });
+  check('the panel shows the count that is stored', (await page.locator('.stepper-value').innerText()).trim() === '6' && (await all(h)).LM358.quantity === 6, await page.locator('.stepper-value').innerText());
+});
+
 finish('inventory-entry');
