@@ -3,6 +3,83 @@
 Versions follow `1.0.0-beta.N` until 1.0.0 (docs/adr/0006-versions-and-releases.md). Dates are when a
 version was tagged.
 
+## 1.0.0-beta.7 (not released)
+
+The first start brings the database to schema 2 and keeps a copy of the old one in `backups`. An older
+version of the app cannot open the database afterwards.
+
+### Added
+
+- Scanned orders: the text of a PDF without a text layer is recognized by Windows, on the computer and
+  without internet. Every line is marked to be compared with the paper. Pages that are pictures in an
+  otherwise readable PDF are recognized too, and a long reading can be stopped.
+- Projects can be planned for several boards, and their parts taken out of stock in one step.
+- A parts list from a KiCad schematic shows its changes first and can be undone. Several sheets, chips
+  with several units and parts marked as not populated are counted right.
+- The import review shows the stock now and afterwards, names the parts that "Replace everything"
+  removes, and says which columns, sheets and lines were not read. Several files open one after another.
+- Undoing an import shows first what will happen, in any order of imports.
+- Every bulk change is one step with one backup and one Undo.
+- When the database does not open, the start screen offers to try again or to restore a backup.
+- Search finds everything the table shows, puts matching part codes first and suggests names.
+- The kind of part is read from the shop link of an order where the link names it.
+
+### Fixed: counts and data
+
+- Numbers typed with a decimal comma are read as what they are. An unclear count is refused.
+- An order can no longer be booked twice from the same review.
+- A count of 0 is imported as 0, an empty count is pointed out, and a count that was not found in a
+  printed table is never taken as 1.
+- The app's own CSV, Excel and JSON files come back without doubled counts or second parts, with places,
+  prices and own columns.
+- "Set counts" leaves descriptions, packages and links alone. Excel numbers and barcodes are read exactly.
+- Undoing an import no longer takes back what was changed by hand or by a later import, and says which
+  parts were merged into another one since.
+- "Replace everything" keeps the picture of a part and what the list has no column for.
+- Two parts whose codes differ only in case, such as 10m and 10M, keep their own counts in an import.
+- The part form saves only what was changed in it, so a count that changed meanwhile stays.
+- A count larger than the app can store is refused in the part form and the detail panel.
+- Merging duplicates keeps the place, price and notes of the other part in the notes.
+- Auto-categorize no longer joins different parts, and never ticks duplicates by itself. It does not
+  fill in the package and maker of another version of a part.
+- Printed lines that are marked as cancelled or returned are pointed out.
+- The own columns of the old app show their values again and can be imported.
+- 4.7k in a schematic is no longer taken for 47K.
+- Bulk changes can be undone one after another, the last one first.
+- Restoring a backup can itself be undone, and the Drive copy of another computer is not replaced
+  without a question.
+
+### Fixed: everything else
+
+- Printed orders are read by the places of their texts, so tables without lines, cards, grids and
+  e-invoices are read. What cannot be read is reported.
+- Failed reads and writes are reported as failed, and forms keep what was typed.
+- A double click on a button no longer closes the dialog it opened. Escape closes only the topmost thing.
+- The table keeps its place and the keyboard focus. The code and the count stay in view in a small window.
+- Categories and parameter choices are shown in the language of the screen; sorting goes by size.
+- Labels show the whole code and place, and the sheet with 2 x 7 labels has the usual measures.
+- The PDF list shows long texts completely and reads correctly in Arabic.
+- The Excel export and the Drive workbook no longer stop at unusual names or very long texts.
+- Projects and wide dialogs fit into a small or enlarged window.
+- The extension no longer offers removed or refunded parts, emptied carts or cancelled orders,
+  and names the lines it could not read.
+
+### Security
+
+- Rust and npm packages with published faults are updated; `npm audit` finds none.
+
+### Behind the scenes
+
+- A release is published only after its checks pass, with the installers that were tested.
+- Building needs Node 22.22.2 and Rust 1.89.
+
+## 1.0.0-beta.6 (not released)
+
+Built on the owner's computer only, on top of beta.4; both changes are part of beta.7.
+
+- A plain JSON list of parts is read like a spreadsheet, not only the extension's files.
+- Import lines with a count of 0 are kept.
+
 ## 1.0.0-beta.5 (2026-10-23)
 
 ### Fixed

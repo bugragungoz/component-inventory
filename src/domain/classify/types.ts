@@ -29,7 +29,7 @@ export interface CategoryHit {
 export interface CanonicalHit {
   canonical: string | null;
   data: PartHint;
-  match: 'exact' | 'prefix' | 'extends' | 'pattern';
+  match: 'exact' | 'variant' | 'pattern';
 }
 
 /** Fields `applyDbData` fills when they are empty. */

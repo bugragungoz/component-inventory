@@ -51,6 +51,7 @@
 .stepper-value.low { color: var(--warn); }
 .stepper-set { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 .stepper-set .bg-input { width: 110px; min-height: 30px; }
+.stepper-msg { flex-basis: 100%; }
 .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .history li { display: grid; grid-template-columns: 64px 1fr auto; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .history time { grid-column: 2 / -1; font-size: 11.5px; }
@@ -91,9 +92,16 @@
 
 /* ---- Bulk ---- */
 .bulk-head { display: grid; grid-template-columns: 280px 1fr; gap: var(--space-4); align-items: end; margin-bottom: var(--space-3); }
+.bulk-head ~ .tabs, .bulk-head ~ p { margin-top: var(--space-3); }
 .bulk-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .bulk-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer; }
-.bulk-row input { accent-color: var(--accent); }
+.bulk-row > .badge, .bulk-row > .bulk-source { flex: none; }
+.bulk-row > span { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .bulk-head, .labels-layout { grid-template-columns: minmax(0, 1fr); }
+  .bulk-row { flex-wrap: wrap; }
+  .bulk-row > span:nth-of-type(1) { flex: 1 1 calc(100% - 40px); }
+}
 
 /* ---- Projects ---- */
 .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
@@ -108,37 +116,75 @@
 .project-move { display: flex; flex-direction: column; opacity: 0; }
 .project-item:hover .project-move, .project-move:focus-within { opacity: 1; }
 .project-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-6) var(--space-7); }
-.project-head { display: flex; align-items: center; gap: 12px; }
-.title-input { flex: 1; min-width: 0; padding: 4px 8px; margin-inline-start: -8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; font-size: 22px; font-weight: 600; color: var(--ink); }
+.project-head { display: flex; align-items: flex-start; gap: 4px 12px; flex-wrap: wrap; }
+.title-input { flex: 1 1 240px; min-width: 0; resize: none; overflow: hidden; field-sizing: content; overflow-wrap: anywhere; line-height: 1.25; padding: 4px 8px; margin-inline-start: -8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; font-size: 22px; font-weight: 600; color: var(--ink); }
 .title-input:hover { border-color: var(--line-strong); }
 .title-input:focus-visible { border-color: var(--ink); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.project-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.project-summary { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.project-summary label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
 .tab-panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+/* What does not fit is reached by scrolling; the drawing of a schematic must not shrink to a line. */
+.project-detail > * { flex: none; }
 .add-line { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
 .add-line-search { position: relative; flex: 1; min-width: 240px; }
 .qty-field { width: 120px; }
 .popover-list { position: absolute; top: calc(100% + 4px); inset-inline: 0; z-index: var(--z-menu); list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-menu); }
-.popover-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
-.popover-list button:hover, .popover-list button:focus-visible { background: var(--surface-2); }
+.popover-list ul { list-style: none; margin: 0; padding: 0; }
+.popover-list li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 8px; border-radius: var(--radius-xs); font-size: 13px; cursor: pointer; }
+.popover-list li:hover, .popover-list li[aria-selected='true'] { background: var(--surface-2); }
 .popover-list .muted.truncate { flex: 1; }
+.popover-list p { padding: 6px 8px; font-size: 12.5px; }
+.bom-wrap { container-type: inline-size; }
+.bom-table th:first-child { width: 100%; }
+.bom-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; align-items: center; overflow-wrap: anywhere; }
+.bom-part .link-btn { text-align: start; }
+.bom-part .cell-input { width: 100%; }
+.bom-total-below { display: none; }
+@container (max-width: 640px) {
+  .bom-table th, .bom-table td { padding-inline: 6px; }
+  .bom-table .bom-part { grid-template-columns: minmax(0, 1fr); }
+  .bom-table th .bom-part > :last-child, .bom-table .bom-total { display: none; }
+  .bom-table .cell-input.num { width: 64px; }
+  .bom-total-below { display: block; font-size: 12px; }
+}
 .bom-empty { padding: 24px 0; }
+/* In a very narrow window, also one enlarged to 200 percent, the list stands above the open project. */
+@media (max-width: 800px) {
+  .split { display: block; overflow-y: auto; }
+  .project-list, .project-detail { overflow: visible; }
+  .project-list { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .project-detail { padding: var(--space-4); }
+  .project-detail > .tabs { flex-wrap: wrap; }
+  .add-line-search { min-width: 0; flex-basis: 100%; }
+  .bom-wrap { overflow-x: auto; }
+  .bom-table { min-width: 380px; }
+  .schematic-head button { white-space: normal; }
+}
+
+/* ---- Parts list from a schematic ---- */
+.schematic-existing { max-width: 420px; }
+.data-table .refs { overflow-wrap: anywhere; font-size: 12px; }
+.schematic-rest { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
 
 /* ---- Schematic viewer ---- */
 .schematic { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.schematic-head { display: flex; align-items: center; gap: 8px; }
+.schematic-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.schematic-head > .truncate { flex: 1 1 200px; }
 .viewer { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .viewer-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
 .viewer-bar .sep { width: 1px; height: 16px; margin: 0 6px; background: var(--line-strong); }
 .zoom-value { min-width: 48px; text-align: center; }
-.viewer-stage { height: min(68vh, 760px); overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); display: grid; place-items: start center; padding: 12px; outline: none; }
+.viewer-stage { flex: none; height: clamp(280px, calc(100vh - 400px), 760px); overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); display: grid; place-items: start center; padding: 12px; outline: none; }
 .viewer-stage:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .viewer-canvas { display: block; border: 1px solid var(--line-strong); }
 .viewer-hint { font-size: 12px; }
-.schematic-image { max-width: 100%; height: auto; }
 .schematic-text { max-height: 60vh; overflow: auto; padding: 12px; background: var(--code-bg); border-radius: var(--radius-sm); font-size: 12px; }
-.kicad-stage { padding: 0; place-items: stretch; }
-.kicad { width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
-.kicad:active { cursor: grabbing; }
+.zoom-stage { padding: 0; place-items: stretch; overflow: hidden; }
+.zoom-view { width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
+.zoom-view:active { cursor: grabbing; }
+.zoom-view:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; border-radius: var(--radius-sm); }
+.sch-sheets rect { fill: none; stroke: var(--info); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.sch-sheets text { fill: var(--info); }
 .sch-wires line { stroke: var(--muted); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sch-symbols line { stroke: var(--ink); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
 .sch-marker circle { stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -146,7 +192,9 @@
 .sch-ok circle, .legend-dot.sch-ok { fill: var(--ok); background: var(--ok); }
 .sch-short circle, .legend-dot.sch-short { fill: var(--warn); background: var(--warn); }
 .sch-extra circle, .legend-dot.sch-extra { fill: var(--info); background: var(--info); }
-.sch-unknown circle, .legend-dot.sch-unknown, .sch-unassigned circle { fill: var(--muted); background: var(--muted); }
+.sch-unknown circle, .legend-dot.sch-unknown { fill: var(--muted); background: var(--muted); }
+.sch-excluded circle { fill: var(--bg); stroke: var(--muted); }
+.legend-dot.sch-excluded { border: 1.5px solid var(--muted); }
 .legend { display: flex; gap: 12px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
@@ -178,15 +226,20 @@
 .review-table th { white-space: normal; vertical-align: bottom; }
 .review-table .col-check { width: 44px; }
 .review-table .col-flag { width: 34px; }
-.review-table .col-code { width: 26%; }
+.review-table .col-code { width: 24%; }
 .review-table .col-units { width: 92px; }
 .review-table .col-pack { width: 90px; }
 .review-table .col-pieces { width: 68px; }
 .review-table .col-cat { width: 13%; }
-.review-table .col-stock { width: 88px; }
+.review-table .col-stock, .review-table .col-after { width: 76px; }
 .review-table .cell-input { width: 100%; min-width: 0; }
 @container (max-width: 900px) { .review-table .col-cat { display: none; } }
-@container (max-width: 760px) { .review-table .col-stock { display: none; } }
+/* There the stock before and after stands under the name. */
+.review-after { display: none; }
+@container (max-width: 760px) {
+  .review-table .col-stock, .review-table .col-after { display: none; }
+  .review-after { display: inline; }
+}
 .review-table tr.needs-look td { background: color-mix(in srgb, var(--warn) 6%, transparent); }
 .review-more td { padding-block: var(--space-3); text-align: center; }
 /* The cell stays a table cell (a flex cell leaves a gap in the row); its content is the column. */
@@ -195,11 +248,30 @@
 .row-flag { display: inline-flex; }
 .why { display: inline-block; min-width: 40px; padding: 2px 6px; border-radius: var(--radius-2xs); font-family: var(--font-mono); font-weight: 600; text-decoration: underline dotted var(--line-strong); text-underline-offset: 4px; cursor: help; }
 .why:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.review-foot { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4); align-items: end; }
-.review-apply { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+/* Stays at the bottom of the window, so the button is in view however long the list is. (added) */
+.review-foot {
+  position: sticky; bottom: calc(-1 * var(--space-7)); z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px var(--space-3); align-items: center;
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-7)); padding: 10px var(--space-6) 12px; background: var(--bg); border-top: 1px solid var(--line-strong);
+}
+.review-foot .mode-choice { flex-direction: row; flex-wrap: wrap; }
+.review-foot .choice { padding: 7px 12px; }
+.review-mode { grid-column: 1 / -1; margin: 0; }
+.review-apply { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+/* Notices stand above it instead of on the choices. */
+.app:has(.review-foot) .snackbars { bottom: calc(var(--statusbar-h) + 120px); }
 .mapper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; margin-top: 10px; }
 .mapper-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; align-items: center; }
 .mapper-source { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+.review-sheets { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.review-sheets legend { padding: 0; font-weight: 500; }
+.review-sheet { display: flex; align-items: baseline; gap: 10px; }
+.review-list { max-height: 180px; overflow: auto; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.review-list li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.review-removed h3 { font-size: 14px; }
+.done-strip { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.done-strip-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.undo-text, .import-view .empty-state p { white-space: pre-line; overflow-wrap: anywhere; }
+.load-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 /* ---- Settings ---- */
 .settings-body { max-width: 980px; }
@@ -214,8 +286,8 @@
 @media (max-width: 1100px) {
   .split { grid-template-columns: 240px minmax(0, 1fr); }
   .settings-section { grid-template-columns: 1fr; gap: var(--space-2); }
-  .review-foot, .labels-layout, .bulk-head { grid-template-columns: 1fr; }
-  /* The import button spans the window here; room under it lets it scroll clear of the notices
-     at the bottom (two of them, 120 px). (added) */
-  .review-foot { padding-bottom: 96px; }
+  .labels-layout, .bulk-head { grid-template-columns: 1fr; }
+  /* The choices take a line of their own; what the chosen one does stands beside the button. */
+  .review-foot .mode-choice { grid-column: 1 / -1; }
+  .review-mode { grid-column: 1; grid-row: 2; }
 }

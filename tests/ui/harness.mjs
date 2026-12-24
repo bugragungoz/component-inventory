@@ -12,17 +12,29 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const DIST = path.join(ROOT, 'dist');
+/** CINV_DIST: another build of the interface, for example one from before a change, to see a check fail on it. */
+const DIST = path.resolve(process.env.CINV_DIST ?? path.join(ROOT, 'dist'));
 const EXE = process.platform === 'win32' ? '.exe' : '';
 
+/** Where Playwright keeps its browsers, and where the program lies in a build (the names changed over time). */
+const BROWSER_FOLDERS = [
+  process.env.PLAYWRIGHT_BROWSERS_PATH, '/opt/pw-browsers', path.join(process.env.LOCALAPPDATA ?? os.homedir(), 'ms-playwright'),
+  path.join(os.homedir(), '.cache', 'ms-playwright'), path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright'),
+];
+const BROWSER_PROGRAMS = [
+  'chrome-linux/chrome', 'chrome-linux64/chrome', 'chrome-win/chrome.exe', 'chrome-win64/chrome.exe',
+  'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+];
+
+/** CHROMIUM_PATH, or the newest Chromium Playwright installed; undefined leaves the choice to Playwright. */
 export function chromiumPath() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
-  if (fs.existsSync(base)) {
-    for (const d of fs.readdirSync(base).sort().reverse()) {
-      for (const rel of ['chrome-linux/chrome', 'chrome-win/chrome.exe', 'chrome-mac/Chromium.app/Contents/MacOS/Chromium']) {
+  for (const base of BROWSER_FOLDERS) {
+    if (!base || !fs.existsSync(base)) continue;
+    for (const d of fs.readdirSync(base).filter((n) => n.startsWith('chromium-')).sort().reverse()) {
+      for (const rel of BROWSER_PROGRAMS) {
         const p = path.join(base, d, rel);
-        if (d.startsWith('chromium-') && fs.existsSync(p)) return p;
+        if (fs.existsSync(p)) return p;
       }
     }
   }
@@ -74,7 +86,15 @@ function startBridge(dataDir, library) {
 
 /** Mocked desktop commands. Each gets (args, state) and returns the value Tauri would. */
 const DESKTOP = {
-  startup_status: (_a, s) => s.startup ?? { ok: true, error: null, data_dir: s.dataDir },
+  startup_status: (_a, s) => s.startup ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] },
+  // A check sets `s.afterRetry` / `s.afterRestore` to what the shell would find; both stay broken otherwise.
+  retry_startup: (_a, s) => (s.startup = s.afterRetry ?? s.startup) ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] },
+  restore_at_startup: (a, s) => {
+    s.restoredAtStartup = a.fileName;
+    s.startup = s.afterRestore ?? s.startup;
+    return s.startup ?? { ok: true, error: null, data_dir: s.dataDir, backups: [] };
+  },
+  'plugin:window|destroy': (_a, s) => { s.closed = true; return null; },
   take_deep_links: (_a, s) => s.deepLinks.splice(0),
   check_update: (a, s) => s.update(a),
   open_url: (a, s) => { s.opened.push(a.url); return null; },
@@ -110,7 +130,12 @@ const DESKTOP = {
     s.saved.push(p);
     return p;
   },
-  fetch_shop_page: () => { throw { code: 'network', detail: 'no network in the harness' }; },
+  // Windows reads scanned pages; a check gives the words it would find as `s.recognized`.
+  recognize_text: (a, s) => {
+    if (!s.recognized) throw { code: 'unsupported', detail: 'no text recognition in the harness' };
+    s.scannedPage = Buffer.from(a.__bytes);
+    return s.recognized;
+  },
   'plugin:app|version': () => '1.0.0-beta.1',
 };
 
@@ -169,6 +194,9 @@ export async function startHarness(opts = {}) {
   const bridge = startBridge(dataDir, opts.library ?? false);
   const { server, origin } = await serve();
   const browser = await chromium.launch({ executablePath: chromiumPath(), args: ['--font-render-hinting=none'] });
+  // A check sets these: fail.set('save_component', { code: 'database', detail: '' }), delay.set('get_component', 300).
+  const fail = new Map();
+  const delay = new Map();
   const context = await browser.newContext({
     viewport: opts.viewport ?? { width: 1440, height: 900 },
     locale: opts.locale ?? 'en-US',
@@ -189,6 +217,8 @@ export async function startHarness(opts = {}) {
   await context.exposeBinding('__harnessInvoke', async (_src, cmd, args) => {
     state.calls.push(cmd);
     try {
+      if (delay.has(cmd)) await new Promise((r) => setTimeout(r, delay.get(cmd)));
+      if (fail.has(cmd)) throw fail.get(cmd);
       if (DESKTOP[cmd]) {
         const v = await DESKTOP[cmd](args, state);
         if (cmd === 'read_image' || cmd === 'read_schematic') return { ok: true, bytes: Array.from(v) };
@@ -205,7 +235,7 @@ export async function startHarness(opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error') state.errors.push(m.text()); });
 
   return {
-    page, context, browser, state, origin, bridge,
+    page, context, browser, state, origin, bridge, fail, delay,
     async open(hash = '', timeout = 20_000) {
       await page.goto(`${origin}/${hash}`);
       await page.waitForSelector('.app, .startup-error', { timeout });

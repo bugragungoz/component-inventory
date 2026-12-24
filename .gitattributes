@@ -1,0 +1,5 @@
+# The same line endings on every computer. Git decides what is text.
+* text=auto eol=lf
+
+# The bundled parts library, a 36 MB SQLite file: never converted, never shown as a diff.
+*.db binary

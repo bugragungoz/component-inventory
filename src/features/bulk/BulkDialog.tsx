@@ -1,35 +1,50 @@
 /**
  * Bulk auto-categorize: lists suggestions with where each one comes from and how sure it is; the
- * owner ticks what to apply. A backup is taken before anything changes and Undo restores it.
+ * owner ticks what to apply. "Apply" takes only the open list, so nothing changes that was not on
+ * screen. A backup is taken before anything changes and Undo restores it.
  */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
-import type { ComponentPatch } from '../../api/types';
+import type { ComponentPatch, LibraryPart } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
-import { Badge, EmptyState, Tabs } from '../../components/Misc';
+import { Badge, EmptyState, Note, Spinner, Tabs } from '../../components/Misc';
 import { Select } from '../../components/Field';
-import { allSuggestions, type Suggestion } from '../../domain/bulk';
+import { allSuggestions, type BulkPart, type Suggestion } from '../../domain/bulk';
 import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { t } from '../../i18n';
 import { categoryOf, components, loadInventory, selection } from '../../state/inventory';
 import { toast } from '../../state/toasts';
-import { bulkOpen, view } from '../../state/ui';
-import { categoryLabel, errorMessage, fieldLabel, subcategoryLabel } from '../inventory/labels';
+import { bulkOpen } from '../../state/ui';
+import { bulkDone } from '../inventory/actions';
+import { categoryLabel, errorMessage, fieldLabel, storedCategory, subcategoryLabel } from '../inventory/labels';
 
 type Scope = 'all' | 'uncategorized' | 'selected';
 type Kind = Suggestion['kind'];
 
 function keyOf(s: Suggestion): string {
-  return s.kind === 'merge' ? `merge:${s.canonical}` : `${s.kind}:${s.part.id}`;
+  return s.kind === 'merge' ? `merge:${s.members[0]!.id}` : `${s.kind}:${s.part.id}`;
+}
+
+/** Everything the owner has to see before two parts become one: how many, and in which drawer. */
+function memberDetails(m: BulkPart): string {
+  return [t('status.pieces', { count: m.quantity }), m.package, m.location].filter(Boolean).join(', ');
+}
+
+function filledValue(key: string, value: string): string {
+  if (key === 'category') return categoryLabel(value);
+  if (key === 'subcategory') return subcategoryLabel(value);
+  return key === 'datasheet_url' ? value.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]! : value;
 }
 
 function Describe({ s }: { s: Suggestion }) {
   if (s.kind === 'merge') {
     return (
       <span>
-        <strong class="mono">{s.members.map((m) => m.part_code).join(' + ')}</strong> → <strong class="mono">{s.canonical}</strong>{' '}
-        <span class="muted num">{t('bulk.mergeTotal', { count: s.total })}</span>
+        {s.members.map((m, i) => (
+          <span key={m.id}>{i ? ' + ' : ''}<strong class="mono">{m.part_code}</strong> <span class="muted num">({memberDetails(m)})</span></span>
+        ))}{' '}
+        → <strong class="mono">{s.canonical}</strong> <span class="muted num">{t('bulk.mergeTotal', { count: s.total })}</span>
       </span>
     );
   }
@@ -46,7 +61,7 @@ function Describe({ s }: { s: Suggestion }) {
   return (
     <span>
       <strong class="mono">{s.part.part_code}</strong>{' '}
-      <span class="muted">{Object.keys(s.patch).map((k) => fieldLabel(k)).join(', ')}</span>
+      <span class="muted">{Object.entries(s.patch).map(([k, v]) => `${fieldLabel(k)}: ${filledValue(k, v)}`).join(' · ')}</span>
     </span>
   );
 }
@@ -61,11 +76,22 @@ export function BulkDialog() {
     if (scope === 'uncategorized') return all.filter((c) => categoryOf(c) === UNCATEGORIZED);
     return all;
   }, [scope, components.value]);
-  const suggestions = useMemo(() => allSuggestions(parts), [parts]);
+  // What the bundled library says to every code; null while it is asked, so that no list changes under the owner's hand.
+  const [library, setLibrary] = useState<{ parts: BulkPart[]; answers: Array<LibraryPart | null>; failed: boolean } | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const done = (answers: Array<LibraryPart | null>, failed: boolean) => { if (!gone) setLibrary({ parts, answers, failed }); };
+    api.lookupLibrary(parts.map((p) => p.part_code)).then((answers) => done(answers, false), () => done([], true));
+    return () => { gone = true; };
+  }, [parts]);
+  const ready = library?.parts === parts;
+  const suggestions = useMemo(() => (ready ? allSuggestions(parts, library.answers, storedCategory) : []), [parts, library]);
   const [chosen, setChosen] = useState<Set<string> | null>(null);
-  const picked = chosen ?? new Set(suggestions.filter((s) => s.confidence === 'high' && !(s.kind === 'categorize' && s.misfiled)).map(keyOf));
+  // Two parts that become one, and a part that leaves its category, are always the owner's own tick.
+  const picked = chosen ?? new Set(suggestions.filter((s) => s.confidence === 'high' && s.kind !== 'merge' && !(s.kind === 'categorize' && s.misfiled)).map(keyOf));
   const byKind = (k: Kind) => suggestions.filter((s) => s.kind === k);
   const shown = byKind(tab);
+  const list = shown.filter((s) => picked.has(keyOf(s)));
   const close = () => { bulkOpen.value = false; };
   const toggle = (k: string, on: boolean) => {
     const s = new Set(picked);
@@ -75,19 +101,14 @@ export function BulkDialog() {
   };
 
   const apply = async () => {
-    const list = suggestions.filter((s) => picked.has(keyOf(s)));
     if (!list.length) return;
     setBusy(true);
-    let backup = '';
-    let changed = 0;
     try {
-      // Merges first (they remove parts), then one batch of field patches.
-      for (const s of list) {
-        if (s.kind !== 'merge') continue;
-        const keep = s.members.find((m) => m.part_code.toUpperCase() === s.canonical) ?? s.members[0]!;
-        await api.mergeComponents(keep.id, s.members.filter((m) => m.id !== keep.id).map((m) => m.id), s.canonical);
-        changed += s.members.length;
-      }
+      const merges = list.flatMap((s) => {
+        if (s.kind !== 'merge') return [];
+        const [keep, ...rest] = s.members;
+        return [{ keep_id: keep!.id, merge_ids: rest.map((m) => m.id), part_code: s.canonical }];
+      });
       const merged = new Set(list.flatMap((s) => (s.kind === 'merge' ? s.members.map((m) => m.id) : [])));
       const patches = new Map<number, ComponentPatch>();
       for (const s of list) {
@@ -101,17 +122,10 @@ export function BulkDialog() {
         if (s.kind === 'enrich') Object.assign(p, s.patch);
         patches.set(s.part.id, p);
       }
-      if (patches.size) {
-        const r = await api.applyPatches([...patches.values()], 'auto-categorize');
-        backup = r.backup_file;
-        changed += r.count;
-      }
+      const done = await api.applyBulk({ patches: [...patches.values()], merges, reason: 'auto-categorize' });
       await loadInventory();
       close();
-      toast(t('bulk.applied', { count: changed }), {
-        tone: 'ok', duration: 10000, actionLabel: backup ? t('bulk.seeBackups') : undefined,
-        onAction: backup ? () => { view.value = 'backups'; } : undefined,
-      });
+      bulkDone(t('bulk.applied', { count: done.count }), done);
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
       await loadInventory().catch(() => {});
@@ -129,10 +143,10 @@ export function BulkDialog() {
       size="wide"
       actions={
         <>
-          <span class="muted num">{t('bulk.selected', { count: picked.size })}</span>
+          <span class="muted num">{t('bulk.selected', { count: list.length })}</span>
           <span class="grow" />
           <Button onClick={close} disabled={busy}>{t('common.cancel')}</Button>
-          <Button variant="primary" onClick={() => void apply()} disabled={busy || !picked.size}>{t('bulk.apply', { count: picked.size })}</Button>
+          <Button variant="primary" onClick={() => void apply()} disabled={busy || !list.length}>{t('bulk.apply', { count: list.length })}</Button>
         </>
       }
     >
@@ -145,9 +159,11 @@ export function BulkDialog() {
           ]} />
         <p class="muted">{t('bulk.body')}</p>
       </div>
+      {ready && library.failed ? <Note tone="warn">{t('bulk.libraryFailed')}</Note> : null}
       <Tabs value={tab} onChange={setTab} label={t('bulk.kinds')} tabs={kinds.map((k) => ({ value: k, label: t(`bulk.kind.${k}`), count: byKind(k).length }))} />
-      {shown.length ? (
+      {!ready ? <Spinner label={t('bulk.asking')} /> : shown.length ? (
         <>
+          {tab === 'merge' ? <p class="muted">{t('bulk.mergeHint')}</p> : null}
           <div class="inline-actions">
             <Button size="sm" variant="quiet" onClick={() => setChosen(new Set([...picked, ...shown.map(keyOf)]))}>{t('bulk.selectAll')}</Button>
             <Button size="sm" variant="quiet" onClick={() => setChosen(new Set([...picked].filter((k) => !shown.some((s) => keyOf(s) === k))))}>{t('bulk.selectNone')}</Button>
@@ -157,11 +173,11 @@ export function BulkDialog() {
               const k = keyOf(s);
               return (
                 <li key={k}>
-                  <label class="bulk-row">
+                  <label class="checkbox bulk-row">
                     <input type="checkbox" checked={picked.has(k)} onChange={(e) => toggle(k, (e.currentTarget as HTMLInputElement).checked)} />
                     <Describe s={s} />
                     <span class="grow" />
-                    {s.kind === 'categorize' ? <span class="muted">{t(`bulk.source.${s.source}`)}</span> : null}
+                    {s.kind === 'categorize' ? <span class="muted bulk-source">{t(`bulk.source.${s.source}`)}</span> : null}
                     <Badge tone={s.confidence === 'high' ? 'ok' : 'muted'}>{t(`bulk.confidence.${s.confidence}`)}</Badge>
                   </label>
                 </li>

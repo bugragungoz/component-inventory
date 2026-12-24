@@ -3,7 +3,7 @@
  * Languages show whether a native speaker has reviewed them.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { AppInfo, AppSettings } from '../../api/types';
 import { Button } from '../../components/Button';
@@ -11,11 +11,14 @@ import { Select, TextField } from '../../components/Field';
 import { IconButton } from '../../components/IconButton';
 import { Badge, Note } from '../../components/Misc';
 import { Switch } from '../../components/Switch';
+import { parseUserQuantity } from '../../domain/number';
 import { formatDateTime, formatNumber, LOCALES, locale, parseDbDate, PSEUDO_LOCALE, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
-import { customColumns, loadInventory } from '../../state/inventory';
+import { components, customColumns, loadInventory } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
+import { restoredFrom } from '../backups/BackupsView';
+import { bulkDone } from '../inventory/actions';
 import { errorMessage } from '../inventory/labels';
 import { appVersion, syncStatus } from '../shell/StatusBar';
 import { checkForUpdate, readAppVersion } from '../shell/update';
@@ -36,14 +39,16 @@ function Section({ id, title, children, hint }: { id: string; title: string; chi
 function NumberSetting({ label, value, min, max, onSave, hint }: { label: string; value: number; min: number; max: number; onSave: (n: number) => void; hint?: string }) {
   const [text, setText] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setText(String(value)), [value]);
+  // Before the next key: an effect after drawing would put the old text over what is typed by then.
+  useLayoutEffect(() => setText(String(value)), [value]);
   const commit = () => {
-    const n = Number.parseInt(text.trim(), 10);
-    if (!Number.isInteger(n) || n < min || n > max || String(n) !== text.trim()) {
+    const n = parseUserQuantity(text, locale.value);
+    if (n === null || n < min || n > max) {
       setError(t('settings.range', { min, max }));
       return;
     }
     setError(null);
+    setText(String(n));
     if (n !== value) onSave(n);
   };
   return (
@@ -56,39 +61,79 @@ export function SettingsView() {
   const s = settings.value;
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [baseName, setBaseName] = useState(s?.drive_base_name ?? '');
+  const [baseError, setBaseError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   useEffect(() => {
     api.appInfo().then(setInfo, () => {});
     void readAppVersion().then((v) => { if (v) appVersion.value = v; });
   }, []);
-  useEffect(() => setBaseName(s?.drive_base_name ?? ''), [s?.drive_base_name]);
+  useLayoutEffect(() => setBaseName(s?.drive_base_name ?? ''), [s?.drive_base_name]);
   if (!s) return null;
 
   const save = (patch: Partial<AppSettings>) => void saveSettings(patch).catch((e) => toast(errorMessage(e), { tone: 'warn' }));
   const pick = async (kind: 'export' | 'drive') => {
     try {
       const next = await api.pickFolder(kind);
-      if (next) settings.value = next;
+      if (!next) return;
+      settings.value = next;
+      if (kind === 'drive') await syncNow();
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     }
   };
-  const syncNow = async () => {
+  const whileSyncing = async (work: () => Promise<unknown>) => {
     setSyncing(true);
     try {
-      syncStatus.value = await api.syncNow();
+      await work();
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     } finally {
       setSyncing(false);
     }
   };
+  const syncNow = () => whileSyncing(async () => { syncStatus.value = await api.syncNow(); });
+  // The copy follows the switch, the folder and the file name at once, not with the next change of a part.
+  const saveDrive = (patch: Partial<AppSettings>) => whileSyncing(async () => {
+    await saveSettings(patch);
+    syncStatus.value = await api.syncNow();
+  });
+  const saveBaseName = async (e: Event) => {
+    const name = (e.currentTarget as HTMLInputElement).value.trim();
+    if (!name) {
+      setBaseError(t('settings.drive.errBaseName', { name: s.drive_base_name }));
+      return;
+    }
+    if (name !== s.drive_base_name) await saveDrive({ drive_base_name: name });
+    // The core replaces characters that a file name cannot have.
+    setBaseName(settings.value?.drive_base_name ?? '');
+  };
+  const loadDriveCopy = async () => {
+    const ok = await confirm({
+      title: t('settings.drive.loadTitle'), body: t('settings.drive.loadBody', { count: components.value.length }),
+      confirmLabel: t('settings.drive.load'), cancelLabel: t('common.cancel'),
+    });
+    if (!ok) return;
+    await whileSyncing(async () => {
+      const { safety_backup } = await api.loadDriveCopy();
+      await loadInventory();
+      syncStatus.value = await api.syncNow();
+      restoredFrom(safety_backup.file_name, t('settings.drive.loaded', { count: components.value.length }));
+    });
+  };
+  const replaceDriveCopy = async () => {
+    const ok = await confirm({
+      title: t('settings.drive.replaceTitle'), body: t('settings.drive.replaceBody'),
+      confirmLabel: t('settings.drive.replace'), cancelLabel: t('common.cancel'),
+    });
+    if (ok) await whileSyncing(async () => { syncStatus.value = await api.replaceDriveCopy(); });
+  };
   const removeColumn = async (id: number, label: string) => {
     const ok = await confirm({ title: t('settings.columns.deleteTitle', { name: label }), body: t('settings.columns.deleteBody'), confirmLabel: t('settings.columns.delete'), cancelLabel: t('common.cancel'), danger: true });
     if (!ok) return;
     try {
-      await api.deleteCustomColumn(id);
+      const done = await api.deleteCustomColumn(id);
       await loadInventory();
+      bulkDone(t('settings.columns.deleted', { name: label }), done);
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     }
@@ -141,20 +186,31 @@ export function SettingsView() {
         </Section>
 
         <Section id="drive" title={t('settings.drive.title')} hint={t('settings.drive.hint')}>
-          <Switch label={t('settings.drive.enable')} checked={s.drive_enabled} onChange={(on) => save({ drive_enabled: on })} disabled={!s.drive_folder && !s.drive_enabled}
+          <Switch label={t('settings.drive.enable')} checked={s.drive_enabled} onChange={(on) => void saveDrive({ drive_enabled: on })} disabled={!s.drive_folder && !s.drive_enabled}
             hint={!s.drive_folder ? t('settings.drive.needFolder') : undefined} />
           <div class="folder-row">
             <span class={s.drive_folder ? 'mono truncate' : 'muted'}>{s.drive_folder ?? t('settings.drive.noFolder')}</span>
             <Button size="sm" icon="folder" onClick={() => void pick('drive')}>{t('settings.choose')}</Button>
-            {s.drive_folder ? <Button size="sm" variant="quiet" onClick={() => save({ drive_folder: null, drive_enabled: false })}>{t('settings.clear')}</Button> : null}
+            {s.drive_folder ? <Button size="sm" variant="quiet" onClick={() => void saveDrive({ drive_folder: null, drive_enabled: false })}>{t('settings.clear')}</Button> : null}
           </div>
-          <TextField label={t('settings.drive.baseName')} value={baseName} onValue={setBaseName} mono fieldClass="field-narrow"
-            hint={t('settings.drive.baseNameHint', { name: baseName || 'croxz' })}
-            onBlur={() => { if (baseName.trim() && baseName !== s.drive_base_name) save({ drive_base_name: baseName.trim() }); }} />
+          <TextField label={t('settings.drive.baseName')} value={baseName} onValue={(v) => { setBaseName(v); setBaseError(null); }} error={baseError} mono fieldClass="field-narrow"
+            hint={t('settings.drive.baseNameHint', { name: baseName.trim() || s.drive_base_name })}
+            onBlur={(e) => void saveBaseName(e)} onKeyDown={(e) => { if (e.key === 'Enter') void saveBaseName(e); }} />
+          {sync?.state === 'other' && sync.other ? (
+            <Note icon="alert" tone="warn">
+              {sync.other.parts === null
+                ? t('settings.drive.otherUnreadable', { name: `${s.drive_base_name}.db` })
+                : t('settings.drive.other', { count: sync.other.parts, time: formatDateTime(parseDbDate(sync.other.written_at)) })}
+              <span class="note-actions">
+                {sync.other.parts !== null ? <Button size="sm" onClick={() => void loadDriveCopy()} disabled={syncing}>{t('settings.drive.load')}</Button> : null}
+                <Button size="sm" onClick={() => void replaceDriveCopy()} disabled={syncing}>{t('settings.drive.replace')}</Button>
+              </span>
+            </Note>
+          ) : null}
           <div class="folder-row">
-            <span class={sync?.state === 'error' ? 'tone-warn' : 'muted'}>
+            <span class={sync?.state === 'error' || sync?.state === 'other' ? 'tone-warn' : 'muted'}>
               {!sync || sync.state === 'off' ? t('status.syncOff') : sync.state === 'error' ? t('status.syncError', { error: sync.last_error ?? '' })
-                : sync.state === 'pending' ? t('status.syncPending') : t('settings.drive.lastSync', { time: formatDateTime(parseDbDate(sync.last_sync_at)) })}
+                : sync.state === 'other' ? t('status.syncOther') : sync.state === 'pending' ? t('status.syncPending') : t('settings.drive.lastSync', { time: formatDateTime(parseDbDate(sync.last_sync_at)) })}
             </span>
             <Button size="sm" icon="refresh" onClick={() => void syncNow()} disabled={!s.drive_enabled || syncing}>{t('settings.drive.syncNow')}</Button>
           </div>

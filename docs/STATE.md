@@ -1,7 +1,43 @@
 # State of the work
 
-Updated 2026-10-22, after a cloud review session. Short on purpose: what was proven, what is only
+Updated 2026-12-24, after the review for 1.0.0-beta.7. Short on purpose: what was proven, what is only
 unit-tested, what is unproven. History is in git; owner reports are in `FEEDBACK.md`.
+
+## Review for 1.0.0-beta.7, 2026-12-24 (branch `review-2026-12`, not merged)
+
+The branch holds the unpublished beta.6 commits too. The changes are in `CHANGELOG.md`; the decisions
+in ADR 0008 (scanned orders) and 0009 (undo and schema 2).
+
+### Verified on Windows 11 (ran, with the result)
+
+| Check | Result |
+|---|---|
+| Static checks and unit tests | versions, tokens, 6 locale files of 994 messages, lint, types; 557 unit tests |
+| Rust | `cargo test --workspace` (124), `clippy -D warnings`, `rustfmt` |
+| UI on the real core | 671 of 671 checks in 19 areas; `performance` 14 of 14 (100,000 parts: scroll jump median 27 ms) |
+| Layout and extension | `npm run test:visual`, `npm run test:ext`: all passed |
+| PDF orders, whole path | 967 invented orders: 947 right, 19 wrong or incomplete with a warning on the review, 1 wrong without one |
+| Text recognition of Windows | 578 of 630 counts right on 50 invented scans; that is why every scanned line is marked to be compared |
+| The built app in WebView2 (`npm run test:app`, own test identifier) | 30 of 30: printed PDF in 385 ms, a drawn scan with all four counts, an old database migrated, restore and its undo, links, 100,000 parts on screen in 2.1 s, a search in 371 ms |
+
+### Not verified
+
+- GitHub Actions on this branch, the issue forms on GitHub, the installers of beta.7.
+- Label sheets on paper, and QR codes with a phone.
+- Real scans from a scanner or a phone: the scans in the tests are drawn by a tool.
+- Live shop pages: all extension checks run on saved or invented pages.
+- The new texts in `de`, `ru`, `zh-CN` and `ar`; the owner's review of `tr` and `en`.
+
+### Seen and left
+
+- A sum over 999,999,999 pieces is cut to that number by the core without a message (`adjust_quantity`,
+  imports). The part form and the panel refuse such a count.
+- At 480 px (a window of 960 px at 200 percent) the sidebar takes about half of the width.
+- Two schematic sheets with the same file name in different folders cannot be told apart when picked.
+- A link that arrives while a file is read says it opens "when you finish this review".
+- A scan page with a small text layer, such as a scanner's footer, counts as a text page and is not recognized.
+- For the owner: renaming a category after an import counts as a change of its own, so undoing the import
+  keeps those parts with 0 pieces. "10K 0805" in stock is not matched with "10k" in a schematic.
 
 ## Cloud review, 2026-10-22 (branch `claude/confident-cannon-f4cbps`, not merged)
 
@@ -93,7 +129,8 @@ Verified on Windows 11 with Brave as the test browser (`CHROMIUM_PATH`):
 - Taskbar icon (B9): the new outline chip sits like the other icons at taskbar size.
 
 Found and fixed here: `tests/real-app/run.mjs` deleted the app's data folder wherever it ran (now CI
-only, or with `--delete-my-app-data`); the extension e2e failed on Windows paths.
+only; on a developer's computer it now takes a test build, `npm run test:app`); the extension e2e failed on
+Windows paths.
 
 Seen and left: the status bar says "Drive synced -" before the first write of a session, which reads as
 if something was synced.
@@ -109,9 +146,8 @@ if something was synced.
 
 ### Not built
 
-- OCR for scanned PDFs: they are refused with a clear message.
-- Category lookup from an Özdisan product page: the Rust command (`fetch_shop_page`) exists, the UI does
-  not use it yet.
+- OCR for scanned PDFs. Built for beta.7.
+- Category lookup from an Özdisan product page. Since beta.7 the category is read from the shop link.
 
 ### Small things seen and left
 

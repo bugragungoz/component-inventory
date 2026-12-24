@@ -3,6 +3,7 @@
 mod common;
 
 use inventory_core::api::{self, *};
+use inventory_core::components::MergeGroup;
 use inventory_core::model::ComponentInput;
 use inventory_core::projects::{BomLineInput, BomLinePatch, ProjectPatch};
 use serde_json::json;
@@ -90,7 +91,9 @@ fn merge_sums_quantities_and_moves_bom_lines() {
         UpsertBomArgs { line: BomLineInput { project_id: p.id, component_id: b.id, required_qty: 1, ..Default::default() } },
     )
     .unwrap();
-    let m = api::merge_components(&core, MergeArgs { keep_id: a.id, merge_ids: vec![b.id], part_code: None }).unwrap();
+    let merge = MergeGroup { keep_id: a.id, merge_ids: vec![b.id], part_code: None };
+    assert_eq!(api::apply_bulk(&core, BulkArgs { merges: vec![merge], ..Default::default() }).unwrap().count, 2);
+    let m = api::get_component(&core, IdArgs { id: a.id }).unwrap().component;
     assert_eq!((m.quantity, m.package.as_str()), (5, "TO-220"));
     let bom = api::list_bom(&core, IdArgs { id: p.id }).unwrap();
     assert_eq!(bom[0].component_id, a.id);
@@ -103,19 +106,15 @@ fn patches_move_parts_into_a_storage_place_and_keep_counts() {
     let b = api::save_component(&core, SaveComponentArgs { component: part("B", 2) }).unwrap();
     let patch =
         |id: i64, place: &str| inventory_core::components::ComponentPatch { id, location: Some(place.into()), ..Default::default() };
-    let r = api::apply_patches(
-        &core,
-        PatchArgs { patches: vec![patch(a.id, "Kutu 1"), patch(b.id, "Kutu 1")], reason: "storage place".into() },
-    )
-    .unwrap();
+    let place = |patches| BulkArgs { patches, reason: "storage place".into(), ..Default::default() };
+    let r = api::apply_bulk(&core, place(vec![patch(a.id, "Kutu 1"), patch(b.id, "Kutu 1")])).unwrap();
     assert_eq!(r.count, 2);
     assert!(!r.backup_file.is_empty(), "a bulk change takes a backup first");
     let list = api::list_components(&core, NoArgs {}).unwrap();
     assert!(list.iter().all(|c| c.location == "Kutu 1"));
     assert_eq!(list.iter().map(|c| c.quantity).sum::<i64>(), 7);
     // Renaming a box is the same patch on every part in it; an empty place takes a part out.
-    api::apply_patches(&core, PatchArgs { patches: vec![patch(a.id, "Raf A / Kutu 1"), patch(b.id, "")], reason: "storage place".into() })
-        .unwrap();
+    api::apply_bulk(&core, place(vec![patch(a.id, "Raf A / Kutu 1"), patch(b.id, "")])).unwrap();
     let list = api::list_components(&core, NoArgs {}).unwrap();
     assert_eq!(list.iter().find(|c| c.part_code == "A").unwrap().location, "Raf A / Kutu 1");
     assert_eq!(list.iter().find(|c| c.part_code == "B").unwrap().location, "");
@@ -297,7 +296,7 @@ fn restoring_an_old_schema_backup_migrates_it_again() {
     let pre = api::list_backups(&core, NoArgs {}).unwrap().into_iter().find(|b| b.kind == "pre-migration").unwrap();
     api::save_component(&core, SaveComponentArgs { component: part("NEW", 1) }).unwrap();
     let r = api::restore_backup(&core, FileArgs { file_name: pre.file_name }).unwrap();
-    assert_eq!((r.migration.from_version, r.migration.to_version), (0, 1));
+    assert_eq!((r.migration.from_version, r.migration.to_version), (0, inventory_core::schema::CURRENT_VERSION));
     let parts = api::list_components(&core, NoArgs {}).unwrap();
     assert_eq!(parts.len(), 10);
     assert!(parts.iter().all(|p| p.category != "Unclassified"));
@@ -391,4 +390,172 @@ fn library_lookup_when_the_bundled_file_is_present() {
     eprintln!("2000 library look-ups: {:?}", t.elapsed());
     assert_eq!(found[0].as_ref().unwrap().part_code, "VHF160808H1N8ST");
     assert!(found[1].is_none());
+}
+
+/// Version 0.3.1 took any text as a datasheet link.
+#[test]
+fn an_old_datasheet_link_without_http_blocks_nothing_and_stays() {
+    use inventory_core::components::{ComponentPatch, MergeGroup};
+    use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
+    let (_d, core) = common::fresh();
+    let mut ids = Vec::new();
+    for code in ["A", "B"] {
+        let component = ComponentInput { part_code: code.into(), quantity: 1, ..Default::default() };
+        ids.push(api::save_component(&core, SaveComponentArgs { component }).unwrap().id);
+    }
+    core.write(|c| Ok(c.execute("UPDATE components SET datasheet_url = 'www.ti.com/lm358.pdf' WHERE part_code = 'B'", [])?)).unwrap();
+    let get = |id: i64| api::get_component(&core, IdArgs { id }).unwrap().component;
+
+    let patch = ComponentPatch { id: ids[1], location: Some("Box 1".into()), ..Default::default() };
+    api::apply_bulk(&core, BulkArgs { patches: vec![patch], ..Default::default() }).unwrap();
+    let rows = vec![ImportRow { part_code: "B".into(), quantity: 5, ..Default::default() }];
+    let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode: ImportMode::Add, rows };
+    api::apply_import(&core, ApplyImportArgs { request }).unwrap();
+    let edited = ComponentInput { notes: "checked".into(), ..ComponentInput::from(&get(ids[1])) };
+    api::save_component(&core, SaveComponentArgs { component: edited.clone() }).unwrap();
+    let b = get(ids[1]);
+    assert_eq!((b.location.as_str(), b.quantity, b.notes.as_str()), ("Box 1", 6, "checked"));
+    assert_eq!(b.datasheet_url, "www.ti.com/lm358.pdf");
+
+    let wrong = ComponentInput { datasheet_url: "javascript:alert(1)".into(), ..edited };
+    assert!(api::save_component(&core, SaveComponentArgs { component: wrong }).is_err(), "a new link has to be one");
+
+    let merges = vec![MergeGroup { keep_id: ids[0], merge_ids: vec![ids[1]], part_code: None }];
+    api::apply_bulk(&core, BulkArgs { merges, ..Default::default() }).unwrap();
+    assert_eq!((get(ids[0]).quantity, get(ids[0]).datasheet_url.as_str()), (7, "www.ti.com/lm358.pdf"));
+}
+
+#[test]
+fn a_count_never_leaves_its_range() {
+    use inventory_core::model::MAX_QUANTITY;
+    let (_d, core) = common::fresh();
+    let component = ComponentInput { part_code: "A".into(), quantity: 10, ..Default::default() };
+    let id = api::save_component(&core, SaveComponentArgs { component }).unwrap().id;
+    let after = |delta| api::adjust_quantity(&core, AdjustArgs { id, delta }).unwrap().quantity;
+    assert_eq!([after(i64::MAX), after(1), after(i64::MIN), after(-1)], [MAX_QUANTITY, MAX_QUANTITY, 0, 0]);
+}
+
+#[test]
+fn a_backup_is_compared_in_every_field_and_with_its_projects() {
+    let (_d, core) = common::fresh();
+    let object = |v: serde_json::Value| v.as_object().unwrap().clone();
+    let part = |code: &str| ComponentInput {
+        part_code: code.into(),
+        quantity: 3,
+        attributes: object(json!({ "gbw": 1.1, "channels": 2 })),
+        custom_fields: object(json!({ "cc_shelf": "4" })),
+        ..Default::default()
+    };
+    let a = api::save_component(&core, SaveComponentArgs { component: part("A") }).unwrap().id;
+    let b = api::save_component(&core, SaveComponentArgs { component: part("B") }).unwrap().id;
+    let project = |name: &str| api::create_project(&core, CreateProjectArgs { name: name.into() }).unwrap().id;
+    let (amp, old) = (project("Amp"), project("Gone"));
+    let list = |component_id, required_qty, note: &str| {
+        let line = BomLineInput { project_id: amp, component_id, required_qty, note: note.into(), ..Default::default() };
+        api::upsert_bom_line(&core, UpsertBomArgs { line }).unwrap().id
+    };
+    let line = list(a, 2, "U1, U2");
+    let backup = api::create_backup(&core, CreateBackupArgs { kind: String::new() }).unwrap().file_name;
+    let compare = || api::diff_backup(&core, FileArgs { file_name: backup.clone() }).unwrap();
+    assert_eq!(compare(), Default::default(), "nothing changed");
+
+    let changed = ComponentInput {
+        id: Some(a),
+        image_path: "a.png".into(),
+        attributes: object(json!({ "gbw": 1.2, "slew": 0.5, "channels": 2 })),
+        custom_fields: object(json!({})),
+        ..part("A")
+    };
+    api::save_component(&core, SaveComponentArgs { component: changed }).unwrap();
+    list(a, 5, "U1");
+    let new_line = list(b, 1, "");
+    let patch = ProjectPatch { id: amp, boards: Some(3), notes: Some("two layers".into()), ..Default::default() };
+    api::update_project(&core, UpdateProjectArgs { patch }).unwrap();
+    api::delete_project(&core, IdArgs { id: old }).unwrap();
+    project("New");
+
+    let diff = compare();
+    let fields = |f: &[inventory_core::model::FieldChange]| -> Vec<_> {
+        f.iter().map(|f| (f.field.clone(), f.before.clone(), f.after.clone())).collect()
+    };
+    assert_eq!(diff.changed.len(), 1);
+    assert_eq!(
+        fields(&diff.changed[0].fields),
+        [
+            ("image_path".into(), json!(""), json!("a.png")),
+            ("attributes.gbw".into(), json!(1.1), json!(1.2)),
+            ("attributes.slew".into(), json!(null), json!(0.5)),
+            ("custom_fields.cc_shelf".into(), json!("4"), json!(null)),
+        ]
+    );
+    let projects: Vec<_> = diff.projects.iter().map(|p| (p.name.as_str(), p.change.as_str())).collect();
+    assert_eq!(projects, [("Amp", "changed"), ("Gone", "removed"), ("New", "added")]);
+    assert_eq!(
+        fields(&diff.projects[0].fields),
+        [
+            ("notes".into(), json!(""), json!("two layers")),
+            ("boards".into(), json!(1), json!(3)),
+            ("bom.A".into(), json!(2), json!(5)),
+            ("bom.A".into(), json!("U1, U2"), json!("U1")),
+            ("bom.B".into(), json!(null), json!(1)),
+        ]
+    );
+    for id in [line, new_line] {
+        api::delete_bom_line(&core, IdArgs { id }).unwrap();
+    }
+    let gone = compare().projects.remove(0).fields.pop().unwrap();
+    assert_eq!((gone.field.as_str(), gone.before, gone.after), ("bom.A", json!(2), json!(null)));
+}
+
+#[test]
+fn a_new_column_never_shows_the_values_of_an_earlier_one() {
+    use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
+    let (_d, core) = common::fresh();
+    let add = |label: &str| {
+        let column = inventory_core::custom_columns::CustomColumnInput { col_label: label.into(), is_visible: true, ..Default::default() };
+        api::save_custom_column(&core, SaveCustomColumnArgs { column }).unwrap()
+    };
+    let shelf = add("Полка");
+    let price = add("Цена");
+    let columns = ["Полка", "Цена", "棚", "棚番", "Raf", "RAF", "***"].map(|l| add(l).col_key);
+    let distinct: std::collections::BTreeSet<_> = columns.iter().chain([&shelf.col_key, &price.col_key]).collect();
+    assert_eq!(distinct.len(), 9, "{distinct:?}");
+    assert!(distinct.iter().all(|k| k.starts_with("cc_") && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')), "{distinct:?}");
+
+    // An import wrote the column; it is deleted; undoing the import brings the part back with its value.
+    let row = |fields: serde_json::Value| ImportRow {
+        part_code: "A".into(),
+        quantity: 1,
+        custom_fields: fields.as_object().unwrap().clone(),
+        ..Default::default()
+    };
+    let import = |mode, rows| {
+        let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode, rows };
+        api::apply_import(&core, ApplyImportArgs { request }).unwrap().batch_id
+    };
+    let bin = add("Bin");
+    import(ImportMode::Add, vec![row(json!({ bin.col_key.clone(): "7" }))]);
+    let replaced = import(ImportMode::Replace, vec![]);
+    api::delete_custom_column(&core, IdArgs { id: bin.id }).unwrap();
+    let next = add("bin!");
+    api::undo_import(&core, IdArgs { id: replaced }).unwrap();
+    let part = api::list_components(&core, NoArgs {}).unwrap().remove(0);
+    assert_eq!(part.custom_fields.get(&next.col_key), None, "{next:?} {:?}", part.custom_fields);
+
+    // Deleted with nothing left of it anywhere, its key is still not given again: a copy may hold it.
+    api::delete_custom_column(&core, IdArgs { id: next.id }).unwrap();
+    assert_ne!(add("Bin").col_key, next.col_key);
+}
+
+#[test]
+fn a_merge_keeps_a_note_that_is_the_start_of_another_one() {
+    let (_d, core) = common::fresh();
+    let save = |code: &str, notes: &str| {
+        let component = ComponentInput { part_code: code.into(), quantity: 5, notes: notes.into(), ..Default::default() };
+        api::save_component(&core, SaveComponentArgs { component }).unwrap().id
+    };
+    let (keep_id, same, other) = (save("LM358", "Kutu 12, sağlam"), save("LM358N", "Kutu 12"), save("LM358P", "Kutu 1"));
+    let merges = vec![MergeGroup { keep_id, merge_ids: vec![same, other], part_code: None }];
+    api::apply_bulk(&core, BulkArgs { merges, ..Default::default() }).unwrap();
+    assert_eq!(api::list_components(&core, NoArgs {}).unwrap()[0].notes, "Kutu 12, sağlam\nLM358P x5 \u{b7} Kutu 1");
 }

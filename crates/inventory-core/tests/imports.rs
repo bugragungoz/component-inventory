@@ -121,9 +121,10 @@ fn undo_reverses_only_that_batch() {
     let first = import(&core, ImportMode::Add, vec![row("A", 10), row("B", 5)]);
     let second = import(&core, ImportMode::Add, vec![row("A", 1), row("C", 7)]);
     let u = api::undo_import(&core, IdArgs { id: first.batch_id }).unwrap();
-    assert!(u.notes.is_empty(), "{:?}", u.notes);
-    // A was created by the first import and got +1 from the second: only the 10 go away.
+    // A was created by the first import and got +1 from the second: only the 10 go away, and a note
+    // says why the part stays.
     assert_eq!(qty(&core, "A"), Some(1));
+    assert_eq!(u.notes.iter().map(|n| (n.part_code.as_str(), n.reason.as_str())).collect::<Vec<_>>(), [("A", "imported_since")]);
     // B came only from the first import: it is removed.
     assert_eq!(qty(&core, "B"), None);
     assert_eq!(qty(&core, "C"), Some(7));
@@ -133,9 +134,9 @@ fn undo_reverses_only_that_batch() {
     assert_eq!(batches.iter().find(|b| b.id == first.batch_id).unwrap().status, "undone");
     assert_eq!(batches.iter().find(|b| b.id == second.batch_id).unwrap().status, "applied");
     let u2 = api::undo_import(&core, IdArgs { id: second.batch_id }).unwrap();
-    // C, and A (created by the first import, emptied now), both go.
+    // Both go: nothing but the two imports brought A, as when they are undone the other way round.
     assert_eq!(u2.deleted, 2);
-    assert!(api::list_components(&core, NoArgs {}).unwrap().is_empty());
+    assert_eq!((qty(&core, "A"), qty(&core, "C")), (None, None));
 }
 
 #[test]
@@ -229,6 +230,38 @@ fn replace_relinks_bom_by_code_and_undo_restores_everything() {
     assert_eq!(bom.len(), 2);
 }
 
+fn save(core: &Core, component: ComponentInput) -> i64 {
+    api::save_component(core, SaveComponentArgs { component }).unwrap().id
+}
+
+fn part(code: &str, quantity: i64) -> ComponentInput {
+    ComponentInput { part_code: code.into(), quantity, ..Default::default() }
+}
+
+fn put_on_list(core: &Core, project_id: i64, component_id: i64, required_qty: i64, note: &str) {
+    let line = inventory_core::projects::BomLineInput { project_id, component_id, required_qty, note: note.into(), ..Default::default() };
+    api::upsert_bom_line(core, api::UpsertBomArgs { line }).unwrap();
+}
+
+/// The parts list of a project: code, count and designators.
+fn list(core: &Core, project_id: i64) -> Vec<(String, i64, String)> {
+    api::list_bom(core, IdArgs { id: project_id }).unwrap().into_iter().map(|l| (l.part_code, l.required_qty, l.note)).collect()
+}
+
+/// The review takes "bc547b" and "BC547B" for one part; its parts-list lines must not fall off because
+/// the file spells the code in another way.
+#[test]
+fn replace_keeps_the_parts_list_lines_whatever_the_case_of_the_code() {
+    let (_d, core) = common::fresh();
+    let p = api::create_project(&core, api::CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+    put_on_list(&core, p, save(&core, part("BC547B", 4)), 2, "Q1, Q2");
+    // Two old parts that differ only in case meet in one new part.
+    put_on_list(&core, p, save(&core, part("NE555", 1)), 1, "U1");
+    put_on_list(&core, p, save(&core, part("ne555", 1)), 2, "U2, U3");
+    import(&core, ImportMode::Replace, vec![row("bc547b", 5), row("NE555", 9)]);
+    assert_eq!(list(&core, p), [("bc547b".into(), 2, "Q1, Q2".into()), ("NE555".into(), 3, "U1, U2, U3".into())]);
+}
+
 #[test]
 fn an_invalid_line_fails_the_whole_import_and_writes_nothing() {
     let (_d, core) = common::fresh();
@@ -282,4 +315,72 @@ fn two_thousand_lines_commit_in_under_three_seconds() {
     assert_eq!(r.updated, 2000);
     eprintln!("2000-line import: create {first:?}, update {second:?}");
     assert!(first.as_secs_f64() < 3.0 && second.as_secs_f64() < 3.0, "create {first:?}, update {second:?}");
+}
+
+#[test]
+fn an_import_or_undo_that_is_refused_leaves_no_backup() {
+    let (_d, core) = common::fresh();
+    let done = import(&core, ImportMode::Add, vec![row("A", 1)]);
+    api::undo_import(&core, IdArgs { id: done.batch_id }).unwrap();
+    let backups = |core: &Core| api::list_backups(core, NoArgs {}).unwrap().len();
+    let before = backups(&core);
+    assert!(api::undo_import(&core, IdArgs { id: done.batch_id }).is_err(), "it was undone already");
+    assert!(api::undo_import(&core, IdArgs { id: 99 }).is_err());
+    // The database refuses the import after the lines were checked.
+    core.read(|c| Ok(c.execute_batch("CREATE TEMP TRIGGER no BEFORE INSERT ON components BEGIN SELECT RAISE(ABORT, 'full'); END")?))
+        .unwrap();
+    let request = ImportRequest { source_label: "t".into(), source_kind: "file".into(), mode: ImportMode::Add, rows: vec![row("B", 1)] };
+    assert!(api::apply_import(&core, ApplyImportArgs { request }).is_err());
+    assert_eq!(backups(&core), before);
+}
+
+/// The number on the button of the review screen is the number in the result and in the history.
+#[test]
+fn the_pieces_of_an_import_are_the_counts_it_booked() {
+    let (_d, core) = common::fresh();
+    import(&core, ImportMode::Add, vec![row("A", 200), row("B", 7), row("C", 5)]);
+    for mode in [ImportMode::Sync, ImportMode::Replace] {
+        // A goes down, B stays, C goes up, D is new.
+        let r = import(&core, mode, vec![row("A", 100), row("B", 7), row("C", 20), row("D", 3)]);
+        assert_eq!(r.pieces, 130, "{mode:?}");
+        assert_eq!(api::list_imports(&core, NoArgs {}).unwrap()[0].pieces, 130, "{mode:?}");
+        import(&core, ImportMode::Sync, vec![row("A", 200), row("C", 5)]);
+    }
+    assert_eq!(import(&core, ImportMode::Add, vec![row("A", 5), row("B", 0)]).pieces, 5);
+}
+
+#[test]
+fn replace_keeps_the_picture_of_a_part() {
+    let (_d, core) = common::fresh();
+    let input = ComponentInput { part_code: "LM358".into(), quantity: 5, image_path: "images/lm358.png".into(), ..Default::default() };
+    api::save_component(&core, SaveComponentArgs { component: input }).unwrap();
+    let done = import(&core, ImportMode::Replace, vec![row("lm358", 7), row("NE555", 1)]);
+    let all = api::list_components(&core, NoArgs {}).unwrap();
+    assert_eq!(all.iter().map(|c| c.image_path.as_str()).filter(|p| !p.is_empty()).collect::<Vec<_>>(), ["images/lm358.png"]);
+    api::undo_import(&core, IdArgs { id: done.batch_id }).unwrap();
+    let all = api::list_components(&core, NoArgs {}).unwrap();
+    assert_eq!((all.len(), all[0].quantity, all[0].image_path.as_str()), (1, 5, "images/lm358.png"));
+}
+
+#[test]
+fn codes_that_differ_only_in_case_stay_two_parts() {
+    for mode in [ImportMode::Sync, ImportMode::Replace] {
+        let (_d, core) = common::fresh();
+        for (code, quantity) in [("10m", 5), ("10M", 3)] {
+            let component = ComponentInput { part_code: code.into(), quantity, ..Default::default() };
+            api::save_component(&core, SaveComponentArgs { component }).unwrap();
+        }
+        import(&core, mode, vec![row("10m", 6), row("10M", 4)]);
+        assert_eq!((qty(&core, "10m"), qty(&core, "10M")), (Some(6), Some(4)), "{mode:?}");
+    }
+}
+
+#[test]
+fn a_subcategory_never_goes_under_another_category() {
+    let (_d, core) = common::fresh();
+    let component = ComponentInput { part_code: "BC547".into(), category: "Transistors".into(), ..Default::default() };
+    api::save_component(&core, SaveComponentArgs { component }).unwrap();
+    import(&core, ImportMode::Add, vec![ImportRow { category: "ICs".into(), subcategory: "Op-Amp".into(), ..row("BC547", 1) }]);
+    let c = &api::list_components(&core, NoArgs {}).unwrap()[0];
+    assert_eq!((c.category.as_str(), c.subcategory.as_str()), ("Transistors", ""));
 }

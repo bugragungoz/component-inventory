@@ -38,7 +38,7 @@ The 1.0.0-beta rebuild (2026-10-03) replaced the old app; statuses below say whe
 |---|---|---|---|
 | R1 | Quantity must be exactly right on import | done for the three shops, verified | Review screen with confidence, pack size and "why this number"; PDF import matches expected.json on all three printed orders; unreadable counts are flagged. |
 | R2 | Shops: Özdisan, Direnç.net, Motorobit, Robocombo, Robiz, Robotistan | partly | Order pages: Özdisan, Motorobit, Robocombo (new). Robotistan, Direnç.net, Robiz: structured data only, no order page seen yet. |
-| R3 | Inputs: extension, print-to-PDF, Excel/CSV | done except OCR | Scanned PDFs (no text layer) are refused with a clear message; OCR is not built. |
+| R3 | Inputs: extension, print-to-PDF, Excel/CSV | done | Scanned PDFs are read with the text recognition of Windows (docs/adr/0008); every line has to be checked. |
 | R4 | Table without pages, fast on thousands of rows | verified in harness and in CI on Windows to 100,000 rows | Scroll, search and sort measured in `npm run test:ui`; a 2,000-line import takes about 1.8 s. In the built app on Windows, 100,000 parts are on screen 2.0 s after starting and a search takes 141 ms. |
 | R5 | Bugra theme everywhere | done in the rebuild | Interface, extension panel, icons, installer images, README. |
 | R6 | More languages and development standards | done, unreviewed | tr, en, de, ru, zh-CN, ar; each non-English file says `reviewed: false` until a native speaker reads it. |

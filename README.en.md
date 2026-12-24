@@ -15,8 +15,8 @@ browser extension or from a spreadsheet.
 - **Exact counts.** One table without pages, smooth at 100,000 rows; search that folds Turkish letters
   (`direnc` finds `DİRENÇ`); an icon for every category and subcategory; low-stock marks and a stock
   history for every change.
-- **Check before anything is written.** Shop orders come in through the extension, Excel and CSV files
-  through the Import screen. Each line shows why its count is what it is ("10 units x 10-piece pack =
+- **Check before anything is written.** Shop orders come in through the extension, Excel, CSV and PDF
+  files through the Import screen. Each line shows why its count is what it is ("10 units x 10-piece pack =
   100 pieces"). Add to stock, set counts or replace, and undo an import later.
 - **Storage places.** Put parts in places named like the boxes and drawers on your desk; renaming a
   place moves every part in it.
@@ -53,10 +53,11 @@ app's Import screen. For a new version, unzip into the same folder and press rel
 
 ## Coming later
 
-- **PDF import:** reading printed order pages does not work yet and will be fixed.
-- Text recognition for scanned (image) PDFs.
-- Filling category and package from a shop's product page.
+- Filling the package from a shop's product page.
 - Signed installers.
+
+A known limit: the text of scanned (image) PDFs is recognized by Windows. It can miss lines and mix up
+characters such as 0 and O, so compare every line with the paper on the review screen.
 
 ## Translations
 
@@ -68,7 +69,7 @@ check:locales` and open a pull request. Details: [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Development
 
-Node.js 22.5+, Rust stable, and WebView2 on Windows.
+Node.js 22.22.2+, Rust stable, and WebView2 on Windows.
 
 ```bash
 npm ci                 # dependencies

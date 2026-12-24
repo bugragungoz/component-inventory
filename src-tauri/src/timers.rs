@@ -10,6 +10,8 @@ use inventory_core::Core;
 use tauri::{AppHandle, Emitter};
 
 const SYNC_QUIET: Duration = Duration::from_secs(3);
+/// A copy that could not be written (a file open in Excel, Drive not started yet) is tried again.
+const SYNC_RETRY: Duration = Duration::from_secs(60);
 
 pub fn start(app: AppHandle, core: Arc<Core>) {
     let backup_core = Arc::clone(&core);
@@ -38,15 +40,20 @@ pub fn start(app: AppHandle, core: Arc<Core>) {
     let _ = std::thread::Builder::new().name("drive-sync".into()).spawn(move || {
         let enabled =
             |core: &Core| core.read(inventory_core::settings::get).map(|s| s.drive_enabled && s.drive_folder.is_some()).unwrap_or(false);
+        // Writes the copy and tells the page; returns when to try again if that failed.
+        let sync = || match api::sync_now(&core, NoArgs {}) {
+            Ok(status) => {
+                let failed = status.state == "error";
+                let _ = app.emit("sync-status", status);
+                failed.then(Instant::now)
+            }
+            Err(_) => Some(Instant::now()),
+        };
         // The Drive copy can be older than the database (another app version wrote it, or the
         // last change was made with Drive off), and the phone reads that copy: write it once at
         // start so it matches and the status bar has a real time.
         std::thread::sleep(Duration::from_secs(2));
-        if enabled(&core) {
-            if let Ok(status) = api::sync_now(&core, NoArgs {}) {
-                let _ = app.emit("sync-status", status);
-            }
-        }
+        let mut failed_at = if enabled(&core) { sync() } else { None };
         let mut seen = core.generation();
         let mut changed_at: Option<Instant> = None;
         loop {
@@ -57,16 +64,14 @@ pub fn start(app: AppHandle, core: Arc<Core>) {
                 changed_at = Some(Instant::now());
                 continue;
             }
-            let due = changed_at.map(|t| t.elapsed() >= SYNC_QUIET).unwrap_or(false);
-            if !due || !core.needs_sync() {
+            let quiet = changed_at.is_some_and(|t| t.elapsed() >= SYNC_QUIET);
+            let again = failed_at.is_some_and(|t| t.elapsed() >= SYNC_RETRY);
+            if !(quiet || again) || !core.needs_sync() {
                 continue;
             }
-            changed_at = None;
-            if !enabled(&core) {
-                continue;
-            }
-            if let Ok(status) = api::sync_now(&core, NoArgs {}) {
-                let _ = app.emit("sync-status", status);
+            (changed_at, failed_at) = (None, None);
+            if enabled(&core) {
+                failed_at = sync();
             }
         }
     });

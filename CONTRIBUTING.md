@@ -5,7 +5,7 @@ how to add or review a language.
 
 ## Setup
 
-Node.js 22.5 or newer, Rust stable (1.85 or newer). On Linux the Tauri shell needs
+Node.js 22.22.2 or newer, Rust stable (1.89 or newer). On Linux the Tauri shell needs
 `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev`.
 
 ```bash
@@ -15,10 +15,13 @@ npm run verify       # versions, tokens, locales, lint, colors, types, unit test
 cargo test --workspace
 npm run test:ui      # needs a Chromium: PLAYWRIGHT_BROWSERS_PATH, CHROMIUM_PATH or `npx playwright-core install chromium`
 npm run test:ext
+npm run test:app     # Windows: builds the app under a test identifier and drives it in WebView2
 ```
 
 Run `npm run verify` and the Rust tests before every commit; run `npm run test:ui` when the interface
-changed and `npm run test:ext` when the extension changed.
+changed, `npm run test:ext` when the extension changed and `npm run test:app` when the shell changed. The
+test build has its own data folder (`com.bugragungoz.component-inventory.test`) and opens off screen, so it
+never touches an installed copy or its inventory.
 
 ## Rules every change keeps
 

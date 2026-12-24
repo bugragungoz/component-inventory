@@ -4,9 +4,10 @@
 
 use std::path::{Path, PathBuf};
 
-use inventory_core::model::Project;
+use inventory_core::core::Paths;
+use inventory_core::model::{BackupEntry, Project};
 use inventory_core::settings::{self, AppSettings, FolderKind};
-use inventory_core::{export, ApiError};
+use inventory_core::{backup, export, ApiError, Core};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::{Request, Response};
 use tauri::{AppHandle, Manager, State};
@@ -227,11 +228,12 @@ pub enum FolderTarget {
 
 #[tauri::command]
 pub fn open_folder(app: AppHandle, state: State<'_, AppState>, target: FolderTarget) -> Result<(), ApiError> {
-    let core = state.core()?;
+    // The data folder and the backups open without a database too: that is when they matter most.
+    let paths = Paths::new(&app.path().app_data_dir().map_err(io)?);
     let path = match target {
-        FolderTarget::Data => core.paths.data_dir.clone(),
-        FolderTarget::Backups => core.paths.backups_dir.clone(),
-        FolderTarget::Drive => match core.read(settings::get)?.drive_folder {
+        FolderTarget::Data => paths.data_dir,
+        FolderTarget::Backups => paths.backups_dir,
+        FolderTarget::Drive => match state.core()?.read(settings::get)?.drive_folder {
             Some(p) => PathBuf::from(p),
             None => return Err(ApiError::new("not_found", "no Drive folder chosen")),
         },
@@ -249,17 +251,38 @@ pub struct StartupStatus {
     pub ok: bool,
     pub error: Option<ApiError>,
     pub data_dir: String,
+    /// Only when the database could not be opened: what `restore_at_startup` can go back to.
+    pub backups: Vec<BackupEntry>,
 }
 
 /// Lets the frontend show a clear screen when the database could not be opened (for example a
 /// database from a newer version of the app).
 #[tauri::command]
 pub fn startup_status(app: AppHandle, state: State<'_, AppState>) -> StartupStatus {
-    let data_dir = app.path().app_data_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    match state.core() {
-        Ok(_) => StartupStatus { ok: true, error: None, data_dir },
-        Err(e) => StartupStatus { ok: false, error: Some(e), data_dir },
-    }
+    let data_dir = app.path().app_data_dir().unwrap_or_default();
+    let error = state.core().err();
+    let backups = if error.is_some() { backup::list(&Paths::new(&data_dir).backups_dir).unwrap_or_default() } else { Vec::new() };
+    StartupStatus { ok: error.is_none(), error, data_dir: data_dir.to_string_lossy().into_owned(), backups }
+}
+
+/// Opens the database again, after the owner did something about the reason it would not open.
+#[tauri::command]
+pub async fn retry_startup(app: AppHandle) -> Result<StartupStatus, ApiError> {
+    blocking(move || {
+        app.state::<AppState>().open(&app, Core::open).map_err(io)?;
+        Ok(startup_status(app.clone(), app.state()))
+    })
+    .await
+}
+
+/// Puts a backup in the place of a database that does not open. The old file stays, under another name.
+#[tauri::command]
+pub async fn restore_at_startup(app: AppHandle, file_name: String) -> Result<StartupStatus, ApiError> {
+    blocking(move || {
+        app.state::<AppState>().open(&app, |dir, library| Core::open_from_backup(dir, library, &file_name)).map_err(io)?;
+        Ok(startup_status(app.clone(), app.state()))
+    })
+    .await
 }
 
 #[derive(Debug, Serialize)]
@@ -337,32 +360,6 @@ fn pick_update(current: &semver::Version, releases: &[serde_json::Value]) -> Upd
         }
         None => UpdateCheck { status: "current".into(), current: Some(current.to_string()), latest: None, url: None },
     }
-}
-
-const SHOP_HOSTS: &[&str] = &["www.ozdisan.com", "ozdisan.com"];
-
-/// Fetches a public shop page for the part look-up (Özdisan only). Returns HTML, at most 2 MB.
-#[tauri::command]
-pub async fn fetch_shop_page(url: String) -> Result<String, ApiError> {
-    blocking(move || {
-        let u = url.trim();
-        let host = u.strip_prefix("https://").and_then(|r| r.split(['/', '?']).next()).unwrap_or_default().to_ascii_lowercase();
-        if !SHOP_HOSTS.contains(&host.as_str()) {
-            return Err(ApiError::new("invalid_input", "this host is not allowed"));
-        }
-        let client = reqwest::blocking::Client::builder()
-            .user_agent("ComponentInventory (part look-up)")
-            .timeout(std::time::Duration::from_secs(20))
-            .build()
-            .map_err(|e| ApiError::new("network", e.to_string()))?;
-        let resp = client.get(u).send().map_err(|e| ApiError::new("network", e.to_string()))?;
-        if !resp.status().is_success() {
-            return Err(ApiError::new("network", format!("HTTP {}", resp.status())));
-        }
-        let text = resp.text().map_err(|e| ApiError::new("network", e.to_string()))?;
-        Ok(text.chars().take(2 * 1024 * 1024).collect())
-    })
-    .await
 }
 
 #[cfg(test)]

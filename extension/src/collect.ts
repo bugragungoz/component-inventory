@@ -1,4 +1,7 @@
-/** Reads the open page: a known order page first, then JSON-LD orders, the dataLayer, a JSON-LD product. */
+/**
+ * Reads the open page: a known order page first, then JSON-LD orders, the dataLayer, a JSON-LD product.
+ * On a known order page the dataLayer is not asked: it can hold a cart from before the order.
+ */
 import { buildPayload, detectShop, type CinvPayload } from '@cinv/core';
 import { fromOrderPage } from './orders';
 import { fromDataLayer, fromJsonLd } from './structured';
@@ -34,8 +37,10 @@ export function readJsonLd(doc: Document = document): unknown[] {
 }
 
 export interface Collected {
+  /** Without items when the page has an order or a cart whose lines could not be read. */
   payload: CinvPayload;
-  skipped: number;
+  /** The lines that could not be read, by name. */
+  skipped: string[];
 }
 
 export async function collect(doc: Document = document, loc: Location = location, dataLayer?: unknown[]): Promise<Collected | null> {
@@ -44,8 +49,10 @@ export async function collect(doc: Document = document, loc: Location = location
   const stock = shop?.skuIsStockCode ?? false;
   const order = shop ? fromOrderPage(shop.id, doc, loc) : null;
   const ld = fromJsonLd(readJsonLd(doc), site, stock);
-  const dl = order || ld?.kind === 'order' ? null : fromDataLayer(dataLayer ?? (await readDataLayer()), site, stock);
-  const hit = order ?? (ld?.kind === 'order' ? ld : null) ?? dl ?? ld;
+  const ldOrder = ld?.kind === 'order' ? ld : null;
+  const dl = order || ldOrder ? null : fromDataLayer(dataLayer ?? (await readDataLayer()), site, stock);
+  const found = [order, ldOrder, dl, order ? null : ld].filter((x) => x !== null);
+  const hit = found.find((x) => x.items.length) ?? found[0];
   if (!hit) return null;
-  return { payload: buildPayload({ site, kind: hit.kind, url: loc.href, items: hit.items, skipped: hit.skipped }), skipped: hit.skipped };
+  return { payload: buildPayload({ site, kind: hit.kind, url: loc.href, items: hit.items, skipped: hit.skipped.length }), skipped: hit.skipped };
 }

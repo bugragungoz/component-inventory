@@ -27,6 +27,11 @@ const cart = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>
 <script>window.dataLayer=[{event:'page_view'},{event:'view_cart',ecommerce:{items:[
  {item_id:'48213',item_name:"10K Direnç 1/4W 10'lu Paket",quantity:2},{item_id:'LM7805',item_name:'LM7805 Regülatör TO-220',quantity:3}]}}];</script></head><body><h1>Sepetim</h1></body></html>`;
 
+// The cart is listed when the page opens; after that one line was taken out and one count went up.
+const changedCart = cart.replace('}]}}];', `}]}},{event:'remove_from_cart',ecommerce:{items:[{item_id:'48213',item_name:'10K Direnç',quantity:2}]}},
+ {event:'add_to_cart',ecommerce:{items:[{item_id:'NE555P',item_name:'NE555 Timer',quantity:1}]}}];`);
+const oldCart = `<script>window.dataLayer=[{event:'view_cart',ecommerce:{items:[{item_name:'Lehim teli',quantity:3}]}}];</script>`;
+
 let failed = 0;
 const check = (name, cond, extra = '') => {
   if (!cond) failed++;
@@ -51,6 +56,8 @@ await ctx.route('**/*', (r) => {
   const page = Object.entries(PAGES).find(([u]) => url === u.split('#')[0]);
   if (page) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(fixtures, page[1][1]), 'utf8') });
   if (url === 'https://www.robotistan.com/sepet') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: cart });
+  if (url === 'https://www.robotistan.com/sepet?degisen') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: changedCart });
+  if (url === 'https://www.motorobit.com/uye-siparisleri?yeni') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>x</title>${oldCart}<h1>Sipariş</h1>` });
   if (url.startsWith('chrome-extension://') || url.startsWith('data:') || url.startsWith('blob:')) return r.continue();
   external.push(url);
   return r.abort();
@@ -105,6 +112,17 @@ await page.getByRole('button', { name: /Açılmadı mı/ }).dispatchEvent('click
 const d = await dl;
 const p2 = d ? JSON.parse(fs.readFileSync(await d.path(), 'utf8')) : null;
 check("the fallback saves the cart; \"10'lu\" is not a pack at Robotistan", p2?.items?.map((i) => `${i.qty}x${i.packSize ?? 1}`).join(',') === '2x1,3x1', JSON.stringify(p2?.items));
+await page.goto('https://www.robotistan.com/sepet?degisen');
+await panelOf(page);
+const changed = page.getByRole('status').filter({ hasText: /bulundu/ });
+await changed.waitFor({ timeout: 15000 });
+check('one line is "1 kalem"; what was taken out is gone, and what changed is named', await changed.textContent() === '1 kalem bulundu (sepet). Okunamadığı için dışarıda kalanlar: NE555 Timer', await changed.textContent());
+
+await page.goto('https://www.motorobit.com/uye-siparisleri?yeni#/detail/2');
+await panelOf(page);
+const unread = page.getByRole('status').filter({ hasText: /satırları okunamıyor/ });
+await unread.waitFor({ timeout: 15000 }).catch(() => {});
+check('an order page that cannot be read offers no older cart', await unread.count() === 1 && await page.getByRole('button', { name: /Uygulamaya aktar/ }).isDisabled());
 check('no page errors', errors.length === 0, errors.join(' ; '));
 check('no requests to other hosts', external.length === 0, external.slice(0, 5).join(' '));
 

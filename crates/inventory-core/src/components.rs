@@ -3,9 +3,11 @@
 use rusqlite::{params, Connection, OptionalExtension, Row, Transaction};
 use serde_json::Value;
 
-use crate::db::{int, json_object, now, opt_f64, sql_opt_f64, text};
+use crate::custom_columns;
+use crate::db::{int, is_blank, json_object, now, opt_f64, sql_opt_f64, text};
 use crate::error::{invalid, CoreError, Result};
-use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, MAX_QUANTITY, UNCATEGORIZED};
+use crate::export::cell_text;
+use crate::model::{BomLink, Component, ComponentInput, CustomColumn, DeletedSnapshot, JsonObject, MAX_QUANTITY, UNCATEGORIZED};
 use crate::movements::record_movement;
 
 pub const COLUMNS: &str = "id, part_code, category, subcategory, quantity, package, manufacturer, mpn, \
@@ -72,6 +74,12 @@ fn finite(v: Option<f64>) -> Option<f64> {
 
 /// Validates and trims what the form sent.
 pub fn sanitize(input: &ComponentInput) -> Result<ComponentInput> {
+    sanitize_over(input, &[])
+}
+
+/// The same for a change to parts that hold these datasheet links. The old app took any text as a
+/// link; one that is there already may stay, or nothing else on the part could be changed.
+pub fn sanitize_over(input: &ComponentInput, stored_links: &[&str]) -> Result<ComponentInput> {
     let part_code = clean(&input.part_code, 128);
     if part_code.is_empty() {
         return Err(invalid("part_code is required"));
@@ -80,7 +88,8 @@ pub fn sanitize(input: &ComponentInput) -> Result<ComponentInput> {
         return Err(invalid(format!("quantity must be between 0 and {MAX_QUANTITY}")));
     }
     let url = clean(&input.datasheet_url, 2000);
-    if !url.is_empty() && !url.starts_with("https://") && !url.starts_with("http://") {
+    let is_link = url.starts_with("https://") || url.starts_with("http://");
+    if !url.is_empty() && !is_link && !stored_links.iter().any(|l| clean(l, 2000) == url) {
         return Err(invalid("datasheet_url must start with https:// or http://"));
     }
     let category = clean(&input.category, 80);
@@ -110,7 +119,7 @@ pub fn sanitize(input: &ComponentInput) -> Result<ComponentInput> {
     })
 }
 
-fn code_taken(tx: &Connection, part_code: &str, except_id: Option<i64>) -> Result<bool> {
+pub(crate) fn code_taken(tx: &Connection, part_code: &str, except_id: Option<i64>) -> Result<bool> {
     let n: i64 = tx.query_row(
         "SELECT COUNT(*) FROM components WHERE part_code = ?1 AND id <> ?2",
         params![part_code, except_id.unwrap_or(-1)],
@@ -210,11 +219,13 @@ pub fn update(tx: &Transaction, id: i64, c: &ComponentInput, reason: &str, batch
 }
 
 pub fn save(conn: &mut Connection, input: &ComponentInput) -> Result<Component> {
-    let c = sanitize(input)?;
     let tx = conn.transaction()?;
-    let out = match c.id {
-        Some(id) => update(&tx, id, &c, "edit", None)?,
-        None => insert(&tx, &c, "create", None)?,
+    let out = match input.id {
+        Some(id) => {
+            let stored = get(&tx, id)?.datasheet_url;
+            update(&tx, id, &sanitize_over(input, &[&stored])?, "edit", None)?
+        }
+        None => insert(&tx, &sanitize(input)?, "create", None)?,
     };
     tx.commit()?;
     Ok(out)
@@ -347,7 +358,7 @@ pub fn restore_in(tx: &Transaction, snapshot: &DeletedSnapshot, reason: &str, ba
 pub fn adjust_quantity(conn: &mut Connection, id: i64, delta: i64) -> Result<Component> {
     let tx = conn.transaction()?;
     let c = get(&tx, id)?;
-    let after = (c.quantity + delta).clamp(0, MAX_QUANTITY);
+    let after = c.quantity.saturating_add(delta).clamp(0, MAX_QUANTITY);
     if after != c.quantity {
         tx.execute("UPDATE components SET quantity = ?1, updated_at = ?2 WHERE id = ?3", params![after, now(), id])?;
         record_movement(&tx, id, &c.part_code, after - c.quantity, after, "adjust", None)?;
@@ -375,21 +386,114 @@ pub fn rename_category(conn: &mut Connection, from: &str, to: &str, parent: Opti
     Ok(n)
 }
 
-/// Merges duplicates into `keep_id`: quantities add up, empty fields are filled from the others,
-/// BOM lines move to the kept part (required quantities add up when both were on one BOM).
-pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: Option<&str>) -> Result<Component> {
-    let tx = conn.transaction()?;
-    let keep = get(&tx, keep_id)?;
+/// One value inside a line of notes.
+fn one_line(s: &str) -> String {
+    s.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" / ")
+}
+
+/// Whether notes say something already, as whole words: "Box 12" does not say "Box 1".
+fn says(notes: &str, what: &str) -> bool {
+    let goes_on = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    notes.match_indices(what).any(|(at, _)| {
+        let starts = !(goes_on(what.chars().next()) && goes_on(notes[..at].chars().next_back()));
+        let ends = !(goes_on(what.chars().next_back()) && goes_on(notes[at + what.len()..].chars().next()));
+        starts && ends
+    })
+}
+
+/// What `kept` cannot take over from a part that goes into it, as a line for its notes: code and
+/// count, then place, price and so on where the two differ. No words, the app has six languages.
+fn left_over(kept: &ComponentInput, o: &Component, own_columns: &[CustomColumn]) -> Option<String> {
+    let differs = |mine: &str, theirs: &str| {
+        let (mine, theirs) = (mine.trim(), theirs.trim());
+        !mine.is_empty() && !theirs.is_empty() && mine.to_lowercase() != theirs.to_lowercase()
+    };
+    let mut lost = Vec::new();
+    if differs(&kept.location, &o.location) {
+        lost.push(one_line(&o.location));
+    }
+    if let (Some(mine), Some(theirs)) = (kept.unit_price, o.unit_price) {
+        if mine != theirs {
+            lost.push(theirs.to_string());
+        }
+    }
+    for (mine, theirs) in [(&kept.package, &o.package), (&kept.manufacturer, &o.manufacturer), (&kept.mpn, &o.mpn)] {
+        if differs(mine, theirs) && differs(&o.part_code, theirs) {
+            lost.push(one_line(theirs));
+        }
+    }
+    for column in own_columns {
+        let value = |of: &JsonObject| of.get(&column.col_key).map(cell_text).unwrap_or_default();
+        let theirs = value(&o.custom_fields);
+        if differs(&value(&kept.custom_fields), &theirs) {
+            lost.push(format!("{}: {}", column.col_label, one_line(&theirs)));
+        }
+    }
+    let notes = o.notes.trim();
+    let taken_over = lost.is_empty() && kept.notes.trim().is_empty();
+    if !taken_over && !says(&kept.notes, notes) {
+        lost.push(one_line(notes));
+    }
+    (!lost.is_empty()).then(|| format!("{} x{} \u{b7} {}", o.part_code, o.quantity, lost.join(" \u{b7} ")))
+}
+
+/// The notes of two parts-list lines that become one: the designators of both, each once.
+fn join_notes(a: &str, b: &str) -> String {
+    let known = |s: &str| a.split([',', ';', '\n']).any(|p| p.trim() == s);
+    let mut out = a.trim().to_string();
+    for part in b.split([',', ';', '\n']).map(str::trim).filter(|p| !p.is_empty() && !known(p)) {
+        if !out.is_empty() {
+            out.push_str(", ");
+        }
+        out.push_str(part);
+    }
+    out
+}
+
+/// Puts a line on the parts list of its project, for `component_id`. A part is on a list once: when
+/// it is there already the counts add up and the designators of both stay.
+pub(crate) fn join_line(tx: &Transaction, line: &BomLink, component_id: i64) -> Result<()> {
+    let there: Option<(i64, i64, String)> = tx
+        .query_row(
+            "SELECT id, required_qty, note FROM project_components WHERE project_id = ?1 AND component_id = ?2",
+            params![line.project_id, component_id],
+            |r| Ok((r.get(0)?, int(r, 1), text(r, 2))),
+        )
+        .optional()?;
+    match there {
+        Some((id, required, note)) => tx.execute(
+            "UPDATE project_components SET required_qty = ?1, note = ?2, updated_at = ?3 WHERE id = ?4",
+            params![required.saturating_add(line.required_qty).min(MAX_QUANTITY), join_notes(&note, &line.note), now(), id],
+        )?,
+        None => tx.execute(
+            "INSERT INTO project_components (project_id, component_id, required_qty, note, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![line.project_id, component_id, line.required_qty, line.note, line.created_at, now()],
+        )?,
+    };
+    Ok(())
+}
+
+/// Merges duplicates into `keep_id`: quantities add up, empty fields are filled from the others and
+/// what cannot be kept goes into the notes. Parts-list lines move to the kept part.
+pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Option<&str>) -> Result<Component> {
+    let keep = get(tx, keep_id)?;
     let mut merged = ComponentInput::from(&keep);
-    let mut others = Vec::new();
+    let mut others = Vec::<Component>::new();
     for &id in merge_ids {
-        if id == keep_id {
+        if id == keep_id || others.iter().any(|o| o.id == id) {
             continue;
         }
-        others.push(get(&tx, id)?);
+        others.push(get(tx, id)?);
     }
+    let own_columns = custom_columns::list(tx)?;
     for o in &others {
-        merged.quantity = (merged.quantity + o.quantity).min(MAX_QUANTITY);
+        match left_over(&merged, o, &own_columns) {
+            Some(line) if merged.notes.trim().is_empty() => merged.notes = line,
+            Some(line) => merged.notes = format!("{}\n{line}", merged.notes.trim_end()),
+            None => fill(&mut merged.notes, &o.notes, false),
+        }
+        merged.quantity = merged.quantity.saturating_add(o.quantity).min(MAX_QUANTITY);
         fill(&mut merged.category, &o.category, true);
         fill(&mut merged.subcategory, &o.subcategory, false);
         fill(&mut merged.package, &o.package, false);
@@ -401,49 +505,25 @@ pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: 
         fill(&mut merged.tolerance, &o.tolerance, false);
         fill(&mut merged.description, &o.description, false);
         fill(&mut merged.datasheet_url, &o.datasheet_url, false);
-        fill(&mut merged.notes, &o.notes, false);
         fill(&mut merged.image_path, &o.image_path, false);
         merged.voltage_max = merged.voltage_max.or(o.voltage_max);
         merged.current_max = merged.current_max.or(o.current_max);
         merged.power_rating = merged.power_rating.or(o.power_rating);
         merged.unit_price = merged.unit_price.or(o.unit_price);
-        for (k, v) in &o.attributes {
-            merged.attributes.entry(k.clone()).or_insert_with(|| v.clone());
-        }
-        for (k, v) in &o.custom_fields {
-            merged.custom_fields.entry(k.clone()).or_insert_with(|| v.clone());
-        }
-    }
-    // Move BOM lines before the others are deleted.
-    for o in &others {
-        for link in bom_links_for(&tx, &[o.id])? {
-            let existing: Option<i64> = tx
-                .query_row(
-                    "SELECT id FROM project_components WHERE project_id = ?1 AND component_id = ?2",
-                    params![link.project_id, keep_id],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            match existing {
-                Some(eid) => {
-                    tx.execute(
-                        "UPDATE project_components SET required_qty = required_qty + ?1, updated_at = ?2 WHERE id = ?3",
-                        params![link.required_qty, now(), eid],
-                    )?;
-                }
-                None => {
-                    tx.execute(
-                        "UPDATE project_components SET component_id = ?1, updated_at = ?2 WHERE id = ?3",
-                        params![keep_id, now(), link.id],
-                    )?;
+        for (from, to) in [(&o.attributes, &mut merged.attributes), (&o.custom_fields, &mut merged.custom_fields)] {
+            for (k, v) in from {
+                if is_blank(to.get(k)) {
+                    to.insert(k.clone(), v.clone());
                 }
             }
         }
     }
-    let other_ids: Vec<i64> = others.iter().map(|o| o.id).collect();
     for o in &others {
+        for line in bom_links_for(tx, &[o.id])? {
+            join_line(tx, &line, keep_id)?;
+        }
         if o.quantity != 0 {
-            record_movement(&tx, o.id, &o.part_code, -o.quantity, 0, "merge", None)?;
+            record_movement(tx, o.id, &o.part_code, -o.quantity, 0, "merge", None)?;
         }
         tx.execute("DELETE FROM project_components WHERE component_id = ?1", [o.id])?;
         tx.execute("DELETE FROM components WHERE id = ?1", [o.id])?;
@@ -454,11 +534,9 @@ pub fn merge(conn: &mut Connection, keep_id: i64, merge_ids: &[i64], part_code: 
             merged.part_code = code;
         }
     }
-    let merged = sanitize(&merged)?;
-    let out = update(&tx, keep_id, &merged, "merge", None)?;
-    let _ = other_ids;
-    tx.commit()?;
-    Ok(out)
+    let stored: Vec<&str> = others.iter().chain([&keep]).map(|c| c.datasheet_url.as_str()).collect();
+    let merged = sanitize_over(&merged, &stored)?;
+    update(tx, keep_id, &merged, "merge", None)
 }
 
 fn fill(target: &mut String, source: &str, is_category: bool) {
@@ -485,13 +563,37 @@ pub struct ComponentPatch {
     pub current_max: Option<f64>,
     /// The storage place (moving parts into a box, renaming a box); an empty string clears it.
     pub location: Option<String>,
+    /// Pieces put in (more than 0) or taken out. More than there are is a conflict, never a guess.
+    pub quantity_delta: Option<i64>,
 }
 
-pub fn apply_patches(conn: &mut Connection, patches: &[ComponentPatch], reason: &str) -> Result<usize> {
+/// Duplicates to put together: `merge_ids` go into `keep_id`.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct MergeGroup {
+    pub keep_id: i64,
+    pub merge_ids: Vec<i64>,
+    /// The code the kept part gets; its own when empty.
+    pub part_code: Option<String>,
+}
+
+/// Patches, then merges, all or nothing. Returns how many parts changed or went into another one.
+pub fn apply_bulk(conn: &mut Connection, patches: &[ComponentPatch], merges: &[MergeGroup], reason: &str) -> Result<usize> {
     let tx = conn.transaction()?;
-    let mut n = 0;
+    let mut touched: std::collections::BTreeSet<i64> = apply_patches_in(&tx, patches, reason)?.into_iter().collect();
+    for m in merges {
+        merge_in(&tx, m.keep_id, &m.merge_ids, m.part_code.as_deref())?;
+        touched.insert(m.keep_id);
+        touched.extend(&m.merge_ids);
+    }
+    tx.commit()?;
+    Ok(touched.len())
+}
+
+fn apply_patches_in(tx: &Transaction, patches: &[ComponentPatch], reason: &str) -> Result<Vec<i64>> {
+    let mut changed = Vec::new();
     for p in patches {
-        let current = match get(&tx, p.id) {
+        let current = match get(tx, p.id) {
             Ok(c) => c,
             Err(CoreError::NotFound(_)) => continue,
             Err(e) => return Err(e),
@@ -530,10 +632,15 @@ pub fn apply_patches(conn: &mut Connection, patches: &[ComponentPatch], reason: 
         if let Some(v) = &p.location {
             next.location = v.clone();
         }
-        let next = sanitize(&next)?;
-        update(&tx, p.id, &next, reason, None)?;
-        n += 1;
+        if let Some(delta) = p.quantity_delta {
+            next.quantity =
+                current.quantity.checked_add(delta).filter(|q| (0..=MAX_QUANTITY).contains(q)).ok_or_else(|| {
+                    CoreError::Conflict(format!("{}: {} in stock, change by {delta}", current.part_code, current.quantity))
+                })?;
+        }
+        let next = sanitize_over(&next, &[&current.datasheet_url])?;
+        update(tx, p.id, &next, reason, None)?;
+        changed.push(p.id);
     }
-    tx.commit()?;
-    Ok(n)
+    Ok(changed)
 }

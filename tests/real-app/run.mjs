@@ -6,9 +6,14 @@
 // The app passes WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS to WebView2 itself (src-tauri/src/lib.rs),
 // which is how the DevTools port is opened here.
 //
-// Usage: node tests/real-app/run.mjs [path-to-exe]. Writes screenshots to test-results/real-app/.
+// Usage: node tests/real-app/run.mjs [path-to-exe] [--test-build]. Writes screenshots to
+// test-results/real-app/. In CI it tests the very exe that ships. On a developer's computer use
+// `npm run test:app`: it builds the app with an identifier of its own (src-tauri/tauri.test.conf.json),
+// so the run has its own data folder, WebView2 profile and single-instance lock, and its window opens
+// off screen, where nobody can mistake it for the real inventory.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
@@ -19,22 +24,32 @@ if (process.platform !== 'win32') {
   process.exit(0);
 }
 
-// This run deletes the app's real data folder (it needs an empty first start). That is fine on a
-// fresh CI runner and would destroy the owner's inventory on their laptop, so it refuses to run
-// outside CI unless explicitly told to.
-if (!process.env.CI && !process.argv.includes('--delete-my-app-data')) {
-  console.log('Refusing: this run deletes %APPDATA%\\com.bugragungoz.component-inventory.');
-  console.log('It runs in CI. On a real machine, back that folder up and pass --delete-my-app-data.');
+const identifierIn = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'src-tauri', file), 'utf8')).identifier;
+const testBuild = process.argv.includes('--test-build');
+const identifier = identifierIn(testBuild ? 'tauri.test.conf.json' : 'tauri.conf.json');
+const exe = process.argv.slice(2).find((a) => !a.startsWith('--'))
+  ?? path.join(process.env.CARGO_TARGET_DIR ?? path.join(ROOT, 'target'), 'release', 'component-inventory.exe');
+
+// This run deletes the data folder of the app it tests (it needs an empty first start). That is fine
+// for the shipped exe on a fresh CI runner; on anyone's computer it would destroy their inventory, so
+// there it only runs a test build, and only after finding the test identifier inside the exe.
+if (!testBuild && !process.env.CI) {
+  console.log(`Refusing: this run deletes %APPDATA%\\${identifier}. Use "npm run test:app" on your own computer.`);
   process.exit(2);
 }
-
-const exe = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'target', 'release', 'component-inventory.exe');
-const dataDir = path.join(process.env.APPDATA, 'com.bugragungoz.component-inventory');
+if (testBuild && !fs.readFileSync(exe).includes(identifier)) {
+  console.log(`Refusing: ${exe} is not a test build (no "${identifier}" in it).`);
+  process.exit(2);
+}
+const dataDir = path.join(process.env.APPDATA, identifier);
+const webviewDir = path.join(process.env.LOCALAPPDATA, identifier);
+const removeFolder = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
 const dbFile = path.join(dataDir, 'component_inventory.db');
 const shots = path.join(ROOT, 'test-results', 'real-app');
 fs.mkdirSync(shots, { recursive: true });
 const PORT = 9333;
-const ENV = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` };
+// Without the second switch WebView2 stops drawing a window nobody can see.
+const ENV = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --disable-backgrounding-occluded-windows` };
 
 let failed = 0;
 const check = (name, cond, extra = '') => {
@@ -80,42 +95,83 @@ async function portOpen() {
   return null;
 }
 
-/** Starts the app, connects to its WebView2 and waits for the first screen. */
+/** The window's page. WebView2 answers on the DevTools port before it has created the page. */
+async function windowPage(browser) {
+  for (let i = 0; i < 300; i++) {
+    const page = browser.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith('devtools'));
+    if (page) return page;
+    await sleep(100);
+  }
+  throw new Error('WebView2 opened its DevTools port but no page in 30 s');
+}
+
+/**
+ * Starts the app, connects to its WebView2 and waits for the first screen. The app is ended again when
+ * any of that fails: a copy left running keeps the database open and breaks every later part.
+ */
 async function launch(name, args = []) {
   const t0 = Date.now();
   const app = spawn(exe, args, { env: ENV, stdio: 'inherit' });
   let exited = null;
   app.on('exit', (code) => { exited = code; });
-  let host = null;
-  for (let i = 0; i < 90 && !host; i++) {
-    if (exited !== null) {
-      diagnostics();
-      throw new Error(`${name}: the app exited with code ${exited} before its window opened`);
-    }
-    host = await portOpen();
-    if (!host) await sleep(1000);
-  }
-  if (!host) {
-    diagnostics();
-    throw new Error(`${name}: WebView2 did not open its DevTools port in 90 s`);
-  }
-  const browser = await chromium.connectOverCDP(`http://${host}:${PORT}`);
-  const pages = browser.contexts()[0].pages();
-  const page = pages.find((p) => !p.url().startsWith('devtools')) ?? pages[0];
-  const errors = [];
-  const consoleLines = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleLines.push(`${m.type()}: ${m.text()}`.slice(0, 300)); });
-  await page.waitForSelector('.app, .startup-error', { timeout: 60_000 });
-  const startMs = Date.now() - t0;
+  let browser = null;
+  // By process id, with its WebView2 processes: ending by name would also end an installed copy.
   async function close() {
-    await browser.close().catch(() => {});
-    app.kill();
-    spawnSync('taskkill', ['/IM', path.basename(exe), '/F'], { stdio: 'ignore' });
-    for (let i = 0; i < 30 && (await portOpen()); i++) await sleep(500);
-    await sleep(1000);
+    await browser?.close().catch(() => {});
+    if (exited === null) spawnSync('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+    for (let i = 0; i < 80 && (exited === null || (await portOpen())); i++) await sleep(250);
   }
-  return { app, page, errors, consoleLines, startMs, close };
+  try {
+    let host = null;
+    for (let i = 0; i < 360 && !host; i++) {
+      if (exited !== null) throw new Error(`${name}: the app exited with code ${exited} before its window opened`);
+      host = await portOpen();
+      if (!host) await sleep(250);
+    }
+    if (!host) throw new Error(`${name}: WebView2 did not open its DevTools port in 90 s`);
+    browser = await chromium.connectOverCDP(`http://${host}:${PORT}`);
+    const page = await windowPage(browser);
+    const errors = [];
+    const consoleLines = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleLines.push(`${m.type()}: ${m.text()}`.slice(0, 300)); });
+    await page.waitForSelector('.app, .startup-error', { timeout: 60_000 });
+    const startMs = Date.now() - t0;
+    const { data_dir: opened } = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('startup_status'));
+    if (path.resolve(opened) !== path.resolve(dataDir)) {
+      await close();
+      console.log(`Stopped: the app opened ${opened}, not ${dataDir}.`);
+      process.exit(2);
+    }
+    return { app, page, errors, consoleLines, startMs, close };
+  } catch (e) {
+    diagnostics();
+    await close();
+    throw e;
+  }
+}
+
+/**
+ * Every start registers the component-inventory:// links for the exe that started. On a developer's
+ * computer that takes them from the installed app; this puts the old registration back at the end.
+ */
+function keepLinkHandler() {
+  const key = 'HKCU\\Software\\Classes\\component-inventory';
+  const copy = path.join(os.tmpdir(), `component-inventory-links-${process.pid}.reg`);
+  const had = spawnSync('reg', ['export', key, copy, '/y'], { stdio: 'ignore' }).status === 0;
+  process.on('exit', () => {
+    spawnSync('reg', ['delete', key, '/f'], { stdio: 'ignore' });
+    if (!had) return;
+    if (spawnSync('reg', ['import', copy], { stdio: 'ignore' }).status === 0) fs.rmSync(copy, { force: true });
+    else console.log(`The link registration could not be put back; it is in ${copy}.`);
+  });
+}
+if (testBuild) keepLinkHandler();
+
+/** Whether Windows opens component-inventory:// links with the exe under test, not with an installed copy. */
+function linksOpenTheTestedExe() {
+  const r = spawnSync('reg', ['query', 'HKCU\\Software\\Classes\\component-inventory\\shell\\open\\command', '/ve'], { encoding: 'utf8' });
+  return (r.stdout ?? '').toLowerCase().includes(path.resolve(exe).toLowerCase());
 }
 
 /** One part of the run; a failure is reported and the next part still runs. */
@@ -136,7 +192,8 @@ async function part(name, fn) {
 }
 
 // 1. A first start on an empty profile.
-fs.rmSync(dataDir, { recursive: true, force: true });
+removeFolder(dataDir);
+if (testBuild) removeFolder(webviewDir);
 await part('first start on an empty profile', async (keep) => {
   const s = keep(await launch('empty'));
   check('the app starts', await s.page.locator('.app').count() === 1, `${s.startMs} ms to the first screen`);
@@ -159,11 +216,26 @@ await part('first start on an empty profile', async (keep) => {
     check('the PDF review lists every line', await s.page.locator('.review-table tbody tr').count() === want.length);
     await s.page.locator('.review-head').getByRole('button', { name: 'Cancel', exact: true }).click();
   }
+
+  // A scan has no text: Windows recognizes it. A computer without that part of Windows says so instead.
+  await s.page.setInputFiles('input[type=file]', path.join(ROOT, 'test-fixtures/orders/pdf/scanned-order.pdf'));
+  const scanned = await Promise.race([
+    s.page.waitForSelector('.review', { timeout: 60_000 }).then(() => 'review', () => 'nothing'),
+    s.page.getByText('no text could be recognized').waitFor({ timeout: 60_000 }).then(() => 'refused', () => 'nothing'),
+  ]);
+  check('a scanned order is read, or refused with the reason', scanned !== 'nothing', scanned);
+  await shot(s.page, 'pdf-scan');
+  if (scanned === 'review') {
+    const read = await s.page.locator('.review-table tbody tr').evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll('input:not([type=checkbox])')].map((i) => i.value).join(' ')));
+    check('its lines and counts are those on the paper', ['LM358DR 5', 'IRFZ44N 12', 'BC547B 250', '1N4148W 100'].every((w) => read.some((r) => r.startsWith(w))), read.join(' ; '));
+    check('and the review asks to compare it with the paper', await s.page.getByText('Lines may be missing').isVisible());
+    await s.page.locator('.review-head').getByRole('button', { name: 'Cancel', exact: true }).click();
+  }
   return s;
 });
 
 // 2. The owner's situation: an old (schema 0) database.
-fs.rmSync(dataDir, { recursive: true, force: true });
+removeFolder(dataDir);
 fs.mkdirSync(dataDir, { recursive: true });
 const seed = new DatabaseSync(dbFile);
 seed.exec(fs.readFileSync(path.join(ROOT, 'test-fixtures/db/v0-schema.sql'), 'utf8'));
@@ -226,8 +298,10 @@ await part('the old database, questions, backups, a deep link and single instanc
   // A deep link while the app runs: Windows starts a second copy, single-instance hands the link
   // to this one, and the review screen opens.
   const pieces = totalPieces();
-  spawnSync('cmd.exe', ['/c', 'start', '""', link([{ name: '91K 603 SMD Direnç - 10 Adet', qty: 10 }])], { stdio: 'inherit' });
-  const opened = await page.waitForSelector('.review', { timeout: 30_000 }).then(() => true, () => false);
+  const registered = linksOpenTheTestedExe();
+  check('the app registered component-inventory:// links for itself', registered);
+  if (registered) spawnSync('cmd.exe', ['/c', 'start', '""', link([{ name: '91K 603 SMD Direnç - 10 Adet', qty: 10 }])], { stdio: 'inherit' });
+  const opened = registered && await page.waitForSelector('.review', { timeout: 30_000 }).then(() => true, () => false);
   check('a component-inventory:// link reaches the running app and opens the review', opened);
   if (opened) {
     check('the pack rule applies in the real app (10 x 10 = 100)', (await page.locator('.review-table tbody tr .why').first().innerText()).trim() === '100');
@@ -281,6 +355,6 @@ await part('100,000 parts in the real app', async (keep) => {
   return s;
 });
 
-spawnSync('taskkill', ['/IM', path.basename(exe), '/F'], { stdio: 'ignore' });
+if (testBuild) for (const dir of [dataDir, webviewDir]) removeFolder(dir);
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
 process.exit(failed ? 1 : 0);

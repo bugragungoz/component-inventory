@@ -5,16 +5,16 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::components::{self, ComponentPatch};
-use crate::core::Core;
+use crate::components::{self, ComponentPatch, MergeGroup};
+use crate::core::{Backed, Core};
 use crate::custom_columns::{self, CustomColumnInput};
 use crate::error::Result;
 use crate::imports::{self, ImportBatch, ImportBatchDetail, ImportRequest, ImportResult, UndoResult};
 use crate::model::*;
 use crate::projects::{self, BomLineInput, BomLinePatch, ProjectPatch};
 use crate::settings::{self, AppSettings};
-use crate::sync::SyncStatus;
-use crate::{backup, diff, movements, schema};
+use crate::sync::{Outcome, SyncStatus};
+use crate::{backup, diff, import_undo, movements};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -60,26 +60,29 @@ pub struct RenameCategoryArgs {
     pub parent: Option<String>,
 }
 
+/// What a bulk change did. `backup_file` and `generation` are what `undo_bulk` takes; both are empty
+/// (and 0) when there is nothing to take back that way.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct CountResult {
     pub count: i64,
-    #[serde(default)]
     pub backup_file: String,
+    pub generation: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PatchArgs {
+/// A bulk change: patches, then merges, all or nothing, after one backup.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BulkArgs {
     pub patches: Vec<ComponentPatch>,
-    #[serde(default)]
+    pub merges: Vec<MergeGroup>,
     pub reason: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MergeArgs {
-    pub keep_id: i64,
-    pub merge_ids: Vec<i64>,
-    #[serde(default)]
-    pub part_code: Option<String>,
+pub struct UndoBulkArgs {
+    pub backup_file: String,
+    pub generation: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -201,12 +204,12 @@ macro_rules! for_each_command {
             restore_components(RestoreComponentsArgs) -> RestoreReport,
             adjust_quantity(AdjustArgs) -> Component,
             rename_category(RenameCategoryArgs) -> CountResult,
-            apply_patches(PatchArgs) -> CountResult,
-            merge_components(MergeArgs) -> Component,
+            apply_bulk(BulkArgs) -> CountResult,
+            undo_bulk(UndoBulkArgs) -> RestoreBackupResult,
             list_movements(MovementArgs) -> Vec<Movement>,
             list_custom_columns(NoArgs) -> Vec<CustomColumn>,
             save_custom_column(SaveCustomColumnArgs) -> CustomColumn,
-            delete_custom_column(IdArgs) -> (),
+            delete_custom_column(IdArgs) -> CountResult,
             get_settings(NoArgs) -> AppSettings,
             update_settings(UpdateSettingsArgs) -> AppSettings,
             import_legacy_settings(LegacySettingsArgs) -> AppSettings,
@@ -214,6 +217,7 @@ macro_rules! for_each_command {
             list_imports(NoArgs) -> Vec<ImportBatch>,
             get_import(IdArgs) -> ImportBatchDetail,
             undo_import(IdArgs) -> UndoResult,
+            preview_undo_import(IdArgs) -> UndoResult,
             list_projects(NoArgs) -> Vec<Project>,
             create_project(CreateProjectArgs) -> Project,
             update_project(UpdateProjectArgs) -> Project,
@@ -234,6 +238,8 @@ macro_rules! for_each_command {
             search_library(SearchArgs) -> Vec<LibraryPart>,
             lookup_library(CodesArgs) -> Vec<Option<LibraryPart>>,
             sync_status(NoArgs) -> SyncStatus,
+            replace_drive_copy(NoArgs) -> SyncStatus,
+            load_drive_copy(NoArgs) -> RestoreBackupResult,
             sync_now(NoArgs) -> SyncStatus
         }
     };
@@ -276,9 +282,9 @@ pub fn save_component(core: &Core, a: SaveComponentArgs) -> Result<Component> {
 
 pub fn delete_components(core: &Core, a: IdsArgs) -> Result<DeletedSnapshot> {
     if a.ids.len() > 1 {
-        core.backup("pre-delete")?;
+        return core.write_with_backup("pre-delete", |c, _| components::delete(c, &a.ids, "bulk-delete")).map(|done| done.value);
     }
-    core.write(|c| components::delete(c, &a.ids, if a.ids.len() > 1 { "bulk-delete" } else { "delete" }))
+    core.write(|c| components::delete(c, &a.ids, "delete"))
 }
 
 pub fn restore_components(core: &Core, a: RestoreComponentsArgs) -> Result<RestoreReport> {
@@ -289,21 +295,26 @@ pub fn adjust_quantity(core: &Core, a: AdjustArgs) -> Result<Component> {
     core.write(|c| components::adjust_quantity(c, a.id, a.delta))
 }
 
+impl From<Backed<usize>> for CountResult {
+    fn from(b: Backed<usize>) -> Self {
+        CountResult { count: b.value as i64, backup_file: b.backup.file_name, generation: b.generation }
+    }
+}
+
 pub fn rename_category(core: &Core, a: RenameCategoryArgs) -> Result<CountResult> {
-    let n = core.write(|c| components::rename_category(c, &a.from, &a.to, a.parent.as_deref()))?;
-    Ok(CountResult { count: n as i64, backup_file: String::new() })
+    core.write_with_backup("pre-bulk", |c, _| components::rename_category(c, &a.from, &a.to, a.parent.as_deref())).map(CountResult::from)
 }
 
-pub fn apply_patches(core: &Core, a: PatchArgs) -> Result<CountResult> {
-    let b = core.backup("pre-bulk")?;
+pub fn apply_bulk(core: &Core, a: BulkArgs) -> Result<CountResult> {
     let reason = if a.reason.trim().is_empty() { "bulk".to_string() } else { a.reason.chars().take(40).collect() };
-    let n = core.write(|c| components::apply_patches(c, &a.patches, &reason))?;
-    Ok(CountResult { count: n as i64, backup_file: b.file_name })
+    core.write_with_backup("pre-bulk", |c, _| components::apply_bulk(c, &a.patches, &a.merges, &reason)).map(CountResult::from)
 }
 
-pub fn merge_components(core: &Core, a: MergeArgs) -> Result<Component> {
-    core.backup("pre-bulk")?;
-    core.write(|c| components::merge(c, a.keep_id, &a.merge_ids, a.part_code.as_deref()))
+/// Takes back a bulk change by restoring the backup made right before it. Only while nothing else was
+/// written since: later work is never thrown away without the owner choosing a backup themself.
+pub fn undo_bulk(core: &Core, a: UndoBulkArgs) -> Result<RestoreBackupResult> {
+    let (safety_backup, migration) = core.restore(&a.backup_file, Some(a.generation))?;
+    Ok(RestoreBackupResult { safety_backup, migration })
 }
 
 pub fn list_movements(core: &Core, a: MovementArgs) -> Result<Vec<Movement>> {
@@ -318,8 +329,8 @@ pub fn save_custom_column(core: &Core, a: SaveCustomColumnArgs) -> Result<Custom
     core.write(|c| custom_columns::save(c, &a.column))
 }
 
-pub fn delete_custom_column(core: &Core, a: IdArgs) -> Result<()> {
-    core.write(|c| custom_columns::delete(c, a.id))
+pub fn delete_custom_column(core: &Core, a: IdArgs) -> Result<CountResult> {
+    core.write_with_backup("pre-bulk", |c, _| custom_columns::delete(c, a.id)).map(CountResult::from)
 }
 
 pub fn get_settings(core: &Core, _: NoArgs) -> Result<AppSettings> {
@@ -336,10 +347,9 @@ pub fn import_legacy_settings(core: &Core, a: LegacySettingsArgs) -> Result<AppS
 }
 
 pub fn apply_import(core: &Core, a: ApplyImportArgs) -> Result<ImportResult> {
-    // Checked before the backup, so a bad request does not leave a backup behind.
-    imports::consolidate(&a.request.rows)?;
-    let b = core.backup("pre-import")?;
-    core.write(|c| imports::apply(c, &a.request, &b.file_name))
+    // Checked before the backup is written: a bad line is the usual reason to refuse an import.
+    imports::consolidate(&a.request.rows, &imports::PartCodes::default())?;
+    core.write_with_backup("pre-import", |c, b| imports::apply(c, &a.request, &b.file_name)).map(|done| done.value)
 }
 
 pub fn list_imports(core: &Core, _: NoArgs) -> Result<Vec<ImportBatch>> {
@@ -350,10 +360,13 @@ pub fn get_import(core: &Core, a: IdArgs) -> Result<ImportBatchDetail> {
     core.read(|c| imports::get_batch(c, a.id))
 }
 
+/// What undoing this import would do now; nothing changes.
+pub fn preview_undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
+    core.read(|c| import_undo::preview_undo(c, a.id))
+}
+
 pub fn undo_import(core: &Core, a: IdArgs) -> Result<UndoResult> {
-    core.read(|c| imports::get_batch(c, a.id))?;
-    let b = core.backup("pre-undo")?;
-    core.write(|c| imports::undo(c, a.id, &b.file_name))
+    core.write_with_backup("pre-undo", |c, b| import_undo::undo(c, a.id, &b.file_name)).map(|done| done.value)
 }
 
 pub fn list_projects(core: &Core, _: NoArgs) -> Result<Vec<Project>> {
@@ -397,7 +410,7 @@ pub fn add_bom_lines(core: &Core, a: AddBomLinesArgs) -> Result<CountResult> {
             n += 1;
         }
         tx.commit()?;
-        Ok(CountResult { count: n, backup_file: String::new() })
+        Ok(CountResult { count: n, ..Default::default() })
     })
 }
 
@@ -423,20 +436,17 @@ pub fn list_backups(core: &Core, _: NoArgs) -> Result<Vec<BackupEntry>> {
 }
 
 pub fn restore_backup(core: &Core, a: FileArgs) -> Result<RestoreBackupResult> {
-    let path = backup::resolve(&core.paths.backups_dir, &a.file_name)?;
-    backup::check_is_inventory(&path)?;
-    let safety = core.backup("pre-restore")?;
-    let migration = core.write(|c| {
-        backup::restore_into(c, &path)?;
-        schema::migrate(c)
-    })?;
-    Ok(RestoreBackupResult { safety_backup: safety, migration })
+    let (safety_backup, migration) = core.restore(&a.file_name, None)?;
+    Ok(RestoreBackupResult { safety_backup, migration })
 }
 
 pub fn diff_backup(core: &Core, a: FileArgs) -> Result<BackupDiff> {
     let path = backup::resolve(&core.paths.backups_dir, &a.file_name)?;
-    let old = backup::read_components(&path)?;
-    let now = core.read(components::list)?;
+    backup::check(&path)?;
+    // Compared as it would come back: an old backup gets today's schema first.
+    let staged = backup::Staged::new(&path, &core.paths.data_dir)?;
+    let old = diff::State::read(staged.conn()?)?;
+    let now = core.read(diff::State::read)?;
     Ok(diff::diff(&old, &now))
 }
 
@@ -470,6 +480,29 @@ pub fn sync_status(core: &Core, _: NoArgs) -> Result<SyncStatus> {
 
 /// Writes the Drive snapshot now (when Drive sync is on). Errors are reported in the status,
 /// not thrown, so a missing Drive folder never blocks a save.
+fn drive_copy_path(core: &Core) -> Result<std::path::PathBuf> {
+    let s = core.read(settings::get)?;
+    let folder = s.drive_folder.ok_or_else(|| crate::error::invalid("no Drive folder chosen"))?;
+    Ok(crate::sync::copy_path(&folder, &s.drive_base_name))
+}
+
+/// Writes this inventory over the copy another one left in the folder. That copy stays there under a
+/// name of its own.
+pub fn replace_drive_copy(core: &Core, a: NoArgs) -> Result<SyncStatus> {
+    crate::sync::keep_beside(&drive_copy_path(core)?)?;
+    sync_now(core, a)
+}
+
+/// Goes over to the inventory in the Drive folder: a new computer, or the other one of two. The
+/// inventory that was here is a backup afterwards.
+pub fn load_drive_copy(core: &Core, _: NoArgs) -> Result<RestoreBackupResult> {
+    let path = drive_copy_path(core)?;
+    let copy = backup::take_in(&path, &core.paths.backups_dir, "drive")?;
+    let (safety_backup, migration) = core.restore(&copy.file_name, None)?;
+    crate::sync::adopt(core, std::path::Path::new(&copy.path))?;
+    Ok(RestoreBackupResult { safety_backup, migration })
+}
+
 pub fn sync_now(core: &Core, _: NoArgs) -> Result<SyncStatus> {
     let s = core.read(settings::get)?;
     let (Some(folder), true) = (s.drive_folder.clone(), s.drive_enabled) else {
@@ -477,17 +510,25 @@ pub fn sync_now(core: &Core, _: NoArgs) -> Result<SyncStatus> {
         *st = SyncStatus { state: "off".into(), ..Default::default() };
         return Ok(st.clone());
     };
-    let generation = core.generation();
-    let result = core.read(|c| crate::sync::write_snapshot(c, &folder, &s.drive_base_name));
+    let _turn = core.syncing.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (generation, result) = crate::sync::write_snapshot(core, &folder, &s.drive_base_name);
     let mut st = core.sync.lock().map_err(|_| crate::error::invalid("sync lock poisoned"))?;
+    st.folder = Some(folder);
+    st.last_error = None;
+    st.other = None;
     match result {
-        Ok(files) => {
+        Ok(Outcome::Written(files)) => {
             core.mark_synced(generation);
-            *st = SyncStatus { state: "ok".into(), folder: Some(folder), last_sync_at: Some(crate::db::now()), last_error: None, files };
+            st.state = "ok".into();
+            st.last_sync_at = Some(crate::db::now());
+            st.files = files;
+        }
+        Ok(Outcome::Other(other)) => {
+            st.state = "other".into();
+            st.other = Some(other);
         }
         Err(e) => {
             st.state = "error".into();
-            st.folder = Some(folder);
             st.last_error = Some(e.to_string());
         }
     }

@@ -12,13 +12,12 @@ export const api = {
   restoreComponents: (snapshot: T.DeletedSnapshot) => call<T.RestoreReport>('restore_components', { snapshot }),
   adjustQuantity: (id: number, delta: number) => call<T.Component>('adjust_quantity', { id, delta }),
   renameCategory: (from: string, to: string, parent: string | null) => call<T.CountResult>('rename_category', { from, to, parent }),
-  applyPatches: (patches: T.ComponentPatch[], reason: string) => call<T.CountResult>('apply_patches', { patches, reason }),
-  mergeComponents: (keepId: number, mergeIds: number[], partCode: string | null) =>
-    call<T.Component>('merge_components', { keep_id: keepId, merge_ids: mergeIds, part_code: partCode }),
+  applyBulk: (change: T.BulkChange) => call<T.CountResult>('apply_bulk', change),
+  undoBulk: (done: T.CountResult) => call<T.RestoreBackupResult>('undo_bulk', { backup_file: done.backup_file, generation: done.generation }),
   listMovements: (componentId: number, limit = 50) => call<T.Movement[]>('list_movements', { component_id: componentId, limit }),
   listCustomColumns: () => call<T.CustomColumn[]>('list_custom_columns'),
   saveCustomColumn: (column: T.CustomColumnInput) => call<T.CustomColumn>('save_custom_column', { column }),
-  deleteCustomColumn: (id: number) => call<null>('delete_custom_column', { id }),
+  deleteCustomColumn: (id: number) => call<T.CountResult>('delete_custom_column', { id }),
   getSettings: () => call<T.AppSettings>('get_settings'),
   updateSettings: (patch: Partial<T.AppSettings>) => call<T.AppSettings>('update_settings', { patch }),
   importLegacySettings: (values: Record<string, string>) => call<T.AppSettings>('import_legacy_settings', { values }),
@@ -26,6 +25,8 @@ export const api = {
   listImports: () => call<T.ImportBatch[]>('list_imports'),
   getImport: (id: number) => call<T.ImportBatchDetail>('get_import', { id }),
   undoImport: (id: number) => call<T.UndoResult>('undo_import', { id }),
+  /** What undoing it would do now; nothing changes. */
+  previewUndoImport: (id: number) => call<T.UndoResult>('preview_undo_import', { id }),
   listProjects: () => call<T.Project[]>('list_projects'),
   createProject: (name: string) => call<T.Project>('create_project', { name }),
   updateProject: (patch: T.ProjectPatch) => call<T.Project>('update_project', { patch }),
@@ -47,9 +48,17 @@ export const api = {
   lookupLibrary: async (codes: string[]) => (await call<Array<T.LibraryPart | null>>('lookup_library', { codes })).map((p) => (p ? withTaxonomy(p) : null)),
   syncStatus: () => call<T.SyncStatus>('sync_status'),
   syncNow: () => call<T.SyncStatus>('sync_now'),
+  /** Writes over another inventory's copy; that copy stays in the folder under a new name. */
+  replaceDriveCopy: () => call<T.SyncStatus>('replace_drive_copy'),
+  /** Goes over to the inventory in the Drive folder, after a backup of the one here. */
+  loadDriveCopy: () => call<T.RestoreBackupResult>('load_drive_copy'),
 
   // Desktop only (native dialogs, links, files the owner picked).
   startupStatus: () => callDesktop<T.StartupStatus>('startup_status'),
+  /** Opens the database again, after the owner did something about the error. */
+  retryStartup: () => callDesktop<T.StartupStatus>('retry_startup'),
+  /** Moves the file that cannot be opened aside (it is never deleted), restores a backup and opens it. */
+  restoreAtStartup: (fileName: string) => callDesktop<T.StartupStatus>('restore_at_startup', { fileName }),
   pickFolder: (kind: 'export' | 'drive') => callDesktop<T.AppSettings | null>('pick_folder', { kind }),
   pickComponentImage: (partCode: string) => callDesktop<string | null>('pick_component_image', { partCode }),
   readImage: (path: string) => callBytes('read_image', { path }),
@@ -62,5 +71,6 @@ export const api = {
   openFolder: (target: 'data' | 'backups' | 'drive') => callDesktop<null>('open_folder', { target }),
   takeDeepLinks: () => callDesktop<string[]>('take_deep_links'),
   checkUpdate: (manual = false) => callDesktop<T.UpdateCheck>('check_update', { manual }),
-  fetchShopPage: (url: string) => callDesktop<string>('fetch_shop_page', { url }),
+  /** The words of a scanned page (a PNG picture), read by Windows on this computer. */
+  recognizeText: (png: Uint8Array) => callWithBody<T.RecognizedPage>('recognize_text', png, {}),
 };

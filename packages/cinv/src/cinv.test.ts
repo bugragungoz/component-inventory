@@ -55,4 +55,11 @@ describe('deep links', () => {
     expect(await decodeDeepLink('component-inventory://other?d=xx')).toBeNull();
     expect(await decodeDeepLink('component-inventory://import?z=!!!')).toBeNull();
   });
+  it('refuses a broken link without an error behind its back', async () => {
+    const link = await encodeDeepLink(sample);
+    // An unhandled rejection fails the run.
+    expect(await decodeDeepLink(link.slice(0, link.length / 2))).toBeNull();
+    expect(await decodeDeepLink('component-inventory://import?z=AAAA____')).toBeNull();
+    await new Promise((r) => setTimeout(r, 20));
+  });
 });

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 
 export interface MenuItem {
@@ -27,7 +27,8 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const triggerEl = () => (wrap.current?.firstElementChild as HTMLElement | null) ?? null;
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Before the first paint, so that a key pressed right away reaches the menu.
+  useLayoutEffect(() => {
     if (!open) return;
     const first = list.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemcheckbox"]');
     first?.focus();
@@ -48,6 +49,8 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
       els[(i - 1 + els.length) % els.length]?.focus();
     } else if (e.key === 'Escape' || e.key === 'Tab') {
       e.preventDefault();
+      // Escape closes the menu, not the panel beside it as well.
+      e.stopPropagation();
       setOpen(false);
       triggerEl()?.focus();
     }

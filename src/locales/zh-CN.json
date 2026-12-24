@@ -15,7 +15,10 @@
     "undo": "撤销",
     "retry": "重试",
     "loading": "加载中",
-    "errorPrefix": "错误："
+    "errorPrefix": "错误：",
+    "more": {
+      "other": "另外 {count} 种"
+    }
   },
   "nav": {
     "inventory": "库存",
@@ -33,7 +36,8 @@
     "collapse": "收起{name}",
     "expand": "展开{name}",
     "rename": "重命名{name}",
-    "storagePlaces": "存放位置"
+    "storagePlaces": "存放位置",
+    "noMatch": "没有匹配的分类。"
   },
   "about": {
     "github": "GitHub 上的项目"
@@ -41,11 +45,12 @@
   "startup": {
     "title": "无法打开库存",
     "newerSchema": "此数据库由更新版本的 Component Inventory 写入。请安装最新版本；本版本不会修改该文件。",
-    "failed": "无法打开数据库：{error}",
     "nothingChanged": "没有做任何更改。你的数据仍在此文件夹中：",
     "openFolder": "打开数据文件夹",
     "migrated": "库存已升级为新格式。升级前已保存旧文件的副本。",
-    "migratedAction": "查看备份"
+    "migratedAction": "查看备份",
+    "backupsTitle": "恢复到某个备份",
+    "backupsBody": "无法打开的文件不会被删除，它会以其他名称保留在文件夹中。"
   },
   "status": {
     "syncOff": "Drive 同步已关闭",
@@ -62,7 +67,9 @@
       "other": "{count} 种库存不足"
     },
     "lastBackup": "备份 {time}",
-    "syncOn": "Drive 同步已开启"
+    "syncOn": "Drive 同步已开启",
+    "syncOther": "Drive 文件夹中有另一份库存",
+    "backupFailed": "备份失败"
   },
   "update": {
     "available": "{version} 版本已发布。",
@@ -78,7 +85,9 @@
     "editPart": "编辑 {code}",
     "deletePart": "删除 {code}",
     "lowStockTitle": "库存不足",
-    "usageTitle": "用于 {count} 个项目，共需 {required} 件",
+    "usageTitle": {
+      "other": "用于 {count} 个项目，共需 {pieces}"
+    },
     "usage": {
       "other": "{count} 个项目"
     }
@@ -106,7 +115,10 @@
     "noMatchTitle": "没有匹配的元件",
     "noMatchSearch": "没有与“{query}”匹配的结果。请检查拼写或减少关键词。",
     "noMatchFilter": "没有元件符合这些筛选条件。",
-    "clearFilters": "清除筛选"
+    "clearFilters": "清除筛选",
+    "didYouMean": {
+      "other": "你是不是要找："
+    }
   },
   "selection": {
     "label": "已选元件",
@@ -118,26 +130,30 @@
     "autoCategorize": "自动分类",
     "delete": "删除",
     "clear": "取消选择",
-    "moveToPlace": "移到存放位置"
+    "moveToPlace": "移到存放位置",
+    "hidden": {
+      "other": "其中 {count} 种不在当前列表中"
+    },
+    "hiddenCodes": {
+      "other": "其中 {count} 种不在当前列表中：{codes}。"
+    }
   },
   "delete": {
     "title": {
       "other": "删除 {count} 种元件？"
     },
     "bodyOne": "{code} 及其库存记录将被删除。",
-    "bodyMany": {
-      "other": "{count} 种元件及其库存记录将被删除。"
-    },
+    "bodyMany": "以下元件及其库存记录将被删除：{codes}。",
     "bodyUsed": {
       "other": "其中 {count} 种在项目清单中；这些行也会删除。"
     },
     "bodyUndo": "删除后可以立即撤销。",
     "confirm": "删除",
     "done": {
-      "other": "已删除 {count} 种元件。"
+      "other": "已删除 {count} 种元件：{codes}。"
     },
     "restored": {
-      "other": "已恢复 {count} 种元件。"
+      "other": "已恢复 {count} 种元件：{codes}。"
     },
     "restoredSkipped": {
       "other": "{count} 种元件无法恢复：型号已被其他元件使用。"
@@ -150,7 +166,6 @@
     "addOne": "添加一个",
     "setTo": "设为",
     "set": "设定",
-    "qtyInvalid": "请输入 0 或更大的整数。",
     "edit": "编辑",
     "duplicate": "复制",
     "printLabel": "标签",
@@ -172,7 +187,8 @@
     },
     "noHistory": "还没有变更记录。",
     "created": "添加于 {time}",
-    "updated": "最后修改 {time}"
+    "updated": "最后修改 {time}",
+    "loadFailed": "无法加载项目和库存记录。"
   },
   "edit": {
     "addTitle": "添加元件",
@@ -201,7 +217,7 @@
     "newCategoryName": "新分类名称",
     "rulesKnow": "已知型号",
     "fillEmpty": "填充空字段",
-    "filledFrom": "已从{source}填充空字段。",
+    "filledFrom": "已填充空字段。来源：{source}。",
     "autoDescription": "生成描述",
     "guessCategory": "根据描述推测分类",
     "noCategoryGuess": "无法从描述判断分类。",
@@ -222,7 +238,13 @@
     "keepEditing": "继续编辑",
     "added": "已添加 {code}。",
     "saved": "已保存 {code}。",
-    "show": "显示"
+    "show": "显示",
+    "readAs": "将读作 {value}。",
+    "errCategoryName": "请输入新分类的名称，或从列表中选择一个。",
+    "resistor": "电阻",
+    "replaceTitle": "替换描述？",
+    "replaceBody": "“{old}”将改为“{new}”。",
+    "replace": "替换"
   },
   "rename": {
     "title": "重命名{name}",
@@ -274,13 +296,18 @@
     "saved": "标签已保存到 {path}",
     "previewAlt": "{code} 的标签预览",
     "summary": {
-      "other": "{count} 个标签，{pages} 页"
+      "other": "{count} 个标签，{pages}"
     },
     "sheets": {
-      "a4-2x7": "A4，2 x 7（95 x 38 毫米）",
+      "a4-2x7": "A4，2 x 7（99.1 x 38.1 毫米）",
       "a4-3x8": "A4，3 x 8（63.5 x 33.9 毫米）",
       "roll-50x25": "标签打印机卷纸，50 x 25 毫米"
-    }
+    },
+    "pages": {
+      "other": "{count} 页"
+    },
+    "range": "请输入 {min} 到 {max} 之间的整数。",
+    "progress": "正在绘制标签"
   },
   "export": {
     "title": "导出库存",
@@ -330,7 +357,8 @@
     "done": {
       "other": "已将 {count} 种元件加入{name}。"
     },
-    "open": "打开项目"
+    "open": "打开项目",
+    "qtyHintBoards": "一块板的数量。如果元件已在清单中，则增加该行数量。"
   },
   "projects": {
     "list": "项目",
@@ -350,7 +378,6 @@
     "matches": "匹配的元件",
     "required": "需要",
     "add": "添加",
-    "addInvalid": "请选择元件并输入需要的数量。",
     "stock": "库存",
     "status": "状态",
     "missing": {
@@ -368,7 +395,9 @@
       "other": "项目及其 {count} 行将被删除。你的元件保留。删除后可以立即撤销。"
     },
     "deleted": "已删除{name}。",
-    "summary": "{lines} 行，共需 {pieces} 件。",
+    "summary": {
+      "other": "{count} 行，共需 {pieces}。"
+    },
     "missingTotal": {
       "other": "缺 {count} 件"
     },
@@ -382,16 +411,90 @@
     "emptyBody": "在左侧创建项目，然后添加所需元件。",
     "nameRequired": "请输入项目名称。",
     "schematicTitle": "从原理图生成元件清单",
-    "schematicBody": "原理图中 {matched} 种元件与库存匹配，{unmatched} 种不匹配。",
+    "schematicBody": "原理图上有 {symbols}，一块电路板需要 {pieces}。",
     "schematicApply": {
       "other": "添加 {count} 行"
     },
     "refs": "位号",
     "unmatched": {
-      "other": "{count} 个符号没有匹配的元件"
+      "other": "{count} 件不在你的库存中"
     },
     "schematicAdded": {
       "other": "已添加 {count} 行。"
+    },
+    "symbols": {
+      "other": "{count} 个符号"
+    },
+    "schematicApplyBoth": {
+      "other": "添加 {count} 行，更改 {changed} 行"
+    },
+    "schematicChange": {
+      "other": "更改 {count} 行"
+    },
+    "schematicChanged": {
+      "other": "已更改 {count} 行。"
+    },
+    "schematicNothing": "没有可添加的内容",
+    "existing": "列表中已有的行",
+    "existingKeep": "保持不变",
+    "existingReplace": "采用原理图中的数量；备注保留",
+    "take": "包含",
+    "onSchematic": "原理图上",
+    "listNow": "列表现在",
+    "listAfter": "列表之后",
+    "excluded": {
+      "other": "{count} 个元件未计入"
+    },
+    "excludedWhy": "在 KiCad 中标记为“不贴装”或“从物料清单中排除”：",
+    "missingSheets": {
+      "other": "有 {count} 张子图的元件未计入"
+    },
+    "addSheets": "选择子图文件",
+    "unnumbered": {
+      "other": "{count} 个已计入的元件还没有编号："
+    },
+    "doubled": {
+      "other": "{count} 个编号被重复使用；每个符号都已计入："
+    },
+    "undoFailed": "无法撤销：{error}",
+    "perBoard": "每块板",
+    "forBoards": {
+      "other": "{count} 块板"
+    },
+    "note": "备注",
+    "noteFor": "{code} 的备注",
+    "countInvalid": "请输入需要多少件：1 或更大的整数。",
+    "moreMatches": {
+      "other": "还有 {count} 种元件符合。继续输入可缩小范围。"
+    },
+    "noMatch": "你的库存中没有符合的元件。",
+    "saveFailed": "你输入的内容还没有保存：{error}",
+    "listFailed": "无法读取元件清单",
+    "loadFailed": "无法读取项目",
+    "times": "x {boards} = {total}",
+    "boards": "板数",
+    "boardsInvalid": "请输入你要做几块板：1 到 {max} 的整数。",
+    "boardCount": {
+      "other": "{count} 块板"
+    },
+    "summaryBoards": {
+      "other": "{count} 行，{boards}共需 {pieces}。"
+    },
+    "takeTitle": "从库存中扣除元件",
+    "takeBody": "你的数量会减去 {name} 做 {boards}所需的数量。之后可以立即撤销。",
+    "takeShort": {
+      "other": "{count} 种元件不够"
+    },
+    "takeShortLeft": "它们的数量不足，所以不会从中扣除。",
+    "takeShortPartly": "现有的会全部扣除，数量变为 0。",
+    "takePartly": "不够的元件也扣除现有的数量",
+    "takeCount": "扣除",
+    "takeLeft": "剩余",
+    "takeConfirm": {
+      "other": "扣除 {count} 件"
+    },
+    "taken": {
+      "other": "已为 {name} 从库存中扣除 {count} 件。"
     }
   },
   "schematic": {
@@ -414,7 +517,6 @@
     "kicadAlt": {
       "other": "包含 {count} 种元件的原理图"
     },
-    "kicadHint": "滚动缩放，拖动平移，双击适合窗口。",
     "kicadEmpty": "此原理图中没有找到元件或连线。",
     "imageAlt": "{name}的原理图",
     "status": {
@@ -422,13 +524,15 @@
       "short": "不足",
       "extra": "有库存但不在清单中",
       "unknown": "不在库存中",
-      "unassigned": "无值",
-      "power": "电源"
-    }
+      "excluded": "不计入"
+    },
+    "kicadBroken": "无法读取这个原理图：文件已损坏或不完整。请在 KiCad 中重新保存。",
+    "zoomHint": "滚动缩放，拖动或按方向键移动，双击适应窗口。",
+    "imageError": "无法打开这张图片。"
   },
   "bulk": {
     "title": "自动分类",
-    "body": "根据型号、描述和元件库给出建议。应用前不会更改任何内容；会先备份。",
+    "body": "建议来自元件编号、说明和元件库。在你应用之前不会有任何改动，并且只应用当前列表中勾选的项目。应用前会先备份，一次撤销即可全部还原。",
     "scope": "查看范围",
     "scopeAll": {
       "other": "全部元件（{count}）"
@@ -446,9 +550,9 @@
     },
     "source": {
       "part-code": "来自型号",
-      "opto": "光耦系列",
       "description": "来自描述",
-      "heuristic": "来自关键词"
+      "heuristic": "来自关键词",
+      "library": "来自元件库"
     },
     "confidence": {
       "high": "确定",
@@ -470,19 +574,18 @@
     "applied": {
       "other": "已修改 {count} 种元件。"
     },
-    "seeBackups": "备份",
     "noneTitle": "没有建议",
     "noneBody": {
       "other": "所查看的 {count} 种元件在此无需修改。"
-    }
+    },
+    "asking": "正在查询元件库",
+    "libraryFailed": "无法读取元件库。这些建议仅来自元件编号和说明。",
+    "mergeHint": "编号相同或制造商编号相同。合并时数量相加，并保留第一个元件的存放位置，所以请只勾选确实是同一种的元件。"
   },
   "backups": {
     "create": "立即备份",
     "created": "已创建备份。",
     "openFolder": "打开备份文件夹",
-    "policy": {
-      "other": "有变动时每 {minutes} 分钟自动备份一次；保留最新的 {count} 个。手动备份和更新前的备份永不删除。"
-    },
     "emptyTitle": "还没有备份",
     "emptyBody": "现在创建一个；应用在每次导入和恢复前也会备份。",
     "when": "时间",
@@ -517,8 +620,25 @@
       "pre-restore": "恢复前",
       "pre-delete": "删除前",
       "pre-migration": "更新前",
-      "legacy": "旧版应用"
-    }
+      "legacy": "旧版应用",
+      "drive": "来自 Drive 文件夹"
+    },
+    "policyEvery": {
+      "other": "有变动时，应用每 {count} 分钟以及关闭时自动备份。"
+    },
+    "policyOff": "自动备份已关闭。每次导入、批量更改和恢复之前仍会备份。",
+    "policyKeep": {
+      "other": "保留最新的 {count} 个，以及过去 14 天中每天的最后一个。"
+    },
+    "policyKeepAll": "全部保留。",
+    "policyNever": "手动备份和更新前的备份永不删除。",
+    "failed": "无法进行自动备份。{error}",
+    "project": "项目",
+    "noneProjects": "没有项目发生更改。",
+    "boards": "电路板数量",
+    "bomLine": "元件清单中的 {code}",
+    "notInside": "备份中不含图片和原理图文件，只记录它们的位置。",
+    "unreadableTitle": "无法读取备份列表"
   },
   "import": {
     "dropTitle": "将文件拖到这里",
@@ -532,18 +652,17 @@
       },
       "pdf": {
         "title": "打印的页面",
-        "body": "将订单或购物车页面打印为 PDF。带数量的行会被读取；清单在小计处结束。"
+        "body": "将订单或购物车页面打印为 PDF。带数量的行会被读取；扫描页也能读取，但需要更仔细地核对。"
       },
       "table": {
         "title": "表格",
-        "body": "读取每个带有“型号”、“数量”或“描述”等列名的工作表。"
+        "body": "CSV 或 Excel，读取所有工作表。“型号”“数量”“描述”等列名可自动识别；其他列由你选择字段。"
       }
     },
     "errors": {
       "tooLarge": "文件大于 {mb} MB。",
       "empty": "文件中没有行。",
-      "noHeaders": "没有工作表包含本应用认识的列名（例如型号或数量）。",
-      "pdfNoText": "此 PDF 没有文字层（是扫描图片），无法读取。",
+      "pdfNoText": "此 PDF 是图片（扫描件或照片），未能从中识别出文字。",
       "pdfNoRows": "此 PDF 中没有找到带数量的行。",
       "pdfTimeout": "{seconds} 秒内未能读取此 PDF。请重新将订单页面打印为 PDF，或将订单保存为 CSV 或 Excel 文件。",
       "unknownType": "无法导入 .{ext} 文件。",
@@ -555,7 +674,9 @@
         "no-items": "文件中没有元件。",
         "no-valid-items": "文件中的行都无法读取。"
       },
-      "linkFailed": "错误：无法打开扩展程序发来的清单（{error}）。请在扩展面板中选择“另存为文件”，然后将文件拖到这里。"
+      "linkFailed": "错误：无法打开扩展发来的清单（{error}）。请在扩展面板中选择“另存为文件”，然后将文件拖到这里。",
+      "tooManyLines": "文件有 {lines} 行；一次最多可以导入 {max} 行。请拆分文件。",
+      "refused": "第 {n} 行（{code}）无法导入。未写入任何内容：请修正或排除此行。"
     },
     "linkReceived": {
       "other": "来自 {shop} 的 {count} 行已准备好审核。"
@@ -566,7 +687,11 @@
       },
       "body": "文件中每一列填入哪个字段。设为“忽略”的列不会读取。",
       "fieldFor": "{column} 列对应的字段",
-      "ignore": "忽略"
+      "ignore": "忽略",
+      "column": "第 {n} 列",
+      "unknown": "没有可识别的列名。请选择哪一列是型号，哪一列是数量。",
+      "unread": "未读取的列：{columns}",
+      "counts": "数量取自“{column}”列。其他可能的列：{others}。"
     },
     "review": {
       "title": "审核：{source}",
@@ -580,48 +705,60 @@
         "other": "{count} 行需检查"
       },
       "unreadable": {
-        "other": "{count} 行没有数量或型号"
+        "other": "{count} 行无法导入"
       },
       "excluded": {
         "other": "{count} 行已排除"
       },
       "skipped": {
-        "other": "来源中有 {count} 行无法读取"
+        "other": "来源中有 {count} 行没有生成元件"
       },
       "filter": "显示",
       "all": "全部",
       "checkTab": "待检查",
       "status": "状态",
       "name": "来源中的名称",
-      "units": "单位数",
-      "pack": "每单位",
+      "units": "订购份数",
+      "pack": "每份件数",
       "pieces": "件数",
       "stock": "库存",
       "new": "新",
-      "inStock": {
-        "other": "现有 {count}"
-      },
       "include": "导入 {name}",
       "check": "需要检查",
       "ok": "看起来正确",
       "codeFor": "{name} 的型号",
       "unitsFor": "{name} 的单位数",
       "packFor": "{name} 每单位件数",
-      "showing": "显示第 1 至 {shown} 行，共 {total} 行。向下滚动查看更多。"
+      "showing": "显示第 1 至 {shown} 行，共 {total} 行。向下滚动查看更多。",
+      "skippedMore": {
+        "other": "以及另外 {count} 行"
+      },
+      "after": "之后",
+      "nowAfter": "现有 {now}，之后 {after}",
+      "newAfter": "新元件，之后 {after}",
+      "earlier": {
+        "other": "此清单的 {of} 种元件中，有 {count} 种已以相同数量导入过（{when}，{source}）。"
+      },
+      "scanned": "此 PDF 是图片，文字由 Windows 识别。可能缺少某些行，0 与 O、1 与 I 也可能混淆。请逐行与纸质单据核对。",
+      "scannedPages": "图片页面：{pages}。其文字由 Windows 识别：可能缺少某些行，0 与 O、1 与 I 也可能混淆。请与纸质文件核对。",
+      "unreadPages": "未能读取的页面：{pages}。这些页面是图片，且未识别到文字，其中的元件不在此列表中。"
     },
     "why": {
       "plain": {
         "other": "{count} 件"
       },
-      "pack": "{units} 单位 x 每包 {pack} 件 = {pieces} 件",
+      "pack": {
+        "other": "{count} 份 x 每包 {pack} 件 = {pieces} 件"
+      },
       "unknown": "无法读取数量。"
     },
     "reason": {
       "readFrom": "数量取自 {column} 列。",
       "packRule": "名称以“- {size} Adet”结尾：商店按每包 {size} 件出售。",
       "packExtension": "扩展识别出每包 {size} 件。",
-      "packEdited": "你设定了每单位 {size} 件。",
-      "perPiece": "每单位一件。"
+      "packEdited": "你设定了每份 {size} 件。",
+      "perPiece": "每单位一件。",
+      "countEdited": "此数量由你输入。"
     },
     "issue": {
       "noQuantity": "没有数量列；按一件计算。",
@@ -635,7 +772,17 @@
       "filledRules": "已根据已知型号填充空字段。",
       "duplicate": {
         "other": "此型号出现在 {count} 行中；数量将相加。"
-      }
+      },
+      "codeFromField": "型号取自“{field}”字段。",
+      "emptyCount": "数量为空：请输入数量或排除此行。",
+      "onSheets": "此型号同时出现在工作表{sheets}中；数量将相加。如果是同一批元件，请取消勾选其中一个。",
+      "otherCount": "工作表“{sheet}”中的数量不同：“{count}”。",
+      "noNumber": "{field}：“{raw}”不是数字，已留空。",
+      "givenBack": "列表中此行标注为“{status}”：如果元件没有收到，请将其排除。",
+      "unsure": "此行难以识别：请与原页面核对。",
+      "codeTooLong": "型号过长：最多 {max} 个字符。请缩短或排除此行。",
+      "tooMany": "数量过大：每行最多 {max} 件。",
+      "addsNothing": "0 件：不会给已有元件增加数量。"
     },
     "mode": {
       "label": "如何应用",
@@ -649,7 +796,7 @@
       },
       "replace": {
         "title": "全部替换",
-        "body": "库存将与此文件完全相同。不在文件中的元件会被删除。"
+        "body": "库存将变为此清单：不在清单中的元件会被删除。清单中没有对应列的字段保持不变。"
       }
     },
     "backupNote": "写入前会先备份，之后也可以撤销此次导入。",
@@ -658,27 +805,28 @@
     },
     "replaceTitle": "替换整个库存？",
     "replaceBody": {
-      "other": "你的 {count} 种元件将被此文件中的行替换。"
+      "other": "将删除 {count} 种元件：{codes}。其余元件的数量以此清单为准。"
     },
     "replaceConfirm": "替换",
     "doneTitle": "已导入",
-    "doneBody": "新元件 {created} 种，更新 {updated} 种，共 {pieces} 件。",
+    "doneBody": {
+      "other": "新元件 {count} 种，更新 {updated} 种，共 {pieces}。"
+    },
     "doneUndoneTitle": "已撤销导入",
     "doneUndoneBody": "库存已恢复到导入前的状态。",
     "showInventory": "查看库存",
     "another": "导入另一个文件",
     "undo": "撤销导入",
     "undoTitle": "撤销此次导入？",
-    "undoBody": "{source}：它新增的元件会被删除，修改的数量会恢复。你之后所做的修改会尽量保留。",
-    "undone": {
-      "other": "已撤销导入，{count} 种元件已恢复。"
-    },
     "undoNote": {
-      "deleted_since": "{code} 在导入后被删除。",
-      "edited_since": "{code} 在导入后被编辑；你的修改已保留。",
-      "used_in_project": "{code} 在项目清单中，因此保留。",
-      "stock_below": "{code} 的数量少于导入所加的数量；已设为 0。",
-      "code_taken": "{code} 现在属于另一个元件。"
+      "deleted_since": "已被删除：{codes}",
+      "edited_since": "之后由你修改过，你的修改会保留：{codes}",
+      "used_in_project": "在项目清单中，因此元件会保留：{codes}",
+      "stock_below": "剩余数量少于导入所加的数量，数量变为 0：{codes}",
+      "code_taken": "型号现在属于另一个元件，因此该元件会以新型号恢复：{codes}",
+      "counted_since": "数量来自之后的一次导入，因此保持不变：{codes}",
+      "imported_since": "也在之后的一次导入中，那次的内容会保留：{codes}",
+      "merged_since": "之后已合并到其他元件，数量保留在那里：{codes}"
     },
     "history": {
       "title": "以往的导入",
@@ -687,10 +835,61 @@
       "source": "来源",
       "mode": "方式",
       "result": "结果",
-      "counts": "新增 {created}，更新 {updated}，{pieces} 件",
-      "undone": "已撤销"
+      "counts": "新增 {created}，更新 {updated}，{pieces}",
+      "undone": "已撤销",
+      "failed": "无法加载以往的导入。",
+      "countsSet": "新增 {created}，更新 {updated}"
     },
-    "linkQueued": "扩展程序发来的另一份清单正在等待，完成本次核对后将自动打开。"
+    "linkQueued": "扩展发来的另一份清单正在等待，完成本次审核后将自动打开。",
+    "quoted": "“{name}”",
+    "sheets": {
+      "title": "工作表",
+      "body": "只读取勾选的工作表。",
+      "hidden": "在文件中被隐藏",
+      "repeats": "已读取工作表“{sheet}”。以下工作表按类别重复列出相同的元件，因此未读取：{others}。"
+    },
+    "waiting": {
+      "other": "还有 {count} 份清单在等待，完成本次审核后依次打开。"
+    },
+    "linkOpen": "这份清单已经打开，请在这里审核。",
+    "codesAndMore": {
+      "other": "{codes} 以及另外 {count} 个"
+    },
+    "replaceKeepsAll": "不会删除任何元件。每种元件的数量以此清单为准。",
+    "removed": {
+      "title": {
+        "other": "将删除 {count} 种元件"
+      },
+      "more": {
+        "other": "以及另外 {count} 种元件"
+      },
+      "no-count": "该行无法导入",
+      "left-out": "你排除了该行",
+      "absent": "不在此清单中"
+    },
+    "writing": {
+      "other": "正在写入 {count} 行"
+    },
+    "discardTitle": "放弃你的修改？",
+    "discardBody": {
+      "other": "你修改了此清单中的 {count} 行。现在关闭审核，修改将丢失。"
+    },
+    "discardConfirm": "关闭审核",
+    "discardKeep": "继续审核",
+    "undoCount": {
+      "deleted": "删除新增元件：{n}",
+      "reverted": "恢复原状的元件：{n}",
+      "restored": "找回被删除的元件：{n}"
+    },
+    "undoneOf": "已撤销导入：{source}",
+    "finished": "已导入：{source}",
+    "doneUnchanged": {
+      "other": "{count} 种元件的数量原本就相同。"
+    },
+    "doneRemoved": {
+      "other": "已删除 {count} 种元件。"
+    },
+    "undoIntro": "会先备份。以下是将发生的变化："
   },
   "settings": {
     "range": "请输入 {min} 到 {max} 之间的整数。",
@@ -728,7 +927,7 @@
       "interval": "自动备份间隔（分钟）",
       "intervalHint": "0 表示关闭自动备份。",
       "retention": "保留的自动备份数量",
-      "retentionHint": "更早的会被删除。手动备份始终保留。",
+      "retentionHint": "更早的会被删除，但过去 14 天中每天的最后一个会保留。手动备份始终保留。",
       "openData": "打开数据文件夹"
     },
     "export": {
@@ -744,7 +943,23 @@
       "baseName": "文件名",
       "baseNameHint": "文件名为 {name}.xlsx、{name}.json 和 {name}.db。",
       "lastSync": "最后写入 {time}",
-      "syncNow": "立即写入"
+      "syncNow": "立即写入",
+      "other": {
+        "other": "此文件夹中已有一份库存，共 {count} 种元件，写入于 {time}。它不是由本应用写入的，而是来自另一台电脑或之前的安装。在你选择之前不会写入任何内容。"
+      },
+      "otherUnreadable": "此文件夹中已有名为 {name} 的文件，但无法作为库存读取；它可能仍在下载。在你选择之前不会写入任何内容。",
+      "load": "使用那份库存",
+      "loadTitle": "使用 Drive 文件夹中的库存？",
+      "loadBody": {
+        "other": "它将取代本应用中的库存（{count} 种元件）。会先为当前库存创建备份，因此可以撤销。"
+      },
+      "loaded": {
+        "other": "已从 Drive 文件夹载入库存：{count} 种元件。"
+      },
+      "replace": "用本应用的库存替换",
+      "replaceTitle": "替换 Drive 文件夹中的副本？",
+      "replaceBody": "本应用的库存将写入该文件夹。另一份副本会以新名称保留在那里，不会丢失任何内容。",
+      "errBaseName": "文件需要一个名称。在你输入新名称之前，仍使用 {name}。"
     },
     "columns": {
       "title": "自定义列",
@@ -752,6 +967,7 @@
       "none": "没有自定义列。",
       "deleteTitle": "删除列{name}？",
       "deleteBody": "该列及所有元件中的值将被删除。",
+      "deleted": "已删除列“{name}”。",
       "delete": "删除列"
     },
     "updates": {
@@ -825,7 +1041,28 @@
     "turns_ratio": "匝数比",
     "v_supply": "供电",
     "wavelength": "波长",
-    "ztol": "精度"
+    "ztol": "精度",
+    "option": {
+      "N-Channel": "N 沟道",
+      "P-Channel": "P 沟道",
+      "Rectifier": "整流",
+      "Schottky": "肖特基",
+      "Switching": "开关",
+      "Varactor": "变容",
+      "Red": "红色",
+      "Green": "绿色",
+      "Blue": "蓝色",
+      "White": "白色",
+      "Yellow": "黄色",
+      "Orange": "橙色",
+      "Linear": "线性",
+      "Fixed": "固定",
+      "Adjustable": "可调",
+      "Buck": "降压",
+      "Boost": "升压",
+      "Buck-Boost": "升降压",
+      "Analog": "模拟"
+    }
   },
   "movement": {
     "create": "添加",
@@ -839,7 +1076,12 @@
     "import-undo": "撤销导入",
     "merge": "合并",
     "bulk": "批量修改",
-    "auto-categorize": "自动分类"
+    "auto-categorize": "自动分类",
+    "project-build": "用于项目"
+  },
+  "undo": {
+    "done": "已撤销，一切恢复原样。",
+    "changedSince": "此步骤之后又有其他更改，因此无法在此撤销。操作前的备份在“备份”页面。"
   },
   "errors": {
     "generic": "出了点问题。请重试；如果仍然出现，数据文件夹中的备份是安全的。",
@@ -848,6 +1090,8 @@
     "data": "无法读取已保存的数据。",
     "not_found": "它已不存在，可能已被删除。列表已刷新。",
     "invalid_input": "不允许此值。",
+    "invalid_row": "其中一行无法导入。未导入任何内容。",
+    "bad_backup": "无法恢复此备份。你的库存没有变化。",
     "duplicate_part_code": "另一个元件已使用此型号。",
     "newer_schema": "数据库由更新版本的应用写入。",
     "conflict": "期间数据已变化。请重试。",
@@ -881,6 +1125,7 @@
     "Uncategorized": "未分类"
   },
   "subcategory": {
+    "8051": "8051",
     "Carbon Film": "碳膜",
     "Metal Film": "金属膜",
     "Through-Hole": "直插",
@@ -1013,7 +1258,6 @@
     "PIC": "PIC",
     "MSP430": "MSP430",
     "RP2040 (Pi Pico)": "RP2040 (Pi Pico)",
-    "8051": "8051",
     "ESP32 / ESP8266": "ESP32 / ESP8266",
     "Temperature": "温度",
     "Humidity": "湿度",
@@ -1054,7 +1298,7 @@
     "TCXO": "TCXO",
     "Resonator": "谐振器",
     "Tactile": "轻触",
-    "Toggle": "拨动",
+    "Toggle": "钮子",
     "Encoder": "编码器",
     "DIP": "拨码",
     "Rocker": "船型",
@@ -1085,7 +1329,7 @@
     "moveTitle": {
       "other": "将 {count} 个零件放入存放位置"
     },
-    "moveHint": "选择一个位置或输入新名称（盒子、抽屉、货架）。留空则将零件移出任何位置。",
+    "moveHint": "选择一个位置或输入新名称（盒子、抽屉、货架）。留空则清除这些元件的存放位置。",
     "move": "移动",
     "renameTitle": "重命名 {name}",
     "joinNote": "{name} 已存在；零件将并入其中。",

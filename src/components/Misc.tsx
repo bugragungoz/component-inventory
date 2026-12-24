@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import { t } from '../i18n';
+import { Button } from './Button';
 import { Icon } from './Icon';
 
 /** Bugra Note: a titled rule or decision with a muted explanation. */
@@ -24,6 +26,17 @@ export function EmptyState({ icon, title, children, actions }: { icon: string; t
       <h2>{title}</h2>
       {children ? <p>{children}</p> : null}
       {actions ? <div class="empty-actions">{actions}</div> : null}
+    </div>
+  );
+}
+
+/** Near matches (added) under a search that found nothing; a click searches for one of them. */
+export function DidYouMean({ words, onPick }: { words: string[]; onPick: (word: string) => void }) {
+  if (!words.length) return null;
+  return (
+    <div class="did-you-mean">
+      <p>{t('inventory.didYouMean', { count: words.length })}</p>
+      {words.map((w) => <Button size="sm" key={w} onClick={() => onPick(w)}>{w}</Button>)}
     </div>
   );
 }

@@ -30,16 +30,18 @@ export interface CheckboxProps {
   label: string;
   hideLabel?: boolean;
   disabled?: boolean;
+  tabIndex?: number;
 }
 
 /** Checkbox (added): native input, 3:1 outline, accent fill with a check when on. */
-export function Checkbox({ checked, indeterminate, onChange, label, hideLabel, disabled }: CheckboxProps) {
+export function Checkbox({ checked, indeterminate, onChange, label, hideLabel, disabled, tabIndex }: CheckboxProps) {
   return (
     <label class="checkbox">
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        tabIndex={tabIndex}
         ref={(el) => {
           if (el) el.indeterminate = !!indeterminate;
         }}

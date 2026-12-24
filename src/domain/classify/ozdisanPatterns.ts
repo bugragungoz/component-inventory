@@ -1,4 +1,4 @@
-// Ported from the old app (src/modules/ozdisan_patterns.js, rebuild-prep). Data and order are unchanged.
+// Ported from the old app (src/modules/ozdisan_patterns.js, rebuild-prep).
 import type { PartPattern } from './types';
 
 /**

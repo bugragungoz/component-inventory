@@ -155,7 +155,7 @@ impl Library {
     pub fn lookup(&self, codes: &[String]) -> Result<Vec<Option<LibraryPart>>> {
         let index = self.index()?;
         let mut out = Vec::with_capacity(codes.len());
-        for code in codes.iter().take(20_000) {
+        for code in codes {
             let key = normalize(code);
             if key.len() < 3 {
                 out.push(None);
@@ -176,7 +176,26 @@ impl Library {
 
 #[cfg(test)]
 mod tests {
-    use super::normalize;
+    use super::{normalize, Library};
+
+    #[test]
+    fn every_code_gets_an_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library.db");
+        let columns = super::COLUMNS.replace("mpn", "mpn TEXT");
+        let db = rusqlite::Connection::open(&path).unwrap();
+        db.execute_batch(&format!(
+            "CREATE TABLE components (id INTEGER PRIMARY KEY, {columns}); INSERT INTO components (part_code) VALUES ('LM358')"
+        ))
+        .unwrap();
+        drop(db);
+        // An import may have 100,000 lines.
+        let mut codes = vec!["X-1".to_string(); 25_000];
+        codes.push("lm-358".into());
+        let found = Library::new(path).lookup(&codes).unwrap();
+        assert_eq!(found.len(), codes.len());
+        assert_eq!(found.last().unwrap().as_ref().unwrap().part_code, "LM358");
+    }
 
     #[test]
     fn uris() {

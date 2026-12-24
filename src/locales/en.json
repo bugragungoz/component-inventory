@@ -15,7 +15,11 @@
     "undo": "Undo",
     "retry": "Try again",
     "loading": "Loading",
-    "errorPrefix": "Error:"
+    "errorPrefix": "Error:",
+    "more": {
+      "one": "{count} more",
+      "other": "{count} more"
+    }
   },
   "nav": {
     "inventory": "Inventory",
@@ -33,7 +37,8 @@
     "collapse": "Collapse {name}",
     "expand": "Expand {name}",
     "rename": "Rename {name}",
-    "storagePlaces": "Storage places"
+    "storagePlaces": "Storage places",
+    "noMatch": "No category matches."
   },
   "about": {
     "github": "Project on GitHub"
@@ -41,11 +46,12 @@
   "startup": {
     "title": "The inventory could not be opened",
     "newerSchema": "This database was written by a newer version of Component Inventory. Install the newest version; this one will not change the file.",
-    "failed": "Opening the database failed: {error}",
     "nothingChanged": "Nothing was changed. Your data is still in this folder:",
     "openFolder": "Open the data folder",
     "migrated": "Your inventory was updated to the new format. A copy of the old file was saved first.",
-    "migratedAction": "See backups"
+    "migratedAction": "See backups",
+    "backupsTitle": "Go back to a backup",
+    "backupsBody": "The file that does not open is not deleted; it stays in the folder under another name."
   },
   "status": {
     "syncOff": "Drive sync off",
@@ -65,7 +71,9 @@
       "other": "{count} low on stock"
     },
     "lastBackup": "Backup {time}",
-    "syncOn": "Drive sync on"
+    "syncOn": "Drive sync on",
+    "syncOther": "Drive folder: another inventory",
+    "backupFailed": "Backup failed"
   },
   "update": {
     "available": "Version {version} is available.",
@@ -81,7 +89,10 @@
     "editPart": "Edit {code}",
     "deletePart": "Delete {code}",
     "lowStockTitle": "Low on stock",
-    "usageTitle": "Used in {count} projects, {required} pieces needed",
+    "usageTitle": {
+      "one": "Used in {count} project, {pieces} needed",
+      "other": "Used in {count} projects, {pieces} needed"
+    },
     "usage": {
       "one": "{count} project",
       "other": "{count} projects"
@@ -112,7 +123,11 @@
     "noMatchTitle": "No parts match",
     "noMatchSearch": "Nothing matches “{query}”. Check the spelling or search for fewer words.",
     "noMatchFilter": "No part matches these filters.",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "didYouMean": {
+      "one": "Did you mean this?",
+      "other": "Did you mean one of these?"
+    }
   },
   "selection": {
     "label": "Selected parts",
@@ -125,7 +140,15 @@
     "autoCategorize": "Auto-categorize",
     "delete": "Delete",
     "clear": "Clear selection",
-    "moveToPlace": "Move to storage place"
+    "moveToPlace": "Move to storage place",
+    "hidden": {
+      "one": "{count} of them is not in the current list",
+      "other": "{count} of them are not in the current list"
+    },
+    "hiddenCodes": {
+      "one": "{count} of them is not in the current list: {codes}.",
+      "other": "{count} of them are not in the current list: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -133,10 +156,7 @@
       "other": "Delete {count} parts?"
     },
     "bodyOne": "{code} and its stock history will be removed.",
-    "bodyMany": {
-      "one": "{count} part and its stock history will be removed.",
-      "other": "{count} parts and their stock history will be removed."
-    },
+    "bodyMany": "These parts and their stock history will be removed: {codes}.",
     "bodyUsed": {
       "one": "{count} of them is on a project parts list; those lines go too.",
       "other": "{count} of them are on project parts lists; those lines go too."
@@ -144,12 +164,12 @@
     "bodyUndo": "You can undo this right after.",
     "confirm": "Delete",
     "done": {
-      "one": "Part deleted.",
-      "other": "{count} parts deleted."
+      "one": "{codes} deleted.",
+      "other": "{count} parts deleted: {codes}."
     },
     "restored": {
-      "one": "Part restored.",
-      "other": "{count} parts restored."
+      "one": "{codes} restored.",
+      "other": "{count} parts restored: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} part could not be restored: its code is used by another part now.",
@@ -163,7 +183,6 @@
     "addOne": "Add one",
     "setTo": "Set to",
     "set": "Set",
-    "qtyInvalid": "Type a whole number of pieces, 0 or more.",
     "edit": "Edit",
     "duplicate": "Duplicate",
     "printLabel": "Label",
@@ -187,7 +206,8 @@
     },
     "noHistory": "No changes recorded yet.",
     "created": "Added {time}",
-    "updated": "Last changed {time}"
+    "updated": "Last changed {time}",
+    "loadFailed": "The projects and the stock history could not be loaded."
   },
   "edit": {
     "addTitle": "Add a part",
@@ -219,7 +239,7 @@
     "newCategoryName": "Name of the new category",
     "rulesKnow": "Known part number",
     "fillEmpty": "Fill empty fields",
-    "filledFrom": "Empty fields filled from {source}.",
+    "filledFrom": "Empty fields filled. Source: {source}.",
     "autoDescription": "Write description",
     "guessCategory": "Guess category from description",
     "noCategoryGuess": "The description does not say which category this is.",
@@ -240,7 +260,13 @@
     "keepEditing": "Keep editing",
     "added": "{code} added.",
     "saved": "{code} saved.",
-    "show": "Show"
+    "show": "Show",
+    "readAs": "Read as {value}.",
+    "errCategoryName": "Type a name for the new category, or pick one from the list.",
+    "resistor": "Resistor",
+    "replaceTitle": "Replace the description?",
+    "replaceBody": "“{old}” becomes “{new}”.",
+    "replace": "Replace"
   },
   "rename": {
     "title": "Rename {name}",
@@ -295,14 +321,20 @@
     "saved": "Labels saved to {path}",
     "previewAlt": "Label preview for {code}",
     "summary": {
-      "one": "{count} label, {pages} page(s)",
-      "other": "{count} labels, {pages} page(s)"
+      "one": "{count} label, {pages}",
+      "other": "{count} labels, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99.1 x 38.1 mm)",
       "a4-3x8": "A4, 3 x 8 (63.5 x 33.9 mm)",
       "roll-50x25": "Label printer roll, 50 x 25 mm"
-    }
+    },
+    "pages": {
+      "one": "{count} page",
+      "other": "{count} pages"
+    },
+    "range": "Type a whole number from {min} to {max}.",
+    "progress": "Drawing labels"
   },
   "export": {
     "title": "Export the inventory",
@@ -357,7 +389,8 @@
       "one": "{count} part added to {name}.",
       "other": "{count} parts added to {name}."
     },
-    "open": "Open project"
+    "open": "Open project",
+    "qtyHintBoards": "For one board. Added to the line if the part is already on the list."
   },
   "projects": {
     "list": "Projects",
@@ -379,7 +412,6 @@
     "matches": "Matching parts",
     "required": "Needed",
     "add": "Add",
-    "addInvalid": "Pick a part and type how many pieces it needs.",
     "stock": "In stock",
     "status": "Status",
     "missing": {
@@ -399,7 +431,10 @@
       "other": "The project and its {count} lines will be removed. Your parts stay. You can undo this right after."
     },
     "deleted": "{name} deleted.",
-    "summary": "{lines} lines, {pieces} pieces needed.",
+    "summary": {
+      "one": "{count} line, {pieces} needed.",
+      "other": "{count} lines, {pieces} needed."
+    },
     "missingTotal": {
       "one": "{count} piece missing",
       "other": "{count} pieces missing"
@@ -414,19 +449,108 @@
     "emptyBody": "Create a project on the left, then add the parts it needs.",
     "nameRequired": "Type a project name.",
     "schematicTitle": "Parts list from the schematic",
-    "schematicBody": "{matched} parts on the schematic match your inventory; {unmatched} do not.",
+    "schematicBody": "{symbols} on the schematic, {pieces} for one board.",
     "schematicApply": {
       "one": "Add {count} line",
       "other": "Add {count} lines"
     },
     "refs": "References",
     "unmatched": {
-      "one": "{count} symbol without a matching part",
-      "other": "{count} symbols without a matching part"
+      "one": "{count} piece is not in your inventory",
+      "other": "{count} pieces are not in your inventory"
     },
     "schematicAdded": {
       "one": "{count} line added.",
       "other": "{count} lines added."
+    },
+    "symbols": {
+      "one": "{count} symbol",
+      "other": "{count} symbols"
+    },
+    "schematicApplyBoth": {
+      "one": "Add {count} line, change {changed}",
+      "other": "Add {count} lines, change {changed}"
+    },
+    "schematicChange": {
+      "one": "Change {count} line",
+      "other": "Change {count} lines"
+    },
+    "schematicChanged": {
+      "one": "{count} line changed.",
+      "other": "{count} lines changed."
+    },
+    "schematicNothing": "Nothing to add",
+    "existing": "Lines that are on the list already",
+    "existingKeep": "Keep them as they are",
+    "existingReplace": "Take the counts of the schematic; notes stay",
+    "take": "Include",
+    "onSchematic": "On the schematic",
+    "listNow": "List now",
+    "listAfter": "List after this",
+    "excluded": {
+      "one": "{count} part is not counted",
+      "other": "{count} parts are not counted"
+    },
+    "excludedWhy": "Marked in KiCad as \"Do not populate\" or \"Exclude from bill of materials\":",
+    "missingSheets": {
+      "one": "The parts of {count} sheet are not counted",
+      "other": "The parts of {count} sheets are not counted"
+    },
+    "addSheets": "Choose the sheet files",
+    "unnumbered": {
+      "one": "{count} counted part has no number yet:",
+      "other": "{count} counted parts have no number yet:"
+    },
+    "doubled": {
+      "one": "{count} number is used more than once; each symbol was counted:",
+      "other": "{count} numbers are used more than once; each symbol was counted:"
+    },
+    "undoFailed": "It could not be undone: {error}",
+    "perBoard": "Per board",
+    "forBoards": {
+      "one": "For {count} board",
+      "other": "For {count} boards"
+    },
+    "note": "Note",
+    "noteFor": "Note for {code}",
+    "countInvalid": "Type how many pieces are needed: a whole number from 1 up.",
+    "moreMatches": {
+      "one": "{count} more part matches. Type more to see it.",
+      "other": "{count} more parts match. Type more to see fewer."
+    },
+    "noMatch": "No part in your inventory matches.",
+    "saveFailed": "What you typed is not saved yet: {error}",
+    "listFailed": "The parts list could not be read",
+    "loadFailed": "The projects could not be read",
+    "times": "x {boards} = {total}",
+    "boards": "Boards",
+    "boardsInvalid": "Type how many boards you build: a whole number from 1 to {max}.",
+    "boardCount": {
+      "one": "{count} board",
+      "other": "{count} boards"
+    },
+    "summaryBoards": {
+      "one": "{count} line, {pieces} needed for {boards}.",
+      "other": "{count} lines, {pieces} needed for {boards}."
+    },
+    "takeTitle": "Take the parts out of stock",
+    "takeBody": "Your counts go down by what {boards} of {name} need. You can undo this right after.",
+    "takeShort": {
+      "one": "{count} part is short",
+      "other": "{count} parts are short"
+    },
+    "takeShortLeft": "There are too few of them, so nothing is taken from them.",
+    "takeShortPartly": "What is there is taken, and their counts become 0.",
+    "takePartly": "Take what is there of the short parts too",
+    "takeCount": "Taken",
+    "takeLeft": "Left after this",
+    "takeConfirm": {
+      "one": "Take {count} piece",
+      "other": "Take {count} pieces"
+    },
+    "taken": {
+      "one": "{count} piece taken out of stock for {name}.",
+      "other": "{count} pieces taken out of stock for {name}."
     }
   },
   "schematic": {
@@ -450,7 +574,6 @@
       "one": "Schematic with {count} part",
       "other": "Schematic with {count} parts"
     },
-    "kicadHint": "Scroll to zoom, drag to move, double-click to fit.",
     "kicadEmpty": "No parts or wires found in this schematic.",
     "imageAlt": "Schematic of {name}",
     "status": {
@@ -458,13 +581,15 @@
       "short": "Not enough",
       "extra": "In inventory, not on the list",
       "unknown": "Not in inventory",
-      "unassigned": "No value",
-      "power": "Power"
-    }
+      "excluded": "Not counted"
+    },
+    "kicadBroken": "This schematic could not be read: the file is damaged or ends in the middle. Save it again in KiCad.",
+    "zoomHint": "Scroll to zoom, drag or press the arrow keys to move, double-click to fit.",
+    "imageError": "This picture could not be opened."
   },
   "bulk": {
     "title": "Auto-categorize",
-    "body": "Suggestions from part numbers, descriptions and the parts library. Nothing changes until you apply; a backup is taken first.",
+    "body": "Suggestions from part numbers, descriptions and the parts library. Nothing changes until you apply, and only what is ticked in the open list is applied. A backup is taken first, and one Undo takes everything back.",
     "scope": "Look at",
     "scopeAll": {
       "one": "All parts ({count})",
@@ -484,9 +609,9 @@
     },
     "source": {
       "part-code": "from part number",
-      "opto": "optocoupler family",
       "description": "from description",
-      "heuristic": "from keywords"
+      "heuristic": "from keywords",
+      "library": "from the parts library"
     },
     "confidence": {
       "high": "Sure",
@@ -512,21 +637,19 @@
       "one": "{count} part changed.",
       "other": "{count} parts changed."
     },
-    "seeBackups": "Backups",
     "noneTitle": "Nothing to suggest",
     "noneBody": {
       "one": "The {count} part looked at needs no change here.",
       "other": "The {count} parts looked at need no change here."
-    }
+    },
+    "asking": "Asking the parts library",
+    "libraryFailed": "The parts library could not be read. The suggestions come from part numbers and descriptions only.",
+    "mergeHint": "The same code or the same manufacturer part number. Joining adds the pieces together and keeps the storage place of the first part, so tick only what is really one part."
   },
   "backups": {
     "create": "Back up now",
     "created": "Backup made.",
     "openFolder": "Open backups folder",
-    "policy": {
-      "one": "An automatic backup is made every {minutes} minutes when something changed; the newest {count} are kept. Manual backups and the ones made before an update are never removed.",
-      "other": "An automatic backup is made every {minutes} minutes when something changed; the newest {count} are kept. Manual backups and the ones made before an update are never removed."
-    },
     "emptyTitle": "No backups yet",
     "emptyBody": "Make one now; the app also makes them before every import and restore.",
     "when": "When",
@@ -541,7 +664,7 @@
     "restored": "Backup restored.",
     "restoreUndone": "Restore undone.",
     "diffTitle": "Changes since {time}",
-    "diffBody": "Then is the backup, now is your inventory.",
+    "diffBody": "“Then” is the value in the backup, “Now” the value in your inventory.",
     "diffTabs": "Kinds of change",
     "changed": "Changed",
     "added": "Added since",
@@ -561,13 +684,32 @@
       "pre-restore": "Before restore",
       "pre-delete": "Before delete",
       "pre-migration": "Before update",
-      "legacy": "Old app"
-    }
+      "legacy": "Old app",
+      "drive": "From the Drive folder"
+    },
+    "policyEvery": {
+      "one": "When something changed, the app makes a backup every minute and when it closes.",
+      "other": "When something changed, the app makes a backup every {count} minutes and when it closes."
+    },
+    "policyOff": "Automatic backups are off. The app still makes one before every import, bulk change and restore.",
+    "policyKeep": {
+      "one": "It keeps the newest one and the last one of each of the past 14 days.",
+      "other": "It keeps the newest {count} and the last one of each of the past 14 days."
+    },
+    "policyKeepAll": "All of them are kept.",
+    "policyNever": "Manual backups and the ones made before an update are never removed.",
+    "failed": "The automatic backup could not be made. {error}",
+    "project": "Project",
+    "noneProjects": "No project changed.",
+    "boards": "Number of boards",
+    "bomLine": "{code} on the parts list",
+    "notInside": "Pictures and schematic files are not in a backup, only where they are stored.",
+    "unreadableTitle": "The list of backups could not be read"
   },
   "import": {
-    "dropTitle": "Drop a file here",
+    "dropTitle": "Drop files here",
     "dropBody": "An order or cart page printed to PDF, an Excel or CSV list, or a .cinv.json file from the browser extension.",
-    "choose": "Choose a file",
+    "choose": "Choose files",
     "reading": "Reading {name}",
     "sources": {
       "extension": {
@@ -576,18 +718,17 @@
       },
       "pdf": {
         "title": "A printed page",
-        "body": "Print an order or cart page to PDF. Lines with a quantity become rows; the list stops at the subtotal."
+        "body": "Print an order or cart page to PDF. Lines with a quantity become rows; a scanned page is read too, but needs more checking."
       },
       "table": {
         "title": "A spreadsheet",
-        "body": "Every sheet with column names such as Part code, Quantity or Description is read."
+        "body": "CSV or Excel, every sheet of it. Column names such as Part code, Quantity or Description are known; for the others you choose the field."
       }
     },
     "errors": {
       "tooLarge": "The file is larger than {mb} MB.",
       "empty": "The file has no rows.",
-      "noHeaders": "No sheet has column names this app knows (such as Part code or Quantity).",
-      "pdfNoText": "This PDF has no text layer (it is a scanned image), so it cannot be read.",
+      "pdfNoText": "This PDF is a picture (a scan or a photo), and no text could be recognized in it.",
       "pdfNoRows": "No lines with a quantity were found in this PDF.",
       "pdfTimeout": "The PDF could not be read within {seconds} seconds. Print the order page to PDF again, or save the order as a CSV or Excel file.",
       "unknownType": "Files ending in .{ext} cannot be imported.",
@@ -599,7 +740,9 @@
         "no-items": "The file lists no parts.",
         "no-valid-items": "None of the lines in the file could be read."
       },
-      "linkFailed": "Error: the list from the extension could not be opened ({error}). Use Save as file in the extension panel and drop the file here."
+      "linkFailed": "Error: the list from the extension could not be opened ({error}). Use Save as file in the extension panel and drop the file here.",
+      "tooManyLines": "The file has {lines} lines; at most {max} can be imported at once. Split it into smaller files.",
+      "refused": "Line {n} ({code}) cannot be imported. Nothing was written: correct the line or leave it out."
     },
     "linkReceived": {
       "one": "{count} line from {shop} is ready to review.",
@@ -610,9 +753,13 @@
         "one": "Columns ({count})",
         "other": "Columns ({count})"
       },
-      "body": "Which field each column of the file fills. Columns set to Ignore are not read.",
+      "body": "Which field each column of the file fills. Columns set to “Ignore” are not read.",
       "fieldFor": "Field for column {column}",
-      "ignore": "Ignore"
+      "ignore": "Ignore",
+      "column": "Column {n}",
+      "unknown": "No column name is known. Choose which column holds the part code and which the count.",
+      "unread": "Columns not read: {columns}",
+      "counts": "The count was read from “{column}”. Other columns that could be it: {others}."
     },
     "review": {
       "title": "Review: {source}",
@@ -629,16 +776,16 @@
         "other": "{count} to check"
       },
       "unreadable": {
-        "one": "{count} without a count or code",
-        "other": "{count} without a count or code"
+        "one": "{count} line cannot be imported",
+        "other": "{count} lines cannot be imported"
       },
       "excluded": {
         "one": "{count} left out",
         "other": "{count} left out"
       },
       "skipped": {
-        "one": "{count} line in the source could not be read",
-        "other": "{count} lines in the source could not be read"
+        "one": "{count} line of the source gave no part",
+        "other": "{count} lines of the source gave no part"
       },
       "filter": "Show",
       "all": "All",
@@ -650,32 +797,46 @@
       "pieces": "Pieces",
       "stock": "In stock",
       "new": "New",
-      "inStock": {
-        "one": "{count} now",
-        "other": "{count} now"
-      },
       "include": "Import {name}",
       "check": "Needs a look",
       "ok": "Looks right",
       "codeFor": "Part code for {name}",
       "unitsFor": "Units of {name}",
       "packFor": "Pieces per unit of {name}",
-      "showing": "Showing lines 1 to {shown} of {total}. Scroll down for more."
+      "showing": "Showing lines 1 to {shown} of {total}. Scroll down for more.",
+      "skippedMore": {
+        "one": "and {count} more line",
+        "other": "and {count} more lines"
+      },
+      "after": "After",
+      "nowAfter": "Now {now}, after {after}",
+      "newAfter": "New part, after {after}",
+      "earlier": {
+        "one": "{count} of {of} parts in this list already came in with the same count on {when} ({source}).",
+        "other": "{count} of {of} parts in this list already came in with the same counts on {when} ({source})."
+      },
+      "scanned": "This PDF is a picture, so its text was recognized by Windows. Lines may be missing, and 0 and O or 1 and I may be mixed up. Compare every line with the paper.",
+      "scannedPages": "Pages that are pictures: {pages}. Their text was recognized by Windows: lines may be missing, and 0 and O or 1 and I may be mixed up. Compare them with the paper.",
+      "unreadPages": "Pages that could not be read, because they are pictures without text that can be recognized: {pages}. Parts on them are missing here."
     },
     "why": {
       "plain": {
         "one": "{count} piece",
         "other": "{count} pieces"
       },
-      "pack": "{units} units x {pack}-piece pack = {pieces} pieces",
+      "pack": {
+        "one": "{count} unit x {pack}-piece pack = {pieces} pieces",
+        "other": "{count} units x {pack}-piece pack = {pieces} pieces"
+      },
       "unknown": "The count could not be read."
     },
     "reason": {
       "readFrom": "Count read from the column {column}.",
       "packRule": "The name ends in “- {size} Adet”: the shop sells this as a pack of {size}.",
       "packExtension": "The extension found a pack of {size}.",
-      "packEdited": "You set {size} pieces per unit.",
-      "perPiece": "One piece per unit."
+      "packEdited": "You set the pieces per unit to {size}.",
+      "perPiece": "One piece per unit.",
+      "countEdited": "You typed this count."
     },
     "issue": {
       "noQuantity": "No quantity column; one piece is assumed.",
@@ -690,7 +851,17 @@
       "duplicate": {
         "one": "This code is on {count} line; they are added together.",
         "other": "This code is on {count} lines; they are added together."
-      }
+      },
+      "codeFromField": "The part code was taken from the field “{field}”.",
+      "emptyCount": "The count is empty: type it or leave the line out.",
+      "onSheets": "This code is on the sheets {sheets}; the counts are added. Untick one of them if they list the same parts.",
+      "otherCount": "The sheet “{sheet}” has another count: “{count}”.",
+      "noNumber": "{field}: “{raw}” is not a number and is left empty.",
+      "givenBack": "The list says “{status}” for this line: leave it out if the parts did not come.",
+      "unsure": "This line was hard to read: compare it with the page.",
+      "codeTooLong": "The code is too long: at most {max} characters. Shorten it or leave the line out.",
+      "tooMany": "The count is too high: at most {max} pieces for one line.",
+      "addsNothing": "0 pieces: nothing is added to the part you have."
     },
     "mode": {
       "label": "How to apply",
@@ -704,7 +875,7 @@
       },
       "replace": {
         "title": "Replace everything",
-        "body": "The inventory becomes exactly this file. Parts not in it are removed."
+        "body": "The inventory becomes this list: parts that are not in it are removed. Fields the list has no column for stay as they are."
       }
     },
     "backupNote": "A backup is made before anything is written, and you can undo the import afterwards.",
@@ -714,29 +885,30 @@
     },
     "replaceTitle": "Replace the whole inventory?",
     "replaceBody": {
-      "one": "Your {count} part will be replaced by the lines in this file.",
-      "other": "Your {count} parts will be replaced by the lines in this file."
+      "one": "{count} part will be removed: {codes}. The others get the counts of this list.",
+      "other": "{count} parts will be removed: {codes}. The others get the counts of this list."
     },
     "replaceConfirm": "Replace",
     "doneTitle": "Imported",
-    "doneBody": "{created} new parts, {updated} updated, {pieces} pieces in all.",
+    "doneBody": {
+      "one": "{count} new part, {updated} updated, {pieces} in all.",
+      "other": "{count} new parts, {updated} updated, {pieces} in all."
+    },
     "doneUndoneTitle": "Import undone",
     "doneUndoneBody": "Your inventory is back to how it was before.",
     "showInventory": "Show inventory",
     "another": "Import another file",
     "undo": "Undo import",
     "undoTitle": "Undo this import?",
-    "undoBody": "{source}: parts it added are removed and counts it changed go back. Changes you made since are kept where possible.",
-    "undone": {
-      "one": "Import undone, {count} part changed back.",
-      "other": "Import undone, {count} parts changed back."
-    },
     "undoNote": {
-      "deleted_since": "{code} was deleted after the import.",
-      "edited_since": "{code} was edited after the import; your edit was kept.",
-      "used_in_project": "{code} is on a project list, so it was kept.",
-      "stock_below": "{code} has fewer pieces than the import added; it went to 0.",
-      "code_taken": "{code} is used by another part now."
+      "deleted_since": "Already deleted: {codes}",
+      "edited_since": "Changed by you since, so your change stays: {codes}",
+      "used_in_project": "On a project list, so the part stays: {codes}",
+      "stock_below": "Fewer pieces left than the import added, the count becomes 0: {codes}",
+      "code_taken": "The code belongs to another part now, so the part comes back under a new code: {codes}",
+      "counted_since": "The count comes from a later import, so it stays: {codes}",
+      "imported_since": "Also in a later import, whose entries stay: {codes}",
+      "merged_since": "Merged into another part since, their pieces stay there: {codes}"
     },
     "history": {
       "title": "Past imports",
@@ -745,10 +917,69 @@
       "source": "Source",
       "mode": "How",
       "result": "Result",
-      "counts": "{created} new, {updated} updated, {pieces} pieces",
-      "undone": "Undone"
+      "counts": "{created} new, {updated} updated, {pieces}",
+      "undone": "Undone",
+      "failed": "The past imports could not be loaded.",
+      "countsSet": "{created} new, {updated} updated"
     },
-    "linkQueued": "Another list from the extension is waiting. It opens when you finish this review."
+    "linkQueued": "Another list from the extension is waiting. It opens when you finish this review.",
+    "quoted": "“{name}”",
+    "sheets": {
+      "title": "Sheets",
+      "body": "Only ticked sheets are read.",
+      "hidden": "hidden in the file",
+      "repeats": "Read from the sheet “{sheet}”. Not read, because they list the same parts again by category: {others}."
+    },
+    "waiting": {
+      "one": "{count} more list is waiting. It opens after this one.",
+      "other": "{count} more lists are waiting. They open one after another."
+    },
+    "linkOpen": "This list is already open. Review it here.",
+    "codesAndMore": {
+      "one": "{codes} and {count} more",
+      "other": "{codes} and {count} more"
+    },
+    "replaceKeepsAll": "No part is removed. Every part gets the count of this list.",
+    "removed": {
+      "title": {
+        "one": "{count} part will be removed",
+        "other": "{count} parts will be removed"
+      },
+      "more": {
+        "one": "and {count} more part",
+        "other": "and {count} more parts"
+      },
+      "no-count": "its line cannot be imported",
+      "left-out": "you left its line out",
+      "absent": "not in this list"
+    },
+    "writing": {
+      "one": "Writing {count} line",
+      "other": "Writing {count} lines"
+    },
+    "discardTitle": "Discard your corrections?",
+    "discardBody": {
+      "one": "You changed {count} line of this list. If you close the review now, the change is lost.",
+      "other": "You changed {count} lines of this list. If you close the review now, the changes are lost."
+    },
+    "discardConfirm": "Close the review",
+    "discardKeep": "Keep reviewing",
+    "undoCount": {
+      "deleted": "New parts removed: {n}",
+      "reverted": "Parts set back: {n}",
+      "restored": "Removed parts brought back: {n}"
+    },
+    "undoneOf": "Import undone: {source}",
+    "finished": "Imported: {source}",
+    "doneUnchanged": {
+      "one": "{count} part already had this count.",
+      "other": "{count} parts already had this count."
+    },
+    "doneRemoved": {
+      "one": "{count} part was removed.",
+      "other": "{count} parts were removed."
+    },
+    "undoIntro": "A backup is made first. This is what changes:"
   },
   "settings": {
     "range": "Type a whole number from {min} to {max}.",
@@ -786,7 +1017,7 @@
       "interval": "Automatic backup every (minutes)",
       "intervalHint": "0 turns automatic backups off.",
       "retention": "Automatic backups to keep",
-      "retentionHint": "Older ones are removed. Manual backups are always kept.",
+      "retentionHint": "Older ones are removed, but the last one of each of the past 14 days stays. Manual backups are always kept.",
       "openData": "Open the data folder"
     },
     "export": {
@@ -802,7 +1033,26 @@
       "baseName": "File name",
       "baseNameHint": "Files are named {name}.xlsx, {name}.json and {name}.db.",
       "lastSync": "Last written {time}",
-      "syncNow": "Write now"
+      "syncNow": "Write now",
+      "other": {
+        "one": "This folder already holds an inventory with {count} part, written {time}. This app did not write it: it comes from another computer or an earlier installation. Nothing is written until you choose.",
+        "other": "This folder already holds an inventory with {count} parts, written {time}. This app did not write it: it comes from another computer or an earlier installation. Nothing is written until you choose."
+      },
+      "otherUnreadable": "This folder already holds a file named {name} that cannot be read as an inventory; it may still be downloading. Nothing is written until you choose.",
+      "load": "Use that inventory",
+      "loadTitle": "Use the inventory from the Drive folder?",
+      "loadBody": {
+        "one": "It takes the place of the inventory in this app ({count} part). A backup of that one is made first, so you can undo this.",
+        "other": "It takes the place of the inventory in this app ({count} parts). A backup of that one is made first, so you can undo this."
+      },
+      "loaded": {
+        "one": "Inventory loaded from the Drive folder: {count} part.",
+        "other": "Inventory loaded from the Drive folder: {count} parts."
+      },
+      "replace": "Replace it with this one",
+      "replaceTitle": "Replace the copy in the Drive folder?",
+      "replaceBody": "The inventory of this app is written to the folder. The other copy stays there under a new name, so nothing is lost.",
+      "errBaseName": "The files need a name. They stay {name} until you type one."
     },
     "columns": {
       "title": "Your columns",
@@ -810,6 +1060,7 @@
       "none": "No columns of your own.",
       "deleteTitle": "Delete the column {name}?",
       "deleteBody": "The column and its values in every part are removed.",
+      "deleted": "Column {name} deleted.",
       "delete": "Delete column"
     },
     "updates": {
@@ -861,7 +1112,7 @@
     "color": "Color",
     "core": "CPU core",
     "diode_type": "Diode type",
-    "dropout": "Dropout",
+    "dropout": "Dropout voltage",
     "freq_max": "Max frequency",
     "freq_range": "Frequency range",
     "freq_tol": "Tolerance",
@@ -883,7 +1134,28 @@
     "turns_ratio": "Turns ratio",
     "v_supply": "Supply",
     "wavelength": "Wavelength",
-    "ztol": "Tolerance"
+    "ztol": "Tolerance",
+    "option": {
+      "N-Channel": "N-Channel",
+      "P-Channel": "P-Channel",
+      "Rectifier": "Rectifier",
+      "Schottky": "Schottky",
+      "Switching": "Switching",
+      "Varactor": "Varactor",
+      "Red": "Red",
+      "Green": "Green",
+      "Blue": "Blue",
+      "White": "White",
+      "Yellow": "Yellow",
+      "Orange": "Orange",
+      "Linear": "Linear",
+      "Fixed": "Fixed",
+      "Adjustable": "Adjustable",
+      "Buck": "Buck",
+      "Boost": "Boost",
+      "Buck-Boost": "Buck-boost",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Added",
@@ -897,7 +1169,12 @@
     "import-undo": "Import undone",
     "merge": "Merged",
     "bulk": "Bulk change",
-    "auto-categorize": "Auto-categorize"
+    "auto-categorize": "Auto-categorize",
+    "project-build": "Used in a project"
+  },
+  "undo": {
+    "done": "Undone. Everything is as it was before.",
+    "changedSince": "Something else was changed after this step, so it cannot be undone here. The backup made before it is on the Backups page."
   },
   "errors": {
     "generic": "Something went wrong. Try again; if it keeps happening, the backups are safe in the data folder.",
@@ -906,6 +1183,8 @@
     "data": "The stored data could not be read.",
     "not_found": "It no longer exists. Someone may have deleted it; the list was refreshed.",
     "invalid_input": "That value is not allowed.",
+    "invalid_row": "One of the lines cannot be imported. Nothing was imported.",
+    "bad_backup": "This backup cannot be restored. Your inventory was not changed.",
     "duplicate_part_code": "Another part already has this code.",
     "newer_schema": "The database was written by a newer version of the app.",
     "conflict": "It changed in the meantime. Try again.",
@@ -939,6 +1218,7 @@
     "Uncategorized": "Uncategorized"
   },
   "subcategory": {
+    "8051": "8051",
     "Carbon Film": "Carbon Film",
     "Metal Film": "Metal Film",
     "Through-Hole": "Through-Hole",
@@ -1071,7 +1351,6 @@
     "PIC": "PIC",
     "MSP430": "MSP430",
     "RP2040 (Pi Pico)": "RP2040 (Pi Pico)",
-    "8051": "8051",
     "ESP32 / ESP8266": "ESP32 / ESP8266",
     "Temperature": "Temperature",
     "Humidity": "Humidity",
@@ -1144,7 +1423,7 @@
       "one": "Put {count} part in a storage place",
       "other": "Put {count} parts in a storage place"
     },
-    "moveHint": "Pick a place or type a new name (a box, a drawer, a shelf). Leave it empty to take the parts out of any place.",
+    "moveHint": "Pick a place or type a new name (a box, a drawer, a shelf). Leave it empty to remove the storage place from the parts.",
     "move": "Move",
     "renameTitle": "Rename {name}",
     "joinNote": "{name} already exists; the parts will join it.",

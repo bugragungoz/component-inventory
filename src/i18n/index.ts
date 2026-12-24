@@ -135,6 +135,14 @@ export function has(key: string): boolean {
   return table('en')[key] !== undefined;
 }
 
+/** The words for a key in every language, English first: what a screen shows can come back in a file. */
+export function inEveryLanguage(key: string): string[] {
+  return Object.keys(FILES).flatMap((code) => {
+    const msg = table(code)[key];
+    return typeof msg === 'string' ? [msg] : [];
+  });
+}
+
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
 /** Formatters are cached: the table formats thousands of cells while scrolling. */
@@ -143,6 +151,13 @@ export function formatNumber(n: number, loc = intlLocale.value, opts?: Intl.Numb
   let f = numberFormats.get(key);
   if (!f) numberFormats.set(key, (f = new Intl.NumberFormat(loc, opts)));
   return f.format(n);
+}
+
+const EVERY_DIGIT: Intl.NumberFormatOptions = { maximumSignificantDigits: 15 };
+
+/** A stored value with the digits it has: 0.0625 is not 0.063 and 0.0004 is not 0. */
+export function formatValue(n: number, loc = intlLocale.value): string {
+  return formatNumber(n, loc, EVERY_DIGIT);
 }
 
 /** Dates from the database are "YYYY-MM-DD HH:MM:SS" in UTC. */

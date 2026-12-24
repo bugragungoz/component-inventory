@@ -1,5 +1,5 @@
 /** Rename a category or subcategory, choose table columns, list the keyboard shortcuts. */
-import { batch } from '@preact/signals';
+import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { Component, ColumnPref } from '../../api/types';
@@ -9,28 +9,37 @@ import { TextField } from '../../components/Field';
 import { IconButton } from '../../components/IconButton';
 import { Kbd, Note } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { normalizeCategory } from '../../domain/taxonomy';
 import { t } from '../../i18n';
-import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, storagePlaces } from '../../state/inventory';
+import { categoryTree, components as allComponents, customColumns, filterCategory, filterLocation, filterSubcategory, loadInventory, selectedElsewhere, showStoragePlace, storagePlaces } from '../../state/inventory';
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { columnsOpen, placeTarget, renameTarget, shortcutsOpen } from '../../state/ui';
+import { bulkDone } from './actions';
 import { BASE_COLUMNS, customColumnDefs } from './columns';
-import { categoryLabel, errorMessage, subcategoryLabel } from './labels';
+import { categoryLabel, codesOf, errorMessage, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
+
+/** A list that is filtered by a name goes along with its new name, and back again with the Undo. */
+function follow(filter: Signal<string | null>, from: string, to: string): (() => void) | undefined {
+  if (filter.value !== from) return undefined;
+  filter.value = to;
+  return () => { if (filter.value === to) filter.value = from; };
+}
 
 export function RenameDialog({ target }: { target: { category: string; subcategory: string | null } }) {
   const isSub = target.subcategory !== null;
   const from = target.subcategory ?? target.category;
-  const [name, setName] = useState(from);
+  const label = isSub ? subcategoryLabel : categoryLabel;
+  const [name, setName] = useState(label(from));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const count = isSub
-    ? categoryTree.value.find((n) => n.name === target.category)?.subs.find((s) => s.name === from)?.count ?? 0
-    : categoryTree.value.find((n) => n.name === from)?.count ?? 0;
+  const names: Array<{ name: string; count: number }> = isSub ? categoryTree.value.find((n) => n.name === target.category)?.subs ?? [] : categoryTree.value;
+  const count = names.find((n) => n.name === from)?.count ?? 0;
+  // The label of the name itself is no new name, whatever else it could stand for.
+  const to = !name.trim() || name.trim() === label(from) ? from : isSub ? storedSubcategory(name, target.category) : storedCategory(name);
+  const joins = to !== from && names.some((n) => n.name === to);
   const close = () => { renameTarget.value = null; };
   const submit = async (e: Event) => {
     e.preventDefault();
-    const to = isSub ? name.trim() : normalizeCategory(name);
     if (!name.trim()) {
       setError(t('rename.errEmpty'));
       return;
@@ -43,22 +52,18 @@ export function RenameDialog({ target }: { target: { category: string; subcatego
     try {
       const r = await api.renameCategory(from, to, isSub ? target.category : null);
       await loadInventory();
-      batch(() => {
-        if (!isSub && filterCategory.value === from) filterCategory.value = to;
-        if (isSub && filterSubcategory.value === from) filterSubcategory.value = to;
-      });
+      const goBack = !isSub ? follow(filterCategory, from, to) : filterCategory.value === target.category ? follow(filterSubcategory, from, to) : undefined;
       close();
-      toast(t('rename.done', { count: r.count, name: isSub ? subcategoryLabel(to) : categoryLabel(to) }), { tone: 'ok' });
+      bulkDone(t('rename.done', { count: r.count, name: label(to) }), r, goBack);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
   };
-  const existing = !isSub && name.trim() && normalizeCategory(name) !== from && categoryTree.value.some((n) => n.name === normalizeCategory(name));
   return (
     <Dialog
-      title={isSub ? t('rename.subTitle', { name: subcategoryLabel(from) }) : t('rename.title', { name: categoryLabel(from) })}
+      title={t(isSub ? 'rename.subTitle' : 'rename.title', { name: label(from) })}
       onClose={close}
       busy={busy}
       size="question"
@@ -72,7 +77,7 @@ export function RenameDialog({ target }: { target: { category: string; subcatego
       <form id="rename-form" onSubmit={(e) => void submit(e)} class="stack">
         <TextField label={t('rename.newName')} value={name} onValue={(v) => { setName(v); setError(null); }} error={error} data-autofocus
           hint={t('rename.hint', { count })} />
-        {existing ? <Note icon="merge" tone="info">{t('rename.mergeNote', { name: categoryLabel(normalizeCategory(name)) })}</Note> : null}
+        {joins ? <Note icon="merge" tone="info">{t('rename.mergeNote', { name: label(to) })}</Note> : null}
       </form>
     </Dialog>
   );
@@ -87,6 +92,7 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
   const isRename = target.kind === 'rename';
   const from = isRename ? target.from : '';
   const parts = isRename ? partsIn(from) : target.parts;
+  const hidden = isRename ? [] : selectedElsewhere.value;
   const [name, setName] = useState(from);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,11 +111,11 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
     }
     setBusy(true);
     try {
-      const r = await api.applyPatches(parts.map((c) => ({ id: c.id, location: to })), 'storage place');
+      const r = await api.applyBulk({ patches: parts.map((c) => ({ id: c.id, location: to })), reason: 'storage place' });
       await loadInventory();
-      if (isRename && filterLocation.value === from) filterLocation.value = to;
+      const goBack = isRename ? follow(filterLocation, from, to) : undefined;
       close();
-      toast(to ? t('place.done', { count: r.count, name: to }) : t('place.cleared', { count: r.count }), { tone: 'ok' });
+      bulkDone(to ? t('place.done', { count: r.count, name: to }) : t('place.cleared', { count: r.count }), r, goBack);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -133,6 +139,7 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
         <TextField label={isRename ? t('rename.newName') : t('field.location')} value={name} onValue={(v) => { setName(v); setError(null); }} error={error} data-autofocus
           list="place-options" autoComplete="off" hint={isRename ? t('rename.hint', { count: parts.length }) : t('place.moveHint')} />
         <datalist id="place-options">{storagePlaces.value.map((p) => <option value={p.name} key={p.name} />)}</datalist>
+        {hidden.length ? <Note icon="info" tone="info">{t('selection.hiddenCodes', { count: hidden.length, codes: codesOf(hidden, 5) })}</Note> : null}
         {joins ? <Note icon="merge" tone="info">{t('place.joinNote', { name: to })}</Note> : null}
       </form>
     </Dialog>
@@ -142,6 +149,9 @@ export function PlaceDialog({ target }: { target: { kind: 'move'; parts: Compone
 function partsIn(place: string): Component[] {
   return allComponents.value.filter((c) => c.location === place);
 }
+
+/** Marks a column in the list that Save has yet to make. New columns are not stored before, so that Cancel leaves none behind. */
+const DRAFT = 'new:';
 
 export function ColumnsDialog() {
   const all = [...BASE_COLUMNS, ...customColumnDefs(customColumns.value)].filter((c) => !c.fixed);
@@ -153,7 +163,15 @@ export function ColumnsDialog() {
   const [prefs, setPrefs] = useState<ColumnPref[]>(initial);
   const [newLabel, setNewLabel] = useState('');
   const [busy, setBusy] = useState(false);
-  const label = (key: string) => all.find((c) => c.key === key)?.label() ?? key;
+  // The storage place shows and hides itself (Settings) until it is ticked here, so its tick follows the table.
+  const [place, setPlace] = useState(showStoragePlace.value);
+  const label = (key: string) => (key.startsWith(DRAFT) ? key.slice(DRAFT.length) : all.find((c) => c.key === key)?.label() ?? key);
+  const shown = (p: ColumnPref) => p.visible && (p.key !== 'location' || place);
+  const show = (key: string, on: boolean) => {
+    const auto = key === 'location' && !showStoragePlace.value;
+    if (auto) setPlace(on);
+    if (!auto || on) setPrefs(prefs.map((x) => (x.key === key ? { ...x, visible: on } : x)));
+  };
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= prefs.length) return;
@@ -162,29 +180,35 @@ export function ColumnsDialog() {
     setPrefs(next);
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-col-row="${j}"] [data-move="${d}"]`)?.focus());
   };
+  const reset = () => {
+    setPrefs([...all.map((c) => ({ key: c.key, visible: c.defaultVisible })), ...prefs.filter((p) => p.key.startsWith(DRAFT))]);
+    setPlace(showStoragePlace.value);
+  };
   const close = () => { columnsOpen.value = false; };
+  /** The list with the name that is typed below it. */
+  const withDraft = (): ColumnPref[] => {
+    const key = DRAFT + newLabel.trim();
+    return key === DRAFT || prefs.some((p) => p.key === key) ? prefs : [...prefs, { key, visible: true }];
+  };
   const save = async () => {
     setBusy(true);
     try {
-      await saveSettings({ table_columns: prefs });
+      let next = withDraft();
+      setPrefs(next);
+      setNewLabel('');
+      for (const { key } of next.filter((p) => p.key.startsWith(DRAFT))) {
+        const col = await api.saveCustomColumn({ id: null, col_label: label(key), col_type: 'text', is_visible: true, order_index: customColumns.value.length });
+        // Kept step by step: another try after a failure does not make a column twice.
+        customColumns.value = [...customColumns.value, col];
+        next = next.map((p) => (p.key === key ? { key: col.col_key, visible: p.visible } : p));
+        setPrefs(next);
+      }
+      await saveSettings({ table_columns: next, ...(place && !showStoragePlace.value ? { show_storage_place: 'show' as const } : {}) });
       close();
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     } finally {
       setBusy(false);
-    }
-  };
-  const addCustom = async (e: Event) => {
-    e.preventDefault();
-    const name = newLabel.trim();
-    if (!name) return;
-    try {
-      const col = await api.saveCustomColumn({ id: null, col_label: name, col_type: 'text', is_visible: true, order_index: customColumns.value.length });
-      customColumns.value = [...customColumns.value, col];
-      setPrefs((p) => [...p, { key: col.col_key, visible: true }]);
-      setNewLabel('');
-    } catch (err) {
-      toast(errorMessage(err), { tone: 'warn' });
     }
   };
   return (
@@ -194,7 +218,7 @@ export function ColumnsDialog() {
       busy={busy}
       actions={
         <>
-          <Button variant="quiet" onClick={() => setPrefs(all.map((c) => ({ key: c.key, visible: c.defaultVisible })))}>{t('columns.reset')}</Button>
+          <Button variant="quiet" onClick={reset}>{t('columns.reset')}</Button>
           <span class="grow" />
           <Button onClick={close}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={() => void save()} disabled={busy}>{t('common.save')}</Button>
@@ -205,14 +229,14 @@ export function ColumnsDialog() {
       <ul class="column-list">
         {prefs.map((p, i) => (
           <li key={p.key} data-col-row={i}>
-            <Checkbox label={label(p.key)} checked={p.visible} onChange={(on) => setPrefs(prefs.map((x) => (x.key === p.key ? { ...x, visible: on } : x)))} />
+            <Checkbox label={label(p.key)} checked={shown(p)} onChange={(on) => show(p.key, on)} />
             <span class="grow" />
             <IconButton size="sm" icon="chevronUp" label={t('columns.moveUp', { name: label(p.key) })} onClick={() => move(i, -1)} disabled={i === 0} data-move="-1" />
             <IconButton size="sm" icon="chevronDown" label={t('columns.moveDown', { name: label(p.key) })} onClick={() => move(i, 1)} disabled={i === prefs.length - 1} data-move="1" />
           </li>
         ))}
       </ul>
-      <form class="inline-form" onSubmit={(e) => void addCustom(e)}>
+      <form class="inline-form" onSubmit={(e) => { e.preventDefault(); setPrefs(withDraft()); setNewLabel(''); }}>
         <TextField label={t('columns.newCustom')} value={newLabel} onValue={setNewLabel} hint={t('columns.newCustomHint')} />
         <Button type="submit" icon="plus" disabled={!newLabel.trim()}>{t('columns.add')}</Button>
       </form>

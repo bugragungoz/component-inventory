@@ -1,7 +1,7 @@
 //! App settings, one row per key in the `settings` table (JSON values). Unknown keys are kept in the
 //! table but ignored; missing keys take their default.
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, types::Value as SqlValue, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -160,6 +160,32 @@ pub fn get(conn: &Connection) -> Result<AppSettings> {
     }
     // A stored value of the wrong shape falls back to the defaults instead of failing the app.
     Ok(serde_json::from_value(base).unwrap_or_default())
+}
+
+/// A value the app keeps for itself next to the owner's settings; `AppSettings` never shows it.
+pub fn internal(conn: &Connection, key: &str) -> Result<Option<Value>> {
+    Ok(stored(conn)?.remove(key))
+}
+
+pub fn set_internal(conn: &Connection, key: &str, value: &Value) -> Result<()> {
+    conn.execute(
+        "INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        params![key, value.to_string(), now()],
+    )?;
+    Ok(())
+}
+
+/// Gives the database behind `to` the settings of `from`.
+pub fn copy(from: &Connection, to: &Connection) -> Result<()> {
+    to.execute("DELETE FROM settings", [])?;
+    let mut read = from.prepare("SELECT key, value, updated_at FROM settings")?;
+    let mut rows = read.query([])?;
+    while let Some(r) = rows.next()? {
+        let (key, value, at): (SqlValue, SqlValue, SqlValue) = (r.get(0)?, r.get(1)?, r.get(2)?);
+        to.execute("INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3)", params![key, value, at])?;
+    }
+    Ok(())
 }
 
 fn write(conn: &Connection, next: &AppSettings, previous: &AppSettings) -> Result<()> {

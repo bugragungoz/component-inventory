@@ -1,0 +1,66 @@
+(kicad_sch (version 20211123) (generator eeschema)
+
+  (uuid 7b0c1d2e-aaaa-4000-8000-000000000021)
+
+  (paper "A4")
+
+  (lib_symbols
+(symbol "Device:R" (pin_names (offset 0)) (in_bom yes) (on_board yes)
+      (property "Reference" "R" (id 0) (at 0 6.35 0) (effects (font (size 1.27 1.27)))) (property "Value" "R" (id 1) (at 0 -6.35 0) (effects (font (size 1.27 1.27)))) (property "Footprint" "" (id 2) (at 0 0 0) (effects (font (size 1.27 1.27)))) (property "Datasheet" "" (id 3) (at 0 0 0) (effects (font (size 1.27 1.27))))
+      (symbol "R_0_1" (rectangle (start -1.016 -2.54) (end 1.016 2.54) (stroke (width 0.254) (type default)) (fill (type none))))
+(symbol "R_1_1" (pin passive line (at 0 3.81 270) (length 1.27) (name "~" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+(pin passive line (at 0 -3.81 90) (length 1.27) (name "~" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27))))))))
+  (symbol (lib_id "Device:R") (at 50.8 50.8 0) (unit 1)
+    (in_bom yes) (on_board yes) (fields_autoplaced)
+    (uuid 7b0c1d2e-0000-4000-8000-000000000041)
+    (property "Reference" "R1" (id 0) (at 50.8 45.72 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "10k" (id 1) (at 50.8 55.88 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (id 2) (at 50.8 50.8 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Datasheet" "~" (id 3) (at 50.8 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  )
+  (symbol (lib_id "Device:R") (at 63.5 50.8 0) (unit 1)
+    (in_bom no) (on_board yes) (fields_autoplaced)
+    (uuid 7b0c1d2e-0000-4000-8000-000000000042)
+    (property "Reference" "R2" (id 0) (at 63.5 45.72 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "10k" (id 1) (at 63.5 55.88 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (id 2) (at 63.5 50.8 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Datasheet" "~" (id 3) (at 63.5 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  )
+  (sheet (at 50.8 101.6) (size 25.4 12.7) (fields_autoplaced)
+    (stroke (width 0) (type solid) (color 0 0 0 0)) (fill (color 0 0 0 0.0000)) (uuid 7b0c1d2e-cccc-4000-8000-000000000001)
+    (property "Sheet name" "Left" (id 0) (at 50.8 100.9 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheet file" "six-channel.kicad_sch" (id 1) (at 50.8 114.9 0) (effects (font (size 1.27 1.27)) (justify left top)))
+  )
+  (sheet (at 88.9 101.6) (size 25.4 12.7) (fields_autoplaced)
+    (stroke (width 0) (type solid) (color 0 0 0 0)) (fill (color 0 0 0 0.0000)) (uuid 7b0c1d2e-cccc-4000-8000-000000000002)
+    (property "Sheet name" "Right" (id 0) (at 88.9 100.9 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+    (property "Sheet file" "six-channel.kicad_sch" (id 1) (at 88.9 114.9 0) (effects (font (size 1.27 1.27)) (justify left top)))
+  )
+
+  (sheet_instances
+    (path "/" (page "1"))
+    (path "/7b0c1d2e-cccc-4000-8000-000000000001" (page "2"))
+    (path "/7b0c1d2e-cccc-4000-8000-000000000002" (page "3"))
+  )
+
+  (symbol_instances
+    (path "/7b0c1d2e-0000-4000-8000-000000000041"
+      (reference "R1") (unit 1) (value "10k") (footprint "")
+    )
+    (path "/7b0c1d2e-0000-4000-8000-000000000042"
+      (reference "R2") (unit 1) (value "10k") (footprint "")
+    )
+    (path "/7b0c1d2e-cccc-4000-8000-000000000001/7b0c1d2e-0000-4000-8000-000000000043"
+      (reference "R3") (unit 1) (value "4k7") (footprint "")
+    )
+    (path "/7b0c1d2e-cccc-4000-8000-000000000001/7b0c1d2e-0000-4000-8000-000000000044"
+      (reference "C1") (unit 1) (value "100n") (footprint "")
+    )
+    (path "/7b0c1d2e-cccc-4000-8000-000000000002/7b0c1d2e-0000-4000-8000-000000000043"
+      (reference "R4") (unit 1) (value "4k7") (footprint "")
+    )
+    (path "/7b0c1d2e-cccc-4000-8000-000000000002/7b0c1d2e-0000-4000-8000-000000000044"
+      (reference "C2") (unit 1) (value "100n") (footprint "")
+    )
+  )
+)

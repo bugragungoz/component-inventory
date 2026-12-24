@@ -39,6 +39,13 @@ fn configure(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Everything in the one database file. Version 0.3.1 kept new data in a write-ahead log next to it,
+/// where a copy of the file alone misses it. While another program has the database open the log
+/// stays, which is safe; the next start tries again.
+pub fn use_single_file(conn: &Connection) {
+    let _ = conn.query_row("PRAGMA journal_mode = DELETE", [], |r| r.get::<_, String>(0));
+}
+
 pub fn user_version(conn: &Connection) -> Result<i64> {
     Ok(conn.query_row("PRAGMA user_version", [], |r| r.get(0))?)
 }
@@ -112,6 +119,15 @@ pub fn parse_object(raw: &str) -> Map<String, Value> {
     match serde_json::from_str::<Value>(raw) {
         Ok(Value::Object(m)) => m,
         _ => Map::new(),
+    }
+}
+
+/// No value in one of the owner's columns or a parameter: missing, null or empty text.
+pub fn is_blank(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(s)) => s.trim().is_empty(),
+        Some(_) => false,
     }
 }
 

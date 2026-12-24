@@ -20,7 +20,7 @@ function transistor(sub: string, desc: string): Classified {
   if (has(sub, /tvs|esd|surge/i)) return { category: 'Diodes', subcategory: 'TVS' };
   if (has(s, /igbt/i)) return { category: 'Transistors', subcategory: 'IGBT' };
   if (has(s, /jfet/i)) return { category: 'Transistors', subcategory: 'JFET' };
-  if (has(sub, /darlington.*array/i)) return { category: 'Transistors', subcategory: 'Darlington Array' };
+  if (has(sub, /darlington.*array/i)) return { category: 'ICs', subcategory: 'Darlington Array' };
   if (has(s, /darlington/i)) return { category: 'Transistors', subcategory: has(desc, /\bpnp\b/i) ? 'Darlington PNP' : 'Darlington NPN' };
   if (has(sub, /mosfet/i)) {
     if (has(desc, /\bp[- ]?(ch|channel)\b|p-mos/i)) return { category: 'Transistors', subcategory: 'MOSFET P-Channel' };

@@ -1,0 +1,36 @@
+name: Something is wrong / Bir şey yanlış
+description: The app does something it should not. / Uygulama yanlış bir şey yapıyor.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Türkçe veya İngilizce yazabilirsiniz. Lütfen gerçek sipariş sayfası, adres veya envanter dosyası eklemeyin.
+        Write in Turkish or English. Please do not attach a real order page, an address or an inventory file.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened? / Ne yaptınız, ne oldu?
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / Ne olmasını bekliyordunuz?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version (Settings) / Uygulama sürümü (Ayarlar)
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / Windows sürümü
+  - type: input
+    id: shop
+    attributes:
+      label: Shop, for an import / İçe aktarmaysa mağaza

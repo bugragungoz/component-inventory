@@ -7,6 +7,8 @@ import { view } from '../../state/ui';
 
 export const syncStatus = signal<SyncStatus | null>(null);
 export const lastBackup = signal<BackupEntry | null>(null);
+/** The last automatic backup failed and none was made since. */
+export const backupFailed = signal(false);
 export const appVersion = signal<string>('');
 
 /** Counts on the left; the last backup and the Drive sync (with its error) on the right. */
@@ -17,8 +19,8 @@ export function StatusBar() {
     ? t('status.syncOff')
     : sync.state === 'error'
       ? t('status.syncError', { error: sync.last_error ?? '' })
-      : sync.state === 'pending'
-        ? t('status.syncPending')
+      : sync.state === 'pending' || sync.state === 'other'
+        ? t(sync.state === 'other' ? 'status.syncOther' : 'status.syncPending')
         : sync.last_sync_at
           // "Drive synced -" read as if a copy had been written when none was yet.
           ? t('status.synced', { time: formatTime(parseDbDate(sync.last_sync_at)) })
@@ -35,13 +37,17 @@ export function StatusBar() {
         </>
       ) : null}
       <span class="statusbar-gap" />
-      {lastBackup.value ? (
+      {backupFailed.value ? (
+        <button type="button" class="status-item tone-warn" onClick={() => { view.value = 'backups'; }}>
+          <Icon name="alert" size={13} /> {t('status.backupFailed')}
+        </button>
+      ) : lastBackup.value ? (
         <button type="button" class="status-item" onClick={() => { view.value = 'backups'; }}>
           <Icon name="backup" size={13} /> {t('status.lastBackup', { time: formatTime(parseLocalDate(lastBackup.value.created_at)) })}
         </button>
       ) : null}
       <button type="button" class={`status-item sync-${sync?.state ?? 'off'}`} onClick={() => { view.value = 'settings'; }} title={sync?.folder ?? undefined}>
-        <Icon name={sync?.state === 'error' ? 'alert' : sync?.state === 'ok' ? 'cloudCheck' : sync?.state === 'pending' ? 'cloud' : 'cloudOff'} size={14} />
+        <Icon name={sync?.state === 'error' || sync?.state === 'other' ? 'alert' : sync?.state === 'ok' ? 'cloudCheck' : sync?.state === 'pending' ? 'cloud' : 'cloudOff'} size={14} />
         {syncText}
       </button>
       {appVersion.value ? <span class="status-version mono">v{appVersion.value}</span> : null}

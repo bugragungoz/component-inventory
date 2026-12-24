@@ -15,7 +15,11 @@
     "undo": "Rückgängig",
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
-    "errorPrefix": "Fehler:"
+    "errorPrefix": "Fehler:",
+    "more": {
+      "one": "{count} weiteres",
+      "other": "{count} weitere"
+    }
   },
   "nav": {
     "inventory": "Bestand",
@@ -33,7 +37,8 @@
     "collapse": "{name} zuklappen",
     "expand": "{name} aufklappen",
     "rename": "{name} umbenennen",
-    "storagePlaces": "Lagerorte"
+    "storagePlaces": "Lagerorte",
+    "noMatch": "Keine Kategorie passt."
   },
   "about": {
     "github": "Projekt auf GitHub"
@@ -41,11 +46,12 @@
   "startup": {
     "title": "Der Bestand konnte nicht geöffnet werden",
     "newerSchema": "Diese Datenbank wurde von einer neueren Version von Component Inventory geschrieben. Installieren Sie die neueste Version; diese ändert die Datei nicht.",
-    "failed": "Die Datenbank konnte nicht geöffnet werden: {error}",
     "nothingChanged": "Es wurde nichts verändert. Ihre Daten liegen weiterhin in diesem Ordner:",
     "openFolder": "Datenordner öffnen",
     "migrated": "Ihr Bestand wurde in das neue Format übernommen. Vorher wurde eine Kopie der alten Datei gesichert.",
-    "migratedAction": "Sicherungen ansehen"
+    "migratedAction": "Sicherungen ansehen",
+    "backupsTitle": "Zu einer Sicherung zurückkehren",
+    "backupsBody": "Die Datei, die sich nicht öffnen lässt, wird nicht gelöscht; sie bleibt unter einem anderen Namen im Ordner."
   },
   "status": {
     "syncOff": "Drive-Abgleich aus",
@@ -65,7 +71,9 @@
       "other": "{count} mit wenig Bestand"
     },
     "lastBackup": "Sicherung {time}",
-    "syncOn": "Drive-Abgleich an"
+    "syncOn": "Drive-Abgleich an",
+    "syncOther": "Drive-Ordner: ein anderer Bestand",
+    "backupFailed": "Sicherung fehlgeschlagen"
   },
   "update": {
     "available": "Version {version} ist verfügbar.",
@@ -81,7 +89,10 @@
     "editPart": "{code} bearbeiten",
     "deletePart": "{code} löschen",
     "lowStockTitle": "Wenig Bestand",
-    "usageTitle": "In {count} Projekten verwendet, {required} Stück benötigt",
+    "usageTitle": {
+      "one": "In {count} Projekt verwendet, {pieces} benötigt",
+      "other": "In {count} Projekten verwendet, {pieces} benötigt"
+    },
     "usage": {
       "one": "{count} Projekt",
       "other": "{count} Projekte"
@@ -112,7 +123,11 @@
     "noMatchTitle": "Keine passenden Teile",
     "noMatchSearch": "Nichts passt zu „{query}“. Prüfen Sie die Schreibweise oder suchen Sie mit weniger Wörtern.",
     "noMatchFilter": "Kein Teil passt zu diesen Filtern.",
-    "clearFilters": "Filter zurücksetzen"
+    "clearFilters": "Filter zurücksetzen",
+    "didYouMean": {
+      "one": "Meinten Sie das?",
+      "other": "Meinten Sie eines davon?"
+    }
   },
   "selection": {
     "label": "Ausgewählte Teile",
@@ -125,7 +140,15 @@
     "autoCategorize": "Automatisch einordnen",
     "delete": "Löschen",
     "clear": "Auswahl aufheben",
-    "moveToPlace": "In Lagerort verschieben"
+    "moveToPlace": "In Lagerort verschieben",
+    "hidden": {
+      "one": "{count} davon ist nicht in der aktuellen Liste",
+      "other": "{count} davon sind nicht in der aktuellen Liste"
+    },
+    "hiddenCodes": {
+      "one": "{count} davon ist nicht in der aktuellen Liste: {codes}.",
+      "other": "{count} davon sind nicht in der aktuellen Liste: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -133,10 +156,7 @@
       "other": "{count} Teile löschen?"
     },
     "bodyOne": "{code} und sein Bestandsverlauf werden entfernt.",
-    "bodyMany": {
-      "one": "{count} Teil und sein Bestandsverlauf werden entfernt.",
-      "other": "{count} Teile und ihr Bestandsverlauf werden entfernt."
-    },
+    "bodyMany": "Diese Teile und ihr Bestandsverlauf werden entfernt: {codes}.",
     "bodyUsed": {
       "one": "{count} davon steht auf einer Projektliste; diese Zeilen werden mit entfernt.",
       "other": "{count} davon stehen auf Projektlisten; diese Zeilen werden mit entfernt."
@@ -144,12 +164,12 @@
     "bodyUndo": "Sie können das direkt danach rückgängig machen.",
     "confirm": "Löschen",
     "done": {
-      "one": "Teil gelöscht.",
-      "other": "{count} Teile gelöscht."
+      "one": "{codes} gelöscht.",
+      "other": "{count} Teile gelöscht: {codes}."
     },
     "restored": {
-      "one": "Teil wiederhergestellt.",
-      "other": "{count} Teile wiederhergestellt."
+      "one": "{codes} wiederhergestellt.",
+      "other": "{count} Teile wiederhergestellt: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} Teil konnte nicht wiederhergestellt werden: sein Code gehört jetzt einem anderen Teil.",
@@ -163,7 +183,6 @@
     "addOne": "Eins hinzufügen",
     "setTo": "Setzen auf",
     "set": "Setzen",
-    "qtyInvalid": "Geben Sie eine ganze Stückzahl ein, 0 oder mehr.",
     "edit": "Bearbeiten",
     "duplicate": "Duplizieren",
     "printLabel": "Etikett",
@@ -187,7 +206,8 @@
     },
     "noHistory": "Noch keine Änderungen erfasst.",
     "created": "Hinzugefügt {time}",
-    "updated": "Zuletzt geändert {time}"
+    "updated": "Zuletzt geändert {time}",
+    "loadFailed": "Die Projekte und der Bestandsverlauf konnten nicht geladen werden."
   },
   "edit": {
     "addTitle": "Teil hinzufügen",
@@ -219,7 +239,7 @@
     "newCategoryName": "Name der neuen Kategorie",
     "rulesKnow": "Bekannte Teilenummer",
     "fillEmpty": "Leere Felder füllen",
-    "filledFrom": "Leere Felder aus {source} gefüllt.",
+    "filledFrom": "Leere Felder gefüllt. Quelle: {source}.",
     "autoDescription": "Beschreibung erzeugen",
     "guessCategory": "Kategorie aus der Beschreibung ableiten",
     "noCategoryGuess": "Aus der Beschreibung geht keine Kategorie hervor.",
@@ -240,7 +260,13 @@
     "keepEditing": "Weiter bearbeiten",
     "added": "{code} hinzugefügt.",
     "saved": "{code} gespeichert.",
-    "show": "Anzeigen"
+    "show": "Anzeigen",
+    "readAs": "Wird als {value} gelesen.",
+    "errCategoryName": "Geben Sie einen Namen für die neue Kategorie ein oder wählen Sie eine aus der Liste.",
+    "resistor": "Widerstand",
+    "replaceTitle": "Beschreibung ersetzen?",
+    "replaceBody": "Aus „{old}“ wird „{new}“.",
+    "replace": "Ersetzen"
   },
   "rename": {
     "title": "{name} umbenennen",
@@ -295,14 +321,20 @@
     "saved": "Etiketten gespeichert unter {path}",
     "previewAlt": "Etikettenvorschau für {code}",
     "summary": {
-      "one": "{count} Etikett, {pages} Seite(n)",
-      "other": "{count} Etiketten, {pages} Seite(n)"
+      "one": "{count} Etikett, {pages}",
+      "other": "{count} Etiketten, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99,1 x 38,1 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etikettendrucker-Rolle, 50 x 25 mm"
-    }
+    },
+    "pages": {
+      "one": "{count} Seite",
+      "other": "{count} Seiten"
+    },
+    "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+    "progress": "Etiketten werden gezeichnet"
   },
   "export": {
     "title": "Bestand exportieren",
@@ -357,7 +389,8 @@
       "one": "{count} Teil zu {name} hinzugefügt.",
       "other": "{count} Teile zu {name} hinzugefügt."
     },
-    "open": "Projekt öffnen"
+    "open": "Projekt öffnen",
+    "qtyHintBoards": "Für eine Platine. Steht das Teil schon auf der Liste, wird die Zeile erhöht."
   },
   "projects": {
     "list": "Projekte",
@@ -368,7 +401,7 @@
       "other": "{count} Zeilen"
     },
     "short": {
-      "one": "{count} fehlen",
+      "one": "{count} fehlt",
       "other": "{count} fehlen"
     },
     "ready": "Auf Lager",
@@ -379,11 +412,10 @@
     "matches": "Passende Teile",
     "required": "Benötigt",
     "add": "Hinzufügen",
-    "addInvalid": "Wählen Sie ein Teil und geben Sie ein, wie viele Stück es braucht.",
     "stock": "Auf Lager",
     "status": "Status",
     "missing": {
-      "one": "{count} fehlen",
+      "one": "{count} fehlt",
       "other": "{count} fehlen"
     },
     "enough": "Genug",
@@ -399,9 +431,12 @@
       "other": "Das Projekt und seine {count} Zeilen werden entfernt. Ihre Teile bleiben. Sie können das direkt danach rückgängig machen."
     },
     "deleted": "{name} gelöscht.",
-    "summary": "{lines} Zeilen, {pieces} Stück benötigt.",
+    "summary": {
+      "one": "{count} Zeile, {pieces} benötigt.",
+      "other": "{count} Zeilen, {pieces} benötigt."
+    },
     "missingTotal": {
-      "one": "{count} Stück fehlen",
+      "one": "{count} Stück fehlt",
       "other": "{count} Stück fehlen"
     },
     "allInStock": "Alles auf Lager",
@@ -414,19 +449,108 @@
     "emptyBody": "Legen Sie links ein Projekt an und fügen Sie dann die benötigten Teile hinzu.",
     "nameRequired": "Geben Sie einen Projektnamen ein.",
     "schematicTitle": "Stückliste aus dem Schaltplan",
-    "schematicBody": "{matched} Teile im Schaltplan passen zu Ihrem Bestand, {unmatched} nicht.",
+    "schematicBody": "{symbols} im Schaltplan, {pieces} für eine Platine.",
     "schematicApply": {
       "one": "{count} Zeile hinzufügen",
       "other": "{count} Zeilen hinzufügen"
     },
     "refs": "Referenzen",
     "unmatched": {
-      "one": "{count} Symbol ohne passendes Teil",
-      "other": "{count} Symbole ohne passendes Teil"
+      "one": "{count} Stück ist nicht in Ihrem Bestand",
+      "other": "{count} Stück sind nicht in Ihrem Bestand"
     },
     "schematicAdded": {
       "one": "{count} Zeile hinzugefügt.",
       "other": "{count} Zeilen hinzugefügt."
+    },
+    "symbols": {
+      "one": "{count} Symbol",
+      "other": "{count} Symbole"
+    },
+    "schematicApplyBoth": {
+      "one": "{count} Zeile hinzufügen, {changed} ändern",
+      "other": "{count} Zeilen hinzufügen, {changed} ändern"
+    },
+    "schematicChange": {
+      "one": "{count} Zeile ändern",
+      "other": "{count} Zeilen ändern"
+    },
+    "schematicChanged": {
+      "one": "{count} Zeile geändert.",
+      "other": "{count} Zeilen geändert."
+    },
+    "schematicNothing": "Nichts hinzuzufügen",
+    "existing": "Zeilen, die schon auf der Liste stehen",
+    "existingKeep": "So lassen, wie sie sind",
+    "existingReplace": "Anzahl aus dem Schaltplan übernehmen; Notizen bleiben",
+    "take": "Übernehmen",
+    "onSchematic": "Im Schaltplan",
+    "listNow": "Liste jetzt",
+    "listAfter": "Liste danach",
+    "excluded": {
+      "one": "{count} Bauteil ist nicht mitgezählt",
+      "other": "{count} Bauteile sind nicht mitgezählt"
+    },
+    "excludedWhy": "In KiCad als \"Nicht bestücken\" oder \"Aus der Stückliste ausschließen\" markiert:",
+    "missingSheets": {
+      "one": "Die Bauteile von {count} Unterblatt sind nicht mitgezählt",
+      "other": "Die Bauteile von {count} Unterblättern sind nicht mitgezählt"
+    },
+    "addSheets": "Dateien der Unterblätter wählen",
+    "unnumbered": {
+      "one": "{count} gezähltes Bauteil hat noch keine Nummer:",
+      "other": "{count} gezählte Bauteile haben noch keine Nummer:"
+    },
+    "doubled": {
+      "one": "{count} Nummer kommt mehrfach vor; jedes Symbol ist gezählt:",
+      "other": "{count} Nummern kommen mehrfach vor; jedes Symbol ist gezählt:"
+    },
+    "undoFailed": "Das ließ sich nicht rückgängig machen: {error}",
+    "perBoard": "Je Platine",
+    "forBoards": {
+      "one": "Für {count} Platine",
+      "other": "Für {count} Platinen"
+    },
+    "note": "Notiz",
+    "noteFor": "Notiz zu {code}",
+    "countInvalid": "Geben Sie ein, wie viele Stück benötigt werden: eine ganze Zahl ab 1.",
+    "moreMatches": {
+      "one": "{count} weiteres Teil passt. Tippen Sie weiter, um es zu sehen.",
+      "other": "{count} weitere Teile passen. Tippen Sie weiter, um die Auswahl einzugrenzen."
+    },
+    "noMatch": "Kein Teil in Ihrem Bestand passt dazu.",
+    "saveFailed": "Ihre Eingabe ist noch nicht gespeichert: {error}",
+    "listFailed": "Die Stückliste konnte nicht gelesen werden",
+    "loadFailed": "Die Projekte konnten nicht gelesen werden",
+    "times": "x {boards} = {total}",
+    "boards": "Platinen",
+    "boardsInvalid": "Geben Sie ein, wie viele Platinen Sie bauen: eine ganze Zahl von 1 bis {max}.",
+    "boardCount": {
+      "one": "{count} Platine",
+      "other": "{count} Platinen"
+    },
+    "summaryBoards": {
+      "one": "{count} Zeile, {pieces} für {boards} benötigt.",
+      "other": "{count} Zeilen, {pieces} für {boards} benötigt."
+    },
+    "takeTitle": "Teile aus dem Bestand nehmen",
+    "takeBody": "Ihre Anzahlen sinken um das, was {name} für {boards} braucht. Sie können das direkt danach rückgängig machen.",
+    "takeShort": {
+      "one": "{count} Teil reicht nicht",
+      "other": "{count} Teile reichen nicht"
+    },
+    "takeShortLeft": "Davon sind zu wenige da, deshalb wird von ihnen nichts genommen.",
+    "takeShortPartly": "Was da ist, wird genommen, und ihre Anzahl wird 0.",
+    "takePartly": "Auch von den knappen Teilen nehmen, was da ist",
+    "takeCount": "Entnahme",
+    "takeLeft": "Danach übrig",
+    "takeConfirm": {
+      "one": "{count} Stück entnehmen",
+      "other": "{count} Stück entnehmen"
+    },
+    "taken": {
+      "one": "{count} Stück für {name} aus dem Bestand genommen.",
+      "other": "{count} Stück für {name} aus dem Bestand genommen."
     }
   },
   "schematic": {
@@ -450,7 +574,6 @@
       "one": "Schaltplan mit {count} Teil",
       "other": "Schaltplan mit {count} Teilen"
     },
-    "kicadHint": "Zum Zoomen scrollen, zum Verschieben ziehen, Doppelklick zum Einpassen.",
     "kicadEmpty": "In diesem Schaltplan wurden keine Teile oder Leitungen gefunden.",
     "imageAlt": "Schaltplan von {name}",
     "status": {
@@ -458,13 +581,15 @@
       "short": "Nicht genug",
       "extra": "Im Bestand, nicht auf der Liste",
       "unknown": "Nicht im Bestand",
-      "unassigned": "Kein Wert",
-      "power": "Versorgung"
-    }
+      "excluded": "Nicht gezählt"
+    },
+    "kicadBroken": "Dieser Schaltplan konnte nicht gelesen werden: Die Datei ist beschädigt oder bricht mittendrin ab. Speichern Sie sie in KiCad noch einmal.",
+    "zoomHint": "Zum Zoomen scrollen, zum Verschieben ziehen oder die Pfeiltasten drücken, zum Einpassen doppelklicken.",
+    "imageError": "Dieses Bild konnte nicht geöffnet werden."
   },
   "bulk": {
     "title": "Automatisch einordnen",
-    "body": "Vorschläge aus Teilenummern, Beschreibungen und der Teilebibliothek. Nichts ändert sich, bevor Sie es anwenden; vorher wird gesichert.",
+    "body": "Vorschläge aus Teilenummern, Beschreibungen und der Teilebibliothek. Nichts ändert sich, bevor Sie anwenden, und angewendet wird nur, was in der offenen Liste angehakt ist. Vorher wird eine Sicherung angelegt, und einmal Rückgängig nimmt alles zurück.",
     "scope": "Betrachtet werden",
     "scopeAll": {
       "one": "Alle Teile ({count})",
@@ -484,9 +609,9 @@
     },
     "source": {
       "part-code": "aus der Teilenummer",
-      "opto": "Optokoppler-Familie",
       "description": "aus der Beschreibung",
-      "heuristic": "aus Stichwörtern"
+      "heuristic": "aus Stichwörtern",
+      "library": "aus der Teilebibliothek"
     },
     "confidence": {
       "high": "Sicher",
@@ -512,21 +637,19 @@
       "one": "{count} Teil geändert.",
       "other": "{count} Teile geändert."
     },
-    "seeBackups": "Sicherungen",
     "noneTitle": "Nichts vorzuschlagen",
     "noneBody": {
       "one": "Das betrachtete Teil braucht hier keine Änderung.",
       "other": "Die {count} betrachteten Teile brauchen hier keine Änderung."
-    }
+    },
+    "asking": "Teilebibliothek wird befragt",
+    "libraryFailed": "Die Teilebibliothek konnte nicht gelesen werden. Die Vorschläge stammen nur aus Teilenummern und Beschreibungen.",
+    "mergeHint": "Derselbe Code oder dieselbe Herstellernummer. Beim Zusammenführen werden die Stückzahlen addiert und der Lagerort des ersten Teils bleibt. Haken Sie daher nur an, was wirklich ein und dasselbe Teil ist."
   },
   "backups": {
     "create": "Jetzt sichern",
     "created": "Sicherung erstellt.",
     "openFolder": "Sicherungsordner öffnen",
-    "policy": {
-      "one": "Wenn sich etwas geändert hat, wird alle {minutes} Minuten automatisch gesichert; die neuesten {count} bleiben erhalten. Manuelle Sicherungen und die vor einem Update werden nie entfernt.",
-      "other": "Wenn sich etwas geändert hat, wird alle {minutes} Minuten automatisch gesichert; die neuesten {count} bleiben erhalten. Manuelle Sicherungen und die vor einem Update werden nie entfernt."
-    },
     "emptyTitle": "Noch keine Sicherungen",
     "emptyBody": "Erstellen Sie jetzt eine; die App sichert außerdem vor jedem Import und jeder Wiederherstellung.",
     "when": "Wann",
@@ -541,7 +664,7 @@
     "restored": "Sicherung wiederhergestellt.",
     "restoreUndone": "Wiederherstellung rückgängig gemacht.",
     "diffTitle": "Änderungen seit {time}",
-    "diffBody": "Damals ist die Sicherung, jetzt ist Ihr Bestand.",
+    "diffBody": "„Damals“ ist der Wert in der Sicherung, „Jetzt“ der Wert in Ihrem Bestand.",
     "diffTabs": "Arten von Änderungen",
     "changed": "Geändert",
     "added": "Seitdem hinzugefügt",
@@ -561,13 +684,32 @@
       "pre-restore": "Vor der Wiederherstellung",
       "pre-delete": "Vor dem Löschen",
       "pre-migration": "Vor dem Update",
-      "legacy": "Alte App"
-    }
+      "legacy": "Alte App",
+      "drive": "Aus dem Drive-Ordner"
+    },
+    "policyEvery": {
+      "one": "Wenn sich etwas geändert hat, sichert die App jede Minute und beim Schließen.",
+      "other": "Wenn sich etwas geändert hat, sichert die App alle {count} Minuten und beim Schließen."
+    },
+    "policyOff": "Automatische Sicherungen sind aus. Vor jedem Import, jeder Sammeländerung und jeder Wiederherstellung wird trotzdem gesichert.",
+    "policyKeep": {
+      "one": "Behalten werden die neueste und die jeweils letzte der vergangenen 14 Tage.",
+      "other": "Behalten werden die neuesten {count} und die jeweils letzte der vergangenen 14 Tage."
+    },
+    "policyKeepAll": "Alle werden behalten.",
+    "policyNever": "Manuelle Sicherungen und die vor einem Update werden nie entfernt.",
+    "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}",
+    "project": "Projekt",
+    "noneProjects": "Kein Projekt wurde geändert.",
+    "boards": "Anzahl der Platinen",
+    "bomLine": "{code} auf der Stückliste",
+    "notInside": "Bilder und Schaltplandateien sind nicht in einer Sicherung, nur ihr Speicherort.",
+    "unreadableTitle": "Die Liste der Sicherungen konnte nicht gelesen werden"
   },
   "import": {
-    "dropTitle": "Datei hier ablegen",
+    "dropTitle": "Dateien hier ablegen",
     "dropBody": "Eine als PDF gedruckte Bestell- oder Warenkorbseite, eine Excel- oder CSV-Liste oder eine .cinv.json-Datei aus der Browsererweiterung.",
-    "choose": "Datei wählen",
+    "choose": "Dateien wählen",
     "reading": "{name} wird gelesen",
     "sources": {
       "extension": {
@@ -576,18 +718,17 @@
       },
       "pdf": {
         "title": "Eine gedruckte Seite",
-        "body": "Drucken Sie eine Bestell- oder Warenkorbseite als PDF. Zeilen mit einer Menge werden gelesen; die Liste endet bei der Zwischensumme."
+        "body": "Drucken Sie eine Bestell- oder Warenkorbseite als PDF. Zeilen mit einer Menge werden gelesen; auch eine gescannte Seite, sie braucht aber mehr Prüfung."
       },
       "table": {
         "title": "Eine Tabelle",
-        "body": "Jedes Blatt mit Spaltennamen wie Teilecode, Menge oder Beschreibung wird gelesen."
+        "body": "CSV oder Excel, mit allen Blättern. Spaltennamen wie Teilecode, Menge oder Beschreibung sind bekannt; für die anderen wählen Sie das Feld."
       }
     },
     "errors": {
       "tooLarge": "Die Datei ist größer als {mb} MB.",
       "empty": "Die Datei enthält keine Zeilen.",
-      "noHeaders": "Kein Blatt hat Spaltennamen, die diese App kennt (etwa Teilecode oder Menge).",
-      "pdfNoText": "Dieses PDF hat keine Textebene (es ist ein gescanntes Bild) und kann nicht gelesen werden.",
+      "pdfNoText": "Dieses PDF ist ein Bild (ein Scan oder Foto), und darin wurde kein Text erkannt.",
       "pdfNoRows": "In diesem PDF wurden keine Zeilen mit einer Menge gefunden.",
       "pdfTimeout": "Das PDF konnte nicht innerhalb von {seconds} Sekunden gelesen werden. Drucken Sie die Bestellseite erneut als PDF oder speichern Sie die Bestellung als CSV- oder Excel-Datei.",
       "unknownType": "Dateien mit der Endung .{ext} können nicht importiert werden.",
@@ -599,7 +740,9 @@
         "no-items": "Die Datei enthält keine Teile.",
         "no-valid-items": "Keine Zeile der Datei konnte gelesen werden."
       },
-      "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher."
+      "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher.",
+      "tooManyLines": "Die Datei hat {lines} Zeilen; auf einmal lassen sich höchstens {max} importieren. Teilen Sie die Datei auf.",
+      "refused": "Zeile {n} ({code}) lässt sich nicht importieren. Es wurde nichts geschrieben: Korrigieren Sie die Zeile oder lassen Sie sie weg."
     },
     "linkReceived": {
       "one": "{count} Zeile von {shop} ist bereit zur Prüfung.",
@@ -610,9 +753,13 @@
         "one": "Spalten ({count})",
         "other": "Spalten ({count})"
       },
-      "body": "Welches Feld jede Spalte der Datei füllt. Auf Ignorieren gesetzte Spalten werden nicht gelesen.",
+      "body": "Welches Feld jede Spalte der Datei füllt. Auf „Ignorieren“ gesetzte Spalten werden nicht gelesen.",
       "fieldFor": "Feld für Spalte {column}",
-      "ignore": "Ignorieren"
+      "ignore": "Ignorieren",
+      "column": "Spalte {n}",
+      "unknown": "Kein Spaltenname ist bekannt. Wählen Sie, in welcher Spalte der Teilecode und in welcher die Menge steht.",
+      "unread": "Nicht gelesene Spalten: {columns}",
+      "counts": "Die Menge wurde aus „{column}“ gelesen. Weitere mögliche Spalten: {others}."
     },
     "review": {
       "title": "Prüfung: {source}",
@@ -629,16 +776,16 @@
         "other": "{count} zu prüfen"
       },
       "unreadable": {
-        "one": "{count} ohne Menge oder Code",
-        "other": "{count} ohne Menge oder Code"
+        "one": "{count} Zeile nicht importierbar",
+        "other": "{count} Zeilen nicht importierbar"
       },
       "excluded": {
         "one": "{count} ausgelassen",
         "other": "{count} ausgelassen"
       },
       "skipped": {
-        "one": "{count} Zeile der Quelle konnte nicht gelesen werden",
-        "other": "{count} Zeilen der Quelle konnten nicht gelesen werden"
+        "one": "{count} Zeile der Quelle ergab kein Teil",
+        "other": "{count} Zeilen der Quelle ergaben kein Teil"
       },
       "filter": "Anzeigen",
       "all": "Alle",
@@ -650,24 +797,37 @@
       "pieces": "Stück",
       "stock": "Auf Lager",
       "new": "Neu",
-      "inStock": {
-        "one": "jetzt {count}",
-        "other": "jetzt {count}"
-      },
       "include": "{name} importieren",
       "check": "Bitte prüfen",
       "ok": "Sieht richtig aus",
       "codeFor": "Teilecode für {name}",
       "unitsFor": "Einheiten von {name}",
       "packFor": "Stück je Einheit von {name}",
-      "showing": "Zeilen 1 bis {shown} von {total}. Für weitere nach unten scrollen."
+      "showing": "Zeilen 1 bis {shown} von {total}. Für weitere nach unten scrollen.",
+      "skippedMore": {
+        "one": "und {count} weitere Zeile",
+        "other": "und {count} weitere Zeilen"
+      },
+      "after": "Danach",
+      "nowAfter": "Jetzt {now}, danach {after}",
+      "newAfter": "Neues Teil, danach {after}",
+      "earlier": {
+        "one": "{count} von {of} Teilen dieser Liste kam schon mit derselben Menge: {when}, {source}.",
+        "other": "{count} von {of} Teilen dieser Liste kamen schon mit denselben Mengen: {when}, {source}."
+      },
+      "scanned": "Dieses PDF ist ein Bild, sein Text wurde von Windows erkannt. Zeilen können fehlen, und 0 und O oder 1 und I können vertauscht sein. Vergleichen Sie jede Zeile mit dem Papier.",
+      "scannedPages": "Seiten, die Bilder sind: {pages}. Ihr Text wurde von Windows erkannt: Zeilen können fehlen, und 0 und O oder 1 und I können vertauscht sein. Vergleichen Sie sie mit dem Papier.",
+      "unreadPages": "Nicht gelesene Seiten: {pages}. Sie sind Bilder, in denen kein Text erkannt wurde. Teile darauf fehlen hier."
     },
     "why": {
       "plain": {
         "one": "{count} Stück",
         "other": "{count} Stück"
       },
-      "pack": "{units} Einheiten x {pack}er-Packung = {pieces} Stück",
+      "pack": {
+        "one": "{count} Einheit x {pack}er-Packung = {pieces} Stück",
+        "other": "{count} Einheiten x {pack}er-Packung = {pieces} Stück"
+      },
       "unknown": "Die Menge konnte nicht gelesen werden."
     },
     "reason": {
@@ -675,13 +835,14 @@
       "packRule": "Der Name endet auf „- {size} Adet“: der Shop verkauft das als {size}er-Packung.",
       "packExtension": "Die Erweiterung hat eine {size}er-Packung erkannt.",
       "packEdited": "Sie haben {size} Stück je Einheit eingegeben.",
-      "perPiece": "Ein Stück je Einheit."
+      "perPiece": "Ein Stück je Einheit.",
+      "countEdited": "Diese Menge haben Sie eingegeben."
     },
     "issue": {
       "noQuantity": "Keine Mengenspalte; ein Stück wird angenommen.",
       "noQuantityRaw": "„{raw}“ ist keine Menge.",
       "notWhole": "„{raw}“ ist keine ganze Zahl; es wurde gerundet.",
-      "noCode": "Kein Teilecode: geben Sie einen ein oder lassen Sie die Zeile aus.",
+      "noCode": "Kein Teilecode: geben Sie einen ein oder lassen Sie die Zeile weg.",
       "nameAsCode": "Keine Teilenummer gefunden; der Name dient als Code.",
       "codeFromName": "Der Teilecode wurde aus dem Namen übernommen.",
       "shopCode": "{code} ist die eigene Nummer des Shops, keine Teilenummer.",
@@ -690,7 +851,17 @@
       "duplicate": {
         "one": "Dieser Code steht auf {count} Zeile; die Mengen werden addiert.",
         "other": "Dieser Code steht auf {count} Zeilen; die Mengen werden addiert."
-      }
+      },
+      "codeFromField": "Der Teilecode wurde aus dem Feld „{field}“ übernommen.",
+      "emptyCount": "Die Menge fehlt: geben Sie sie ein oder lassen Sie die Zeile weg.",
+      "onSheets": "Dieser Code steht auf den Blättern {sheets}; die Mengen werden addiert. Sind es dieselben Teile, nehmen Sie bei einem Blatt den Haken weg.",
+      "otherCount": "Auf dem Blatt „{sheet}“ steht eine andere Menge: „{count}“.",
+      "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
+      "givenBack": "In der Liste steht für diese Zeile „{status}“: Lassen Sie sie weg, wenn die Teile nicht gekommen sind.",
+      "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite.",
+      "codeTooLong": "Der Code ist zu lang: höchstens {max} Zeichen. Kürzen Sie ihn oder lassen Sie die Zeile weg.",
+      "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile.",
+      "addsNothing": "0 Stück: Zu Ihrem Teil kommt nichts hinzu."
     },
     "mode": {
       "label": "Wie anwenden",
@@ -704,7 +875,7 @@
       },
       "replace": {
         "title": "Alles ersetzen",
-        "body": "Der Bestand wird genau diese Datei. Teile, die nicht darin stehen, werden entfernt."
+        "body": "Der Bestand wird zu dieser Liste: Teile, die nicht darin stehen, werden entfernt. Felder ohne Spalte in der Liste bleiben, wie sie sind."
       }
     },
     "backupNote": "Vor dem Schreiben wird gesichert, und Sie können den Import danach rückgängig machen.",
@@ -714,29 +885,30 @@
     },
     "replaceTitle": "Den ganzen Bestand ersetzen?",
     "replaceBody": {
-      "one": "Ihr {count} Teil wird durch die Zeilen dieser Datei ersetzt.",
-      "other": "Ihre {count} Teile werden durch die Zeilen dieser Datei ersetzt."
+      "one": "{count} Teil wird entfernt: {codes}. Die übrigen bekommen die Mengen dieser Liste.",
+      "other": "{count} Teile werden entfernt: {codes}. Die übrigen bekommen die Mengen dieser Liste."
     },
     "replaceConfirm": "Ersetzen",
     "doneTitle": "Importiert",
-    "doneBody": "{created} neue Teile, {updated} aktualisiert, insgesamt {pieces} Stück.",
+    "doneBody": {
+      "one": "{count} neues Teil, {updated} aktualisiert, insgesamt {pieces}.",
+      "other": "{count} neue Teile, {updated} aktualisiert, insgesamt {pieces}."
+    },
     "doneUndoneTitle": "Import rückgängig gemacht",
     "doneUndoneBody": "Ihr Bestand ist wieder wie vorher.",
     "showInventory": "Bestand anzeigen",
     "another": "Weitere Datei importieren",
     "undo": "Import rückgängig machen",
     "undoTitle": "Diesen Import rückgängig machen?",
-    "undoBody": "{source}: von ihm angelegte Teile werden entfernt und geänderte Mengen zurückgesetzt. Spätere Änderungen von Ihnen bleiben soweit möglich erhalten.",
-    "undone": {
-      "one": "Import rückgängig gemacht, {count} Teil zurückgesetzt.",
-      "other": "Import rückgängig gemacht, {count} Teile zurückgesetzt."
-    },
     "undoNote": {
-      "deleted_since": "{code} wurde nach dem Import gelöscht.",
-      "edited_since": "{code} wurde nach dem Import bearbeitet; Ihre Änderung blieb erhalten.",
-      "used_in_project": "{code} steht auf einer Projektliste und wurde behalten.",
-      "stock_below": "{code} hat weniger Stück, als der Import hinzufügte; es steht jetzt auf 0.",
-      "code_taken": "{code} gehört jetzt einem anderen Teil."
+      "deleted_since": "Schon gelöscht: {codes}",
+      "edited_since": "Seitdem von Ihnen geändert, Ihre Änderung bleibt: {codes}",
+      "used_in_project": "Auf einer Projektliste, daher bleibt das Teil: {codes}",
+      "stock_below": "Weniger Stück übrig, als der Import hinzufügte, die Menge wird 0: {codes}",
+      "code_taken": "Der Code gehört jetzt einem anderen Teil, daher kommt das Teil mit neuem Code zurück: {codes}",
+      "counted_since": "Die Stückzahl stammt aus einem späteren Import und bleibt: {codes}",
+      "imported_since": "Auch in einem späteren Import, dessen Angaben bleiben: {codes}",
+      "merged_since": "Seitdem mit einem anderen Teil zusammengeführt, die Stücke bleiben dort: {codes}"
     },
     "history": {
       "title": "Frühere Importe",
@@ -745,10 +917,69 @@
       "source": "Quelle",
       "mode": "Wie",
       "result": "Ergebnis",
-      "counts": "{created} neu, {updated} aktualisiert, {pieces} Stück",
-      "undone": "Rückgängig gemacht"
+      "counts": "{created} neu, {updated} aktualisiert, {pieces}",
+      "undone": "Rückgängig gemacht",
+      "failed": "Die früheren Importe konnten nicht geladen werden.",
+      "countsSet": "{created} neu, {updated} aktualisiert"
     },
-    "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen."
+    "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen.",
+    "quoted": "„{name}“",
+    "sheets": {
+      "title": "Blätter",
+      "body": "Nur angekreuzte Blätter werden gelesen.",
+      "hidden": "in der Datei ausgeblendet",
+      "repeats": "Gelesen wurde das Blatt „{sheet}“. Nicht gelesen, weil dort dieselben Teile noch einmal nach Kategorie stehen: {others}."
+    },
+    "waiting": {
+      "one": "{count} weitere Liste wartet. Sie öffnet sich nach dieser.",
+      "other": "{count} weitere Listen warten. Sie öffnen sich nacheinander."
+    },
+    "linkOpen": "Diese Liste ist schon geöffnet. Hier können Sie sie prüfen.",
+    "codesAndMore": {
+      "one": "{codes} und {count} weitere",
+      "other": "{codes} und {count} weitere"
+    },
+    "replaceKeepsAll": "Kein Teil wird entfernt. Jedes Teil bekommt die Menge dieser Liste.",
+    "removed": {
+      "title": {
+        "one": "{count} Teil wird entfernt",
+        "other": "{count} Teile werden entfernt"
+      },
+      "more": {
+        "one": "und {count} weiteres Teil",
+        "other": "und {count} weitere Teile"
+      },
+      "no-count": "die Zeile ist nicht importierbar",
+      "left-out": "Sie haben die Zeile ausgelassen",
+      "absent": "nicht in dieser Liste"
+    },
+    "writing": {
+      "one": "{count} Zeile wird geschrieben",
+      "other": "{count} Zeilen werden geschrieben"
+    },
+    "discardTitle": "Ihre Korrekturen verwerfen?",
+    "discardBody": {
+      "one": "Sie haben {count} Zeile dieser Liste geändert. Wenn Sie die Prüfung jetzt schließen, geht die Änderung verloren.",
+      "other": "Sie haben {count} Zeilen dieser Liste geändert. Wenn Sie die Prüfung jetzt schließen, gehen die Änderungen verloren."
+    },
+    "discardConfirm": "Prüfung schließen",
+    "discardKeep": "Weiter prüfen",
+    "undoCount": {
+      "deleted": "Neue Teile entfernt: {n}",
+      "reverted": "Teile zurückgesetzt: {n}",
+      "restored": "Entfernte Teile zurückgeholt: {n}"
+    },
+    "undoneOf": "Import rückgängig gemacht: {source}",
+    "finished": "Importiert: {source}",
+    "doneUnchanged": {
+      "one": "{count} Teil hatte diese Menge schon.",
+      "other": "{count} Teile hatten diese Menge schon."
+    },
+    "doneRemoved": {
+      "one": "{count} Teil wurde entfernt.",
+      "other": "{count} Teile wurden entfernt."
+    },
+    "undoIntro": "Vorher wird gesichert. Das ändert sich:"
   },
   "settings": {
     "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
@@ -786,7 +1017,7 @@
       "interval": "Automatische Sicherung alle (Minuten)",
       "intervalHint": "0 schaltet automatische Sicherungen ab.",
       "retention": "Aufzubewahrende automatische Sicherungen",
-      "retentionHint": "Ältere werden entfernt. Manuelle Sicherungen bleiben immer erhalten.",
+      "retentionHint": "Ältere werden entfernt, die jeweils letzte der vergangenen 14 Tage bleibt. Manuelle Sicherungen bleiben immer erhalten.",
       "openData": "Datenordner öffnen"
     },
     "export": {
@@ -802,7 +1033,26 @@
       "baseName": "Dateiname",
       "baseNameHint": "Die Dateien heißen {name}.xlsx, {name}.json und {name}.db.",
       "lastSync": "Zuletzt geschrieben {time}",
-      "syncNow": "Jetzt schreiben"
+      "syncNow": "Jetzt schreiben",
+      "other": {
+        "one": "In diesem Ordner liegt bereits ein Bestand mit {count} Teil, geschrieben {time}. Diese App hat ihn nicht geschrieben: Er stammt von einem anderen Computer oder einer früheren Installation. Es wird nichts geschrieben, bis Sie wählen.",
+        "other": "In diesem Ordner liegt bereits ein Bestand mit {count} Teilen, geschrieben {time}. Diese App hat ihn nicht geschrieben: Er stammt von einem anderen Computer oder einer früheren Installation. Es wird nichts geschrieben, bis Sie wählen."
+      },
+      "otherUnreadable": "In diesem Ordner liegt bereits eine Datei namens {name}, die sich nicht als Bestand lesen lässt; vielleicht wird sie noch heruntergeladen. Es wird nichts geschrieben, bis Sie wählen.",
+      "load": "Diesen Bestand verwenden",
+      "loadTitle": "Den Bestand aus dem Drive-Ordner verwenden?",
+      "loadBody": {
+        "one": "Er ersetzt den Bestand in dieser App ({count} Teil). Davon wird zuerst eine Sicherung gemacht, sodass Sie das rückgängig machen können.",
+        "other": "Er ersetzt den Bestand in dieser App ({count} Teile). Davon wird zuerst eine Sicherung gemacht, sodass Sie das rückgängig machen können."
+      },
+      "loaded": {
+        "one": "Bestand aus dem Drive-Ordner geladen: {count} Teil.",
+        "other": "Bestand aus dem Drive-Ordner geladen: {count} Teile."
+      },
+      "replace": "Durch diesen ersetzen",
+      "replaceTitle": "Die Kopie im Drive-Ordner ersetzen?",
+      "replaceBody": "Der Bestand dieser App wird in den Ordner geschrieben. Die andere Kopie bleibt dort unter einem neuen Namen, es geht also nichts verloren.",
+      "errBaseName": "Die Dateien brauchen einen Namen. Sie heißen weiter {name}, bis Sie einen eingeben."
     },
     "columns": {
       "title": "Eigene Spalten",
@@ -810,6 +1060,7 @@
       "none": "Keine eigenen Spalten.",
       "deleteTitle": "Spalte {name} löschen?",
       "deleteBody": "Die Spalte und ihre Werte in allen Teilen werden entfernt.",
+      "deleted": "Spalte {name} gelöscht.",
       "delete": "Spalte löschen"
     },
     "updates": {
@@ -861,7 +1112,7 @@
     "color": "Farbe",
     "core": "CPU-Kern",
     "diode_type": "Diodentyp",
-    "dropout": "Dropout",
+    "dropout": "Dropout-Spannung",
     "freq_max": "Max. Frequenz",
     "freq_range": "Frequenzbereich",
     "freq_tol": "Toleranz",
@@ -883,7 +1134,28 @@
     "turns_ratio": "Windungsverhältnis",
     "v_supply": "Versorgung",
     "wavelength": "Wellenlänge",
-    "ztol": "Toleranz"
+    "ztol": "Toleranz",
+    "option": {
+      "N-Channel": "N-Kanal",
+      "P-Channel": "P-Kanal",
+      "Rectifier": "Gleichrichter",
+      "Schottky": "Schottky",
+      "Switching": "Schaltdiode",
+      "Varactor": "Kapazitätsdiode",
+      "Red": "Rot",
+      "Green": "Grün",
+      "Blue": "Blau",
+      "White": "Weiß",
+      "Yellow": "Gelb",
+      "Orange": "Orange",
+      "Linear": "Linear",
+      "Fixed": "Fest",
+      "Adjustable": "Einstellbar",
+      "Buck": "Abwärtswandler",
+      "Boost": "Aufwärtswandler",
+      "Buck-Boost": "Auf-/Abwärtswandler",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Hinzugefügt",
@@ -897,7 +1169,12 @@
     "import-undo": "Import rückgängig gemacht",
     "merge": "Zusammengeführt",
     "bulk": "Sammeländerung",
-    "auto-categorize": "Automatisch eingeordnet"
+    "auto-categorize": "Automatisch eingeordnet",
+    "project-build": "In einem Projekt verbaut"
+  },
+  "undo": {
+    "done": "Rückgängig gemacht. Alles ist wieder wie vorher.",
+    "changedSince": "Nach diesem Schritt wurde etwas anderes geändert, daher lässt er sich hier nicht mehr rückgängig machen. Die Sicherung davor finden Sie auf der Seite „Sicherungen“."
   },
   "errors": {
     "generic": "Etwas ist schiefgegangen. Versuchen Sie es erneut; falls es wieder passiert, sind die Sicherungen im Datenordner sicher.",
@@ -906,6 +1183,8 @@
     "data": "Die gespeicherten Daten konnten nicht gelesen werden.",
     "not_found": "Es existiert nicht mehr; vielleicht wurde es gelöscht. Die Liste wurde aktualisiert.",
     "invalid_input": "Dieser Wert ist nicht erlaubt.",
+    "invalid_row": "Eine der Zeilen kann nicht importiert werden. Es wurde nichts importiert.",
+    "bad_backup": "Diese Sicherung kann nicht wiederhergestellt werden. Ihr Bestand wurde nicht geändert.",
     "duplicate_part_code": "Ein anderes Teil hat diesen Code bereits.",
     "newer_schema": "Die Datenbank wurde von einer neueren Version der App geschrieben.",
     "conflict": "Es hat sich inzwischen geändert. Versuchen Sie es erneut.",
@@ -939,6 +1218,7 @@
     "Uncategorized": "Nicht eingeordnet"
   },
   "subcategory": {
+    "8051": "8051",
     "Carbon Film": "Kohleschicht",
     "Metal Film": "Metallschicht",
     "Through-Hole": "Bedrahtet",
@@ -1071,7 +1351,6 @@
     "PIC": "PIC",
     "MSP430": "MSP430",
     "RP2040 (Pi Pico)": "RP2040 (Pi Pico)",
-    "8051": "8051",
     "ESP32 / ESP8266": "ESP32 / ESP8266",
     "Temperature": "Temperatur",
     "Humidity": "Feuchte",
@@ -1144,7 +1423,7 @@
       "one": "{count} Teil an einen Lagerort legen",
       "other": "{count} Teile an einen Lagerort legen"
     },
-    "moveHint": "Wählen Sie einen Ort oder geben Sie einen neuen Namen ein (Kiste, Schublade, Regal). Leer lassen, um die Teile aus jedem Ort zu nehmen.",
+    "moveHint": "Wählen Sie einen Ort oder geben Sie einen neuen Namen ein (Kiste, Schublade, Regal). Leer lassen, um den Ort der Teile zu entfernen.",
     "move": "Verschieben",
     "renameTitle": "{name} umbenennen",
     "joinNote": "{name} gibt es bereits; die Teile kommen dazu.",
