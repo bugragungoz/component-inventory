@@ -351,3 +351,12 @@ fn a_part_named_twice_in_a_merge_counts_once() {
     let (a, b) = (add(&core, "A", "ICs", 10), add(&core, "B", "ICs", 5));
     assert_eq!(merge(&core, a, vec![b, b, a]).quantity, 15);
 }
+
+#[test]
+fn a_refused_change_to_a_project_changes_nothing() {
+    let (_d, core) = common::fresh();
+    let id = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+    let patch = ProjectPatch { id, name: Some("Radio".into()), notes: Some("new".into()), boards: Some(0), ..Default::default() };
+    assert!(api::update_project(&core, UpdateProjectArgs { patch }).is_err());
+    assert_eq!(api::list_projects(&core, NoArgs {}).unwrap()[0].name, "Amp");
+}
