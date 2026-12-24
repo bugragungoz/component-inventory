@@ -50,6 +50,8 @@ pub struct Core {
     pub paths: Paths,
     pub library: Library,
     generation: AtomicU64,
+    /// After the undo of a bulk change, the generation whose data is back. Steps are undone one after another with it.
+    same_as: Mutex<std::collections::HashMap<u64, u64>>,
     synced_generation: AtomicU64,
     backed_up_generation: AtomicU64,
     pub(crate) sync: Mutex<SyncStatus>,
@@ -82,6 +84,7 @@ impl Core {
             paths,
             library: Library::new(library_path.unwrap_or_default()),
             generation: AtomicU64::new(0),
+            same_as: Mutex::default(),
             synced_generation: AtomicU64::new(0),
             backed_up_generation: AtomicU64::new(0),
             sync: Mutex::new(SyncStatus { state: "off".into(), ..Default::default() }),
@@ -146,14 +149,21 @@ impl Core {
         backup::check(&path)?;
         let staged = backup::Staged::new(&path, &self.paths.data_dir)?;
         let mut guard = self.lock();
-        if only_at.is_some_and(|g| g != self.generation()) {
+        let mut same_as = self.same_as.lock().unwrap_or_else(PoisonError::into_inner);
+        let holds = |g: u64| same_as.get(&g).copied().unwrap_or(g);
+        if only_at.is_some_and(|g| g != self.generation() && g != holds(self.generation())) {
             return Err(CoreError::Conflict("the inventory changed after this step".into()));
         }
         let retention = crate::settings::get(&guard)?.backup_retention;
         crate::settings::copy(&guard, staged.conn()?)?;
         let safety = backup::create(&guard, &self.paths.backups_dir, "pre-restore")?;
         backup::copy_pages(staged.conn()?, &mut guard)?;
-        self.generation.fetch_add(1, Ordering::SeqCst);
+        // The backup of a step was made right before it, so its data is that of the generation before.
+        let before = only_at.map(|g| holds(g.saturating_sub(1)));
+        let now = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if let Some(before) = before {
+            same_as.insert(now, before);
+        }
         drop(guard);
         let _ = backup::prune(&self.paths.backups_dir, retention, Some(file_name));
         Ok((safety, staged.migration.clone()))

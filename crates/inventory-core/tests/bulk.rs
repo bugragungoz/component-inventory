@@ -360,3 +360,29 @@ fn a_refused_change_to_a_project_changes_nothing() {
     assert!(api::update_project(&core, UpdateProjectArgs { patch }).is_err());
     assert_eq!(api::list_projects(&core, NoArgs {}).unwrap()[0].name, "Amp");
 }
+
+#[test]
+fn steps_are_undone_one_after_another() {
+    let (_d, core) = common::fresh();
+    let id = add(&core, "10K", "Resistors", 100);
+    let take = |n: i64| {
+        let patch = ComponentPatch { id, quantity_delta: Some(-n), ..Default::default() };
+        api::apply_bulk(&core, BulkArgs { patches: vec![patch], reason: "project".into(), ..Default::default() }).unwrap()
+    };
+    let count = || everything(&core)[0].3;
+    let undo = |d: &CountResult| api::undo_bulk(&core, UndoBulkArgs { backup_file: d.backup_file.clone(), generation: d.generation });
+    let first = take(21);
+    let second = take(21);
+    assert!(undo(&first).is_err(), "not over a later step");
+    undo(&second).unwrap();
+    let third = take(5);
+    undo(&third).unwrap();
+    undo(&first).unwrap();
+    assert_eq!(count(), 100);
+    assert!(undo(&second).is_err(), "a step that is undone is not there any more");
+    // A change by hand in between still stops an undo.
+    let step = take(1);
+    api::adjust_quantity(&core, AdjustArgs { id, delta: 1 }).unwrap();
+    assert!(undo(&step).is_err());
+    assert_eq!(count(), 100);
+}
