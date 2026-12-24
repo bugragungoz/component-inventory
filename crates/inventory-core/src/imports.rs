@@ -8,11 +8,12 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::components::{self, delete_in, find_by_code, get, insert, join_line, sanitize, sanitize_over, update};
+use crate::components::{self, delete_in, find_by_code, insert, join_line, sanitize, sanitize_over, update};
 use crate::db::{int, is_blank, now, text};
 use crate::diff::blank;
 use crate::error::{invalid, CoreError, Result};
 use crate::model::{BomLink, Component, ComponentInput, DeletedSnapshot, JsonObject, MAX_IMPORT_QUANTITY, MAX_QUANTITY, UNCATEGORIZED};
+use crate::taxonomy::normalize_category;
 
 /// As many lines as the app promises to hold parts.
 pub const MAX_IMPORT_ROWS: usize = 100_000;
@@ -150,11 +151,43 @@ pub struct UndoResult {
     pub backup_file: String,
 }
 
+/// The codes of the parts that are there, to find the part a line goes to as the review screen does.
+#[derive(Default)]
+pub struct PartCodes {
+    exact: std::collections::HashSet<String>,
+    /// The oldest part of each code without regard to case.
+    folded: std::collections::HashMap<String, String>,
+}
+
+impl PartCodes {
+    fn read(tx: &Transaction) -> Result<PartCodes> {
+        let mut out = PartCodes::default();
+        let mut stmt = tx.prepare("SELECT part_code FROM components ORDER BY id")?;
+        for code in stmt.query_map([], |r| Ok(text(r, 0)))? {
+            let code = code?;
+            out.folded.entry(code.to_uppercase()).or_insert_with(|| code.clone());
+            out.exact.insert(code);
+        }
+        Ok(out)
+    }
+
+    /// The code of the part a line goes to: the very same code first (10m and 10M can be two parts),
+    /// else one that differs only in case. A new part has its code in capitals, so its lines meet.
+    fn owner(&self, code: &str) -> String {
+        let code = code.trim();
+        if self.exact.contains(code) {
+            return code.to_string();
+        }
+        let folded = code.to_uppercase();
+        self.folded.get(&folded).cloned().unwrap_or(folded)
+    }
+}
+
 /// Same code on several lines counts once, quantities summed; other fields keep the first
 /// non-empty value. Codes that differ only in case are the same code, as on the review screen; the
 /// first line's spelling is kept. Lines are cleaned and checked; an invalid line fails the whole
 /// import.
-pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
+pub fn consolidate(rows: &[ImportRow], parts: &PartCodes) -> Result<Vec<ImportRow>> {
     if rows.len() > MAX_IMPORT_ROWS {
         return Err(invalid(format!("an import holds at most {MAX_IMPORT_ROWS} lines")));
     }
@@ -172,7 +205,7 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
         if raw.quantity < 0 || raw.quantity > MAX_IMPORT_QUANTITY {
             return refuse(format!("the count must be between 0 and {MAX_IMPORT_QUANTITY}"));
         }
-        match index.get(&code.to_uppercase()) {
+        match index.get(&parts.owner(code)) {
             Some(&at) => {
                 let seen = &mut out[at];
                 seen.quantity = (seen.quantity + raw.quantity).min(MAX_QUANTITY);
@@ -227,7 +260,7 @@ pub fn consolidate(rows: &[ImportRow]) -> Result<Vec<ImportRow>> {
             None => {
                 let mut r = raw.clone();
                 r.part_code = code.to_string();
-                index.insert(code.to_uppercase(), out.len());
+                index.insert(parts.owner(code), out.len());
                 out.push(r);
             }
         }
@@ -310,6 +343,12 @@ fn merge_into(existing: &Component, row: &ImportRow, mode: ImportMode) -> Compon
             if incoming.$f.is_some() && (overwrite(stringify!($f)) || next.$f.is_none()) { next.$f = incoming.$f; }
         )*};
     }
+    // A subcategory belongs to its category; under another one that the part keeps it says nothing.
+    let other_category =
+        !is_empty_category(&incoming.category) && normalize_category(&incoming.category) != normalize_category(&next.category);
+    if other_category && next.subcategory != existing.subcategory {
+        next.subcategory = existing.subcategory.clone();
+    }
     take_num!(voltage_max, current_max, power_rating, unit_price);
     for (from, to) in [(incoming.custom_fields, &mut next.custom_fields), (incoming.attributes, &mut next.attributes)] {
         for (k, v) in from {
@@ -378,22 +417,11 @@ fn add_item(
     Ok(())
 }
 
-/// The part a line goes to, found as the review screen finds it: the exact code first, else a
-/// code that differs only in case (the oldest such part). `folded` maps upper-case codes to ids.
-fn find_for_line(tx: &Transaction, code: &str, folded: &std::collections::HashMap<String, i64>) -> Result<Option<Component>> {
-    if let Some(c) = find_by_code(tx, code)? {
-        return Ok(Some(c));
-    }
-    match folded.get(&code.to_uppercase()) {
-        Some(&id) => Ok(Some(get(tx, id)?)),
-        None => Ok(None),
-    }
-}
-
 /// Applies an import in one transaction. `backup_file` is the backup taken just before.
 pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> Result<ImportResult> {
-    let rows = consolidate(&req.rows)?;
     let tx = conn.transaction()?;
+    let parts = PartCodes::read(&tx)?;
+    let rows = consolidate(&req.rows, &parts)?;
     tx.execute(
         "INSERT INTO import_batches (created_at, source_label, source_kind, mode, row_count, backup_file)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -410,14 +438,23 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
     let mut res = ImportResult { batch_id: batch, backup_file: backup_file.to_string(), ..Default::default() };
     let mut seq = 0i64;
 
-    // Replace gives every part a new id. The parts-list lines go to the part with the same code,
-    // compared without case like the lines of the file.
+    // Replace gives every part a new id. Its picture and its parts-list lines go to the part that
+    // its line makes; the lines of a part without one of its own go to the code that differs only in case.
     let mut lists = std::collections::HashMap::<String, Vec<BomLink>>::new();
+    let mut pictures = std::collections::HashMap::<String, String>::new();
     if req.mode == ImportMode::Replace {
         let all = components::list(&tx)?;
+        let written: std::collections::HashMap<String, String> =
+            rows.iter().rev().map(|r| (r.part_code.trim().to_uppercase(), parts.owner(&r.part_code))).collect();
+        let named: std::collections::HashSet<String> = rows.iter().map(|r| parts.owner(&r.part_code)).collect();
         for c in &all {
             let links = components::bom_links_for(&tx, &[c.id])?;
-            lists.entry(c.part_code.to_uppercase()).or_default().extend(links.iter().cloned());
+            let owner =
+                if named.contains(&c.part_code) { &c.part_code } else { written.get(&c.part_code.to_uppercase()).unwrap_or(&c.part_code) };
+            lists.entry(owner.clone()).or_default().extend(links.iter().cloned());
+            if owner == &c.part_code && !c.image_path.is_empty() {
+                pictures.insert(owner.clone(), c.image_path.clone());
+            }
             let snap = DeletedSnapshot { components: vec![c.clone()], bom_rows: links };
             seq += 1;
             add_item(&tx, batch, seq, c.id, &c.part_code, "removed", c.quantity, 0, Some(serde_json::to_string(&snap)?), None, None)?;
@@ -427,26 +464,18 @@ pub fn apply(conn: &mut Connection, req: &ImportRequest, backup_file: &str) -> R
         res.removed = ids.len() as i64;
     }
 
-    let mut folded = std::collections::HashMap::<String, i64>::new();
-    if req.mode != ImportMode::Replace {
-        // Newest first, so the oldest part with a code wins.
-        let mut stmt = tx.prepare("SELECT id, part_code FROM components ORDER BY id DESC")?;
-        let pairs = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, text(r, 1))))?;
-        for pair in pairs {
-            let (id, code) = pair?;
-            folded.insert(code.to_uppercase(), id);
-        }
-    }
-
     for row in &rows {
-        let input = sanitize(&row_to_input(row))?;
+        let owner = parts.owner(&row.part_code);
+        let mut input = row_to_input(row);
+        input.image_path = pictures.remove(&owner).unwrap_or_default();
+        let input = sanitize(&input)?;
         let mut line = LineRecord::new(row, &input)?;
-        let existing = if req.mode == ImportMode::Replace { None } else { find_for_line(&tx, &row.part_code, &folded)? };
+        let existing = if req.mode == ImportMode::Replace { None } else { find_by_code(&tx, &owner)? };
         match existing {
             None => {
                 let created = insert(&tx, &input, "import", Some(batch))?;
                 if req.mode == ImportMode::Replace {
-                    for l in lists.remove(&created.part_code.to_uppercase()).unwrap_or_default() {
+                    for l in lists.remove(&owner).unwrap_or_default() {
                         join_line(&tx, &l, created.id)?;
                     }
                     line.lists = Some(components::bom_links_for(&tx, &[created.id])?);

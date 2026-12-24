@@ -348,3 +348,39 @@ fn the_pieces_of_an_import_are_the_counts_it_booked() {
     }
     assert_eq!(import(&core, ImportMode::Add, vec![row("A", 5), row("B", 0)]).pieces, 5);
 }
+
+#[test]
+fn replace_keeps_the_picture_of_a_part() {
+    let (_d, core) = common::fresh();
+    let input = ComponentInput { part_code: "LM358".into(), quantity: 5, image_path: "images/lm358.png".into(), ..Default::default() };
+    api::save_component(&core, SaveComponentArgs { component: input }).unwrap();
+    let done = import(&core, ImportMode::Replace, vec![row("lm358", 7), row("NE555", 1)]);
+    let all = api::list_components(&core, NoArgs {}).unwrap();
+    assert_eq!(all.iter().map(|c| c.image_path.as_str()).filter(|p| !p.is_empty()).collect::<Vec<_>>(), ["images/lm358.png"]);
+    api::undo_import(&core, IdArgs { id: done.batch_id }).unwrap();
+    let all = api::list_components(&core, NoArgs {}).unwrap();
+    assert_eq!((all.len(), all[0].quantity, all[0].image_path.as_str()), (1, 5, "images/lm358.png"));
+}
+
+#[test]
+fn codes_that_differ_only_in_case_stay_two_parts() {
+    for mode in [ImportMode::Sync, ImportMode::Replace] {
+        let (_d, core) = common::fresh();
+        for (code, quantity) in [("10m", 5), ("10M", 3)] {
+            let component = ComponentInput { part_code: code.into(), quantity, ..Default::default() };
+            api::save_component(&core, SaveComponentArgs { component }).unwrap();
+        }
+        import(&core, mode, vec![row("10m", 6), row("10M", 4)]);
+        assert_eq!((qty(&core, "10m"), qty(&core, "10M")), (Some(6), Some(4)), "{mode:?}");
+    }
+}
+
+#[test]
+fn a_subcategory_never_goes_under_another_category() {
+    let (_d, core) = common::fresh();
+    let component = ComponentInput { part_code: "BC547".into(), category: "Transistors".into(), ..Default::default() };
+    api::save_component(&core, SaveComponentArgs { component }).unwrap();
+    import(&core, ImportMode::Add, vec![ImportRow { category: "ICs".into(), subcategory: "Op-Amp".into(), ..row("BC547", 1) }]);
+    let c = &api::list_components(&core, NoArgs {}).unwrap()[0];
+    assert_eq!((c.category.as_str(), c.subcategory.as_str()), ("Transistors", ""));
+}

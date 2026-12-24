@@ -146,3 +146,16 @@ describe('partLookup', () => {
     expect(find('BC547')).toBeNull();
   });
 });
+
+it('two parts whose codes differ only in case each get their own count', () => {
+  const both = [part(1, '10m', 5), part(2, '10M', 3)];
+  for (const mode of ['sync', 'replace'] as const) {
+    const d = list(lines(['10m', '6'], ['10M', '4']), mode);
+    const plan = planImport(d.rows, mode, both);
+    expect([...plan.stock.values()]).toEqual([{ now: 5, after: 6 }, { now: 3, after: 4 }]);
+    expect(plan.removed).toEqual([]);
+    expect(sent(d, both)).toEqual(['10m=6', '10M=4']);
+  }
+  // A code that only one part has takes both spellings, and so does a new one.
+  expect(planImport(list(lines(['ne555', '1'], ['NE555', '2'], ['tl072', '1'], ['TL072', '1'])).rows, 'add', stock).fresh).toBe(1);
+});

@@ -25,6 +25,12 @@ export function partLookup<T extends Part>(parts: readonly T[]): (code: string) 
   return (code) => exact.get(code.trim()) ?? folded.get(code.trim().toUpperCase()) ?? null;
 }
 
+/** What two lines have in common that go to one part: 10m and 10M can be two parts, ne555 and NE555 of a new part are one. */
+const ownerOf = (find: (code: string) => Part | null, code: string): string => {
+  const part = find(code);
+  return part ? `#${part.id}` : code.trim().toUpperCase();
+};
+
 export interface Stock {
   /** The stock of the part now; null for a new part. */
   now: number | null;
@@ -55,7 +61,7 @@ export function planImport(rows: DraftRow[], mode: ImportMode, parts: readonly P
   const groups = new Map<string, DraftRow[]>();
   for (const r of rows) {
     if (!isReady(r)) continue;
-    const k = r.part_code.trim().toUpperCase();
+    const k = ownerOf(find, r.part_code);
     const g = groups.get(k);
     if (g) g.push(r);
     else groups.set(k, [r]);
@@ -129,13 +135,13 @@ interface Read {
 /** Fields that a list from the extension has. */
 const CINV_FIELDS: ColumnTarget[] = ['part_code', 'description', 'quantity', 'category', 'notes'];
 
-function readPerPart(d: Draft, lines: DraftRow[]): Map<string, Read> {
+function readPerPart(d: Draft, lines: DraftRow[], find: (code: string) => Part | null): Map<string, Read> {
   const { tables = [], map = {} } = d.table ?? {};
   const sheets = tables.map((t) => ({ fields: columnsOf(t.rows).flatMap((c) => map[c] ?? []), attributes: t.attributes.length > 0 }));
   const out = new Map<string, Read>();
   for (const r of lines) {
     const sheet = d.table ? sheets[Number(r.key.split('.')[0])]! : { fields: CINV_FIELDS, attributes: false };
-    const code = r.part_code.trim().toUpperCase();
+    const code = ownerOf(find, r.part_code);
     const read = out.get(code);
     if (!read) out.set(code, { fields: new Set(sheet.fields), attributes: sheet.attributes });
     else {
@@ -169,7 +175,7 @@ function keepUnread(row: ImportRow, part: Component, read: Read): ImportRow {
 export function importRows(d: Draft, parts: readonly Component[], plan = planImport(d.rows, d.mode, parts)): ImportRow[] {
   const lines = d.rows.filter((r) => plan.lines.has(r.key));
   const find = partLookup(parts);
-  const read = readPerPart(d, lines);
+  const read = readPerPart(d, lines, find);
   return toImportRows(lines, plan).map((row, i) => {
     const line = lines[i]!;
     const part = find(row.part_code);
@@ -177,6 +183,6 @@ export function importRows(d: Draft, parts: readonly Component[], plan = planImp
     // The kind that was suggested belongs to the category of the line, not to another one that the part keeps.
     const fits = !line.suggested.includes('subcategory') || categoryAfter(line, part, d.mode === 'add') === (line.category || UNCATEGORIZED);
     const fitting = fits ? row : { ...row, subcategory: '', suggested: line.suggested.filter((f) => f !== 'subcategory') };
-    return d.mode === 'replace' ? keepUnread(fitting, part, read.get(row.part_code.toUpperCase())!) : fitting;
+    return d.mode === 'replace' ? keepUnread(fitting, part, read.get(ownerOf(find, row.part_code))!) : fitting;
   });
 }
