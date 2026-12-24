@@ -98,6 +98,16 @@ function say(text: string, action?: { label: string; run: () => void }): void {
   noteTimer = window.setTimeout(() => { note.hidden = true; }, action ? 60_000 : 8000);
 }
 
+/** "1 line" and "5 lines" are two messages: the browser's message files have no plural forms. */
+const counted = (key: string, n: number, ...more: string[]) => (n === 1 ? msg(`${key}One`, ...more) : msg(key, n, ...more));
+const NAMED = 5;
+/** The lines that are left out, by name. */
+function skippedText(names: string[]): string {
+  if (!names.length) return '';
+  const shown = names.slice(0, NAMED).map((n) => n || msg('unnamed')).join(', ');
+  return msg('skipped', names.length > NAMED ? msg('andMore', shown, names.length - NAMED) : shown);
+}
+
 const kindLabel = (k: string) => msg(k === 'order' ? 'kindOrder' : k === 'cart' ? 'kindCart' : 'kindProduct');
 let current: Collected | null = null;
 
@@ -112,14 +122,15 @@ async function refresh(): Promise<void> {
     return;
   }
   const p = current.payload;
-  status.textContent = `${msg('found', p.items.length, kindLabel(p.source.kind))}${current.skipped ? ` ${msg('skipped', current.skipped)}` : ''}`;
+  const { length } = p.items;
+  status.textContent = [length ? counted('found', length, kindLabel(p.source.kind)) : msg(p.source.kind === 'order' ? 'orderUnread' : 'cartUnread'), skippedText(current.skipped)].filter(Boolean).join(' ');
   qtyBox.hidden = p.source.kind !== 'product';
-  sendBtn.disabled = fileBtn.disabled = false;
+  sendBtn.disabled = fileBtn.disabled = !length;
 }
 
 /** The payload to send, with the typed quantity on a product page; null when the quantity is wrong. */
 function ready(): CinvPayload | null {
-  if (!current) return null;
+  if (!current?.payload.items.length) return null;
   const p: CinvPayload = JSON.parse(JSON.stringify(current.payload));
   if (p.source.kind === 'product') {
     const q = Number(qtyInput.value);
@@ -142,17 +153,17 @@ panel.addEventListener('click', async (e) => {
     const n = p.items.length;
     if (act === 'file') {
       saveFile(p);
-      say(msg('saved', n));
+      say(counted('saved', n));
       return;
     }
     const link = await encodeDeepLink(p);
     if (link.length > DEEP_LINK_MAX_CHARS) {
       saveFile(p);
-      say(msg('tooBig', n));
+      say(counted('tooBig', n));
       return;
     }
     location.href = link;
-    say(msg('sent', n), { label: msg('notOpened'), run: () => { saveFile(p); say(msg('saved', n)); } });
+    say(counted('sent', n), { label: msg('notOpened'), run: () => { saveFile(p); say(counted('saved', n)); } });
   }
   if (act === 'diag') {
     const text = JSON.stringify(await diagnose(), null, 2);

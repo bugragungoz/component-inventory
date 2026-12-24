@@ -23,8 +23,35 @@ describe('dataLayer', () => {
   it('never guesses a count', () => {
     const r = fromDataLayer([{ event: 'view_cart', ecommerce: { items: [{ item_name: 'A', quantity: 2.5 }, { item_name: 'B', quantity: 'iki' }, { item_name: 'C', quantity: 1 }] } }], 'x', false)!;
     expect(r.items.map((i) => i.name)).toEqual(['C']);
-    expect(r.skipped).toBe(2);
+    expect(r.skipped).toEqual(['A', 'B']);
     expect(wholeCount('1.000')).toBeNull();
+  });
+
+  const list = (event: string, ...items: Array<[string, number]>) => ({ event, ecommerce: { items: items.map(([item_name, quantity]) => ({ item_name, quantity })) } });
+  const read = (...dl: unknown[]) => fromDataLayer(dl, 'x', false);
+  const lines = (...dl: unknown[]) => read(...dl)?.items.map((i) => `${i.name} x${i.qty}`).join(', ') ?? null;
+
+  it('never offers what was removed, refunded, wished for or only put in', () => {
+    for (const event of ['remove_from_cart', 'refund', 'add_to_wishlist', 'add_to_cart', 'gtm.click', '']) expect([event, lines(list(event, ['LM358', 5]))]).toEqual([event, null]);
+    expect(lines({ event: 'removeFromCart', ecommerce: { remove: { products: [{ name: 'LM358', quantity: 5 }] } } })).toBeNull();
+    expect(lines({ event: 'addToCart', ecommerce: { add: { products: [{ name: 'LM358', quantity: 5 }] } } })).toBeNull();
+  });
+
+  it('reads the older form of a purchase, which may have no event name', () => {
+    expect(read({ ecommerce: { purchase: { products: [{ name: 'LM358', quantity: 5 }] } } })).toMatchObject({ kind: 'order', items: [{ name: 'LM358', qty: 5 }] });
+  });
+
+  it('takes the latest list of the cart, without what was changed after it', () => {
+    const cart = list('view_cart', ['LM358', 5], ['NE555', 3], ['BC547', 10]);
+    expect(lines(cart, list('begin_checkout', ['LM358', 5]))).toBe('LM358 x5');
+    expect(lines(cart, list('remove_from_cart', ['LM358', 5]))).toBe('NE555 x3, BC547 x10');
+    // The page says by how much, not what is left; the owner is told instead.
+    const changed = read(cart, list('remove_from_cart', ['BC547', 4]), list('add_to_cart', ['NE555', 1]), list('add_to_cart', ['TL072', 2]))!;
+    expect(changed.items.map((i) => i.name)).toEqual(['LM358']);
+    expect(changed.skipped).toEqual(['NE555', 'BC547', 'TL072']);
+    expect(lines(cart, list('add_to_cart', ['TL072', 2]), list('view_cart', ['TL072', 2]))).toBe('TL072 x2');
+    expect(read(list('view_cart', ['LM358', 5]), list('remove_from_cart', ['LM358', 5]))).toBeNull();
+    expect(lines(list('purchase', ['LM358', 5]), list('remove_from_cart', ['LM358', 5]))).toBe('LM358 x5');
   });
 
   it("applies only the shop's own pack rule", () => {
@@ -39,6 +66,11 @@ describe('JSON-LD', () => {
     expect(fromJsonLd([{ '@graph': [{ '@type': 'Product', name: 'ATmega328P-PU', mpn: 'ATMEGA328P-PU' }] }], 'x', false)).toMatchObject({ kind: 'product', items: [{ code: 'ATMEGA328P-PU', qty: 1 }] });
     const r = fromJsonLd([{ '@type': 'Order', orderedItem: [{ '@type': 'OrderItem', orderQuantity: 5, orderedItem: { '@type': 'Product', name: '1N4007 Diyot' } }] }], 'x', false)!;
     expect(r).toMatchObject({ kind: 'order', items: [{ qty: 5 }] });
+  });
+
+  it('an order whose counts cannot be read is not a product', () => {
+    const r = fromJsonLd([{ '@type': 'Order', orderedItem: [{ orderQuantity: 'iki', orderedItem: { name: '1N4007 Diyot' } }, { orderQuantity: 3 }] }, { '@type': 'Product', name: 'NE555' }], 'x', false);
+    expect(r).toEqual({ kind: 'order', items: [], skipped: ['1N4007 Diyot', ''] });
   });
 
   it('builds a payload the app accepts', () => {

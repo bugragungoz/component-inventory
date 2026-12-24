@@ -2,12 +2,14 @@
  * Order-detail extractors for shops whose pages carry no structured data. Each reads what was
  * actually delivered, from markup checked against the fixtures in test-fixtures/orders (cut from
  * the live pages on 2026-10-03). Stable parts only (labels, structure, [class*=...]); a shop that
- * changes its markup returns nothing, and the generic extractors are tried next.
+ * changes its markup gives an order without lines, and the panel says so.
  * Pure functions of a Document.
  */
 import { packFromName, type CinvItem } from '@cinv/core';
 
 const clean = (t: unknown) => String(t ?? '').replace(/\s+/g, ' ').trim();
+/** How a line without a name begins, for the owner to recognize it. */
+const start = (el: Element) => clean(el.textContent).slice(0, 60);
 
 /** Digits only, 1 to 999999. Anything else is "not read". */
 export function strictInt(t: unknown): number | null {
@@ -19,14 +21,15 @@ export function strictInt(t: unknown): number | null {
 
 export interface OrderResult {
   items: CinvItem[];
-  skipped: number;
+  /** Lines whose count or name could not be read, by what is known of them. */
+  skipped: string[];
 }
 
 /** Özdisan: the body table (the header table is separate); code in "Ürün Kodu:<code>Müşteri Numarası". Sold per piece. */
 export function ozdisanOrder(doc: Document): OrderResult {
   const rows = doc.querySelectorAll('table[class*="body-table"] tr, table[class*="DashboardOrderScrollTable"]:not([class*="header-table"]) tr');
   const items: CinvItem[] = [];
-  let skipped = 0;
+  const skipped: string[] = [];
   for (const tr of rows) {
     const cells = tr.children;
     if (cells.length < 3) continue;
@@ -36,7 +39,7 @@ export function ozdisanOrder(doc: Document): OrderResult {
     const qty = strictInt((cells[2]!.querySelector('[class*="Quantity"]') ?? cells[2]!).textContent);
     if (!code && !name) continue;
     if (qty === null) {
-      skipped++;
+      skipped.push(name || code);
       continue;
     }
     items.push({ name: name || code, code: code || undefined, qty });
@@ -47,16 +50,19 @@ export function ozdisanOrder(doc: Document): OrderResult {
 /** Motorobit: one card per product (the parent of a.size-16) with an "N Adet" line. "- 10 Adet" names are packs of 10. */
 export function motorobitOrder(doc: Document): OrderResult {
   const items: CinvItem[] = [];
-  let skipped = 0;
+  const skipped: string[] = [];
   for (const img of doc.querySelectorAll('a.size-16')) {
     const card = img.parentElement;
     if (!card) continue;
     const name = clean(card.querySelector('a.line-clamp-2')?.textContent ?? img.querySelector('img')?.getAttribute('alt'));
-    if (!name) continue;
+    if (!name) {
+      skipped.push(start(card));
+      continue;
+    }
     const qtyEl = [...card.querySelectorAll('div.text-gray-500')].find((d) => d.children.length === 0 && /^\s*\d+\s*adet\s*$/i.test(d.textContent ?? ''));
     const qty = qtyEl ? strictInt((qtyEl.textContent ?? '').replace(/adet/i, '')) : null;
     if (qty === null) {
-      skipped++;
+      skipped.push(name);
       continue;
     }
     items.push({ name, qty, packSize: packFromName('motorobit', name)?.size });
@@ -73,14 +79,16 @@ export function motorobitOrder(doc: Document): OrderResult {
  */
 export function robocomboOrder(doc: Document): OrderResult {
   const items: CinvItem[] = [];
-  let skipped = 0;
+  const skipped: string[] = [];
   for (const el of doc.querySelectorAll('.package-product-item.siparisUrun')) {
     if (el.classList.contains('iptal')) continue;
     const link = el.querySelector('.solDetay > a');
-    if (!link) continue;
-    const stock = clean(link.querySelector('strong')?.textContent);
-    const name = clean([...link.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '));
-    if (!name) continue;
+    const stock = clean(link?.querySelector('strong')?.textContent);
+    const name = clean([...(link?.childNodes ?? [])].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '));
+    if (!name) {
+      skipped.push(start(el));
+      continue;
+    }
     const spans = [...el.querySelectorAll('.sagDetay .hsbmSpan')];
     const first = spans[0];
     const label = clean(first?.querySelector('span')?.textContent);
@@ -93,7 +101,7 @@ export function robocomboOrder(doc: Document): OrderResult {
     const total = money(spans.find((s) => /toplam fiyat/i.test(s.textContent ?? '')));
     const consistent = !Number.isFinite(unit) || !Number.isFinite(total) || (qty !== null && Math.abs(qty * unit - total) < 0.02 + total * 0.001);
     if (qty === null || !consistent) {
-      skipped++;
+      skipped.push(name);
       continue;
     }
     items.push({ name, code: stock || undefined, qty });
@@ -112,9 +120,9 @@ export const ORDER_PAGES: Record<string, Profile> = {
   robocombo: { match: (l) => /hesabim/i.test(l.pathname) && /siparis/i.test(l.hash), extract: robocomboOrder },
 };
 
+/** Null when the page is not an order page of the shop. */
 export function fromOrderPage(site: string, doc: Document, loc: Location | URL): (OrderResult & { kind: 'order' }) | null {
   const p = ORDER_PAGES[site];
   if (!p || !p.match(loc)) return null;
-  const r = p.extract(doc);
-  return r.items.length ? { ...r, kind: 'order' } : null;
+  return { ...p.extract(doc), kind: 'order' };
 }
