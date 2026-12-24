@@ -112,7 +112,7 @@
 /* ---- Dialog ---- */
 .bg-scrim {
   position: fixed; inset: 0; z-index: var(--z-dialog);
-  display: grid; place-items: center; padding: var(--space-5);
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: var(--space-5);
   background: var(--scrim);
   animation: fade-in var(--dur-medium) var(--ease-enter);
 }
