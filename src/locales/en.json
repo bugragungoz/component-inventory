@@ -567,7 +567,7 @@
   },
   "bulk": {
     "title": "Auto-categorize",
-    "body": "Suggestions from part numbers, descriptions and the parts library. Nothing changes until you apply; a backup is taken first.",
+    "body": "Suggestions from part numbers, descriptions and the parts library. Nothing changes until you apply, and only what is ticked in the open list is applied. A backup is taken first, and one Undo takes everything back.",
     "scope": "Look at",
     "scopeAll": {
       "one": "All parts ({count})",
@@ -587,9 +587,9 @@
     },
     "source": {
       "part-code": "from part number",
-      "opto": "optocoupler family",
       "description": "from description",
-      "heuristic": "from keywords"
+      "heuristic": "from keywords",
+      "library": "from the parts library"
     },
     "confidence": {
       "high": "Sure",
@@ -619,7 +619,10 @@
     "noneBody": {
       "one": "The {count} part looked at needs no change here.",
       "other": "The {count} parts looked at need no change here."
-    }
+    },
+    "asking": "Asking the parts library",
+    "libraryFailed": "The parts library could not be read. The suggestions come from part numbers and descriptions only.",
+    "mergeHint": "The same code or the same manufacturer part number. Joining adds the pieces together and keeps the storage place of the first part, so tick only what is really one part."
   },
   "backups": {
     "create": "Back up now",

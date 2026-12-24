@@ -137,6 +137,7 @@ export const TAXONOMY: CategoryDef[] = [
       ...sub('motor', 'Motor Driver', 'Stepper Driver'),
       ...sub('pwm', 'PWM Controller'),
       ...sub('optocoupler', 'Optocoupler'),
+      ...sub('darlington', 'Darlington Array'),
       ...sub('logic-gate', 'Logic Gate', 'Logic'),
       ...sub('shift-register', 'Shift Register'),
       ...sub('mux', 'Multiplexer'),

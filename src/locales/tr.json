@@ -567,7 +567,7 @@
   },
   "bulk": {
     "title": "Otomatik kategorile",
-    "body": "Parça numaralarından, açıklamalardan ve parça kütüphanesinden öneriler. Uygulayana kadar hiçbir şey değişmez; önce yedek alınır.",
+    "body": "Öneriler parça kodlarından, açıklamalardan ve parça kütüphanesinden gelir. Siz uygulayana kadar hiçbir şey değişmez; yalnızca açık listede işaretli olanlar uygulanır. Önce yedek alınır ve tek bir Geri al her şeyi eski haline getirir.",
     "scope": "Bakılacak parçalar",
     "scopeAll": {
       "one": "Tüm parçalar ({count})",
@@ -587,9 +587,9 @@
     },
     "source": {
       "part-code": "parça numarasından",
-      "opto": "optokuplör ailesi",
       "description": "açıklamadan",
-      "heuristic": "anahtar kelimelerden"
+      "heuristic": "anahtar kelimelerden",
+      "library": "parça kütüphanesinden"
     },
     "confidence": {
       "high": "Kesin",
@@ -619,7 +619,10 @@
     "noneBody": {
       "one": "Bakılan {count} parçada burada değişecek bir şey yok.",
       "other": "Bakılan {count} parçada burada değişecek bir şey yok."
-    }
+    },
+    "asking": "Parça kütüphanesine bakılıyor",
+    "libraryFailed": "Parça kütüphanesi okunamadı. Öneriler yalnızca parça kodlarından ve açıklamalardan geliyor.",
+    "mergeHint": "Aynı kod ya da aynı üretici parça numarası. Birleştirince adetler toplanır ve ilk parçanın saklama yeri kalır; bu yüzden yalnızca gerçekten aynı olanları işaretleyin."
   },
   "backups": {
     "create": "Şimdi yedekle",

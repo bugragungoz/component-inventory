@@ -567,7 +567,7 @@
   },
   "bulk": {
     "title": "Automatisch einordnen",
-    "body": "Vorschläge aus Teilenummern, Beschreibungen und der Teilebibliothek. Nichts ändert sich, bevor Sie es anwenden; vorher wird gesichert.",
+    "body": "Vorschläge aus Teilenummern, Beschreibungen und der Teilebibliothek. Nichts ändert sich, bevor Sie anwenden, und angewendet wird nur, was in der offenen Liste angehakt ist. Vorher wird eine Sicherung angelegt, und einmal Rückgängig nimmt alles zurück.",
     "scope": "Betrachtet werden",
     "scopeAll": {
       "one": "Alle Teile ({count})",
@@ -587,9 +587,9 @@
     },
     "source": {
       "part-code": "aus der Teilenummer",
-      "opto": "Optokoppler-Familie",
       "description": "aus der Beschreibung",
-      "heuristic": "aus Stichwörtern"
+      "heuristic": "aus Stichwörtern",
+      "library": "aus der Teilebibliothek"
     },
     "confidence": {
       "high": "Sicher",
@@ -619,7 +619,10 @@
     "noneBody": {
       "one": "Das betrachtete Teil braucht hier keine Änderung.",
       "other": "Die {count} betrachteten Teile brauchen hier keine Änderung."
-    }
+    },
+    "asking": "Teilebibliothek wird befragt",
+    "libraryFailed": "Die Teilebibliothek konnte nicht gelesen werden. Die Vorschläge stammen nur aus Teilenummern und Beschreibungen.",
+    "mergeHint": "Derselbe Code oder dieselbe Herstellernummer. Beim Zusammenführen werden die Stückzahlen addiert und der Lagerort des ersten Teils bleibt. Haken Sie daher nur an, was wirklich ein und dasselbe Teil ist."
   },
   "backups": {
     "create": "Jetzt sichern",
