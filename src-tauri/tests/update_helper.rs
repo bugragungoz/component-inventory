@@ -3,6 +3,7 @@
 //! no installer runs and the app itself never starts.
 #![cfg(windows)]
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
@@ -20,17 +21,22 @@ fn start(dir: &Path, installer: &Path) -> Child {
     let setup = dir.join("the setup.exe");
     std::fs::copy(installer, &setup).unwrap();
     let digest: String = Sha256::digest(std::fs::read(&setup).unwrap()).iter().map(|b| format!("{b:02x}")).collect();
-    Command::new(helper)
+    let mut child = Command::new(helper)
         .args(["--finish-update", "nsis"])
         .arg(&setup)
         .args([&digest, "1.0.0-beta.99"])
         .arg(system("hostname.exe"))
         .current_dir(dir)
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .unwrap()
+        .unwrap();
+    // The app closes only after it has read this.
+    let mut word = [0; 7];
+    child.stdout.take().unwrap().read_exact(&mut word).unwrap();
+    assert_eq!(&word, b"waiting");
+    child
 }
 
 #[test]

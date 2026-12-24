@@ -47,6 +47,13 @@ fn versions_are_compared_as_numbers_and_never_go_back() {
 }
 
 #[test]
+fn a_release_marked_as_a_pre_release_is_not_for_a_stable_copy() {
+    let rel = vec![json!({"tag_name": "v1.1.0", "prerelease": true}), json!({"tag_name": "v1.0.1", "prerelease": false})];
+    assert_eq!(pick_update(&v("1.0.0"), &rel).0.latest.as_deref(), Some("1.0.1"));
+    assert_eq!(pick_update(&v("1.0.0-beta.9"), &rel).0.latest.as_deref(), Some("1.1.0"));
+}
+
+#[test]
 fn notes_are_the_sections_after_the_running_version() {
     let log = "# Changelog\n\nIntro.\n\n## Unreleased\n\n- soon\n\n## 1.0.0-beta.11 (not released)\n\n- eleven\n\n\
                ## 1.0.0-beta.10 (2027-01-10)\n\n### Added\n\n- ten\n\n## [1.0.0-beta.9] - 2027-01-02\n\n- nine\n\n## 1.0.0-beta.8 (2026-12-24)\n\n- eight\n";
@@ -346,6 +353,31 @@ fn a_download_stops_at_once_even_when_the_connection_stands_still() {
 }
 
 #[test]
+fn a_cancel_at_the_very_end_still_counts() {
+    let bytes = installer_bytes();
+    let sent = bytes.clone();
+    let base = serve(move |_, stream| send(stream, "200 OK", "", &sent));
+    let dir = tempfile::tempdir().unwrap();
+    let cancel = AtomicBool::new(false);
+    let at_the_end = |p: Progress| cancel.store(p.done == p.total, Ordering::SeqCst);
+    let error = get(&offer(&base, &bytes), dir.path(), &cancel, at_the_end).unwrap_err();
+    assert_eq!(error.code, "cancelled");
+    assert_eq!(files_in(dir.path()), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn a_cancelled_download_is_not_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = UpdateState::default();
+    let ready = Ready { offer: offer("", b"abc"), path: dir.path().join("setup.exe") };
+    std::fs::write(&ready.path, "abc").unwrap();
+    assert_eq!(state.keep(ready.clone(), &AtomicBool::new(true)).unwrap_err().code, "cancelled");
+    assert!(state.lock().ready.is_none() && !ready.path.exists());
+    state.keep(ready, &AtomicBool::new(false)).unwrap();
+    assert!(state.lock().ready.is_some());
+}
+
+#[test]
 fn a_folder_that_cannot_be_written_is_a_disk_error() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("updates");
@@ -399,6 +431,32 @@ fn a_swapped_installer_is_not_run() {
     let error = run_installer(&Job { sha256: sha(b"checked"), ..job(false, &installer) }).unwrap_err();
     assert_eq!(error.code, "checksum");
     assert_eq!(run_installer(&Job { sha256: sha(b"swapped"), ..job(false, &installer) }).unwrap_err().code, "failed");
+}
+
+/// The copy of the test program does not know the flag of the helper and ends at once, like a helper that
+/// a virus scanner stops. The app must not close for it.
+#[test]
+fn a_helper_that_does_not_wait_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let ready = Ready { offer: offer("", b"abc"), path: dir.path().join("setup.exe") };
+    assert!(start_helper(&ready).is_err());
+}
+
+#[test]
+fn a_helper_that_ended_is_forgotten() {
+    let mut child = Command::new(std::env::current_exe().unwrap()).arg("--list").stdout(Stdio::null()).spawn().unwrap();
+    child.wait().unwrap();
+    let mut inner = Inner { helper: Some(child), ..Default::default() };
+    assert!(!inner.helper_waits());
+}
+
+#[test]
+fn a_failure_is_not_told_once_that_version_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let failure = UpdateFailure { version: "1.0.0-beta.9".into(), code: "failed".into(), detail: String::new() };
+    std::fs::write(dir.path().join(FAILURE_FILE), serde_json::to_vec(&failure).unwrap()).unwrap();
+    assert_eq!(read_failure(dir.path(), &v("1.0.0-beta.8")), Some(failure));
+    assert_eq!(read_failure(dir.path(), &v("1.0.0-beta.9")), None);
 }
 
 #[cfg(windows)]

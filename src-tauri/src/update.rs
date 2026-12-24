@@ -41,6 +41,8 @@ const MAX_REDIRECTS: usize = 5;
 const HELPER_FLAG: &str = "--finish-update";
 /// Not the name of the app: the NSIS installer kills every process that has it.
 const HELPER_EXE: &str = "component-inventory-updater.exe";
+/// What the helper writes to its standard output once it waits for the app to close.
+const HELPER_WAITS: &[u8] = b"waiting";
 const FAILURE_FILE: &str = "failure.json";
 
 fn network(e: impl std::fmt::Display) -> ApiError {
@@ -149,6 +151,25 @@ impl UpdateState {
     fn lock(&self) -> MutexGuard<'_, Inner> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
+
+    /// Keeps a finished download, unless it was cancelled after the last look at `cancel`.
+    fn keep(&self, ready: Ready, cancel: &AtomicBool) -> Result<(), ApiError> {
+        let mut inner = self.lock();
+        cancelled(cancel).inspect_err(|_| remove_files(std::slice::from_ref(&ready.path)))?;
+        inner.ready = Some(ready);
+        Ok(())
+    }
+}
+
+impl Inner {
+    /// Whether a helper waits for the app to close. One that has ended (a virus scanner can stop it) is
+    /// forgotten: closing the app for it would install nothing and open nothing.
+    fn helper_waits(&mut self) -> bool {
+        if self.helper.as_mut().is_some_and(|h| !matches!(h.try_wait(), Ok(None))) {
+            self.helper = None;
+        }
+        self.helper.is_some()
+    }
 }
 
 fn updates_dir(app: &AppHandle) -> Result<PathBuf, ApiError> {
@@ -158,7 +179,7 @@ fn updates_dir(app: &AppHandle) -> Result<PathBuf, ApiError> {
 // ---- the check ----
 
 /// Compares the running version with GitHub Releases. Never runs when the version cannot be read
-/// (B6); pre-releases count only while the running version is one.
+/// (B6); pre-releases, by their number or by GitHub's mark, count only while the running version is one.
 #[tauri::command]
 pub async fn check_update(app: AppHandle, state: State<'_, AppState>, manual: Option<bool>) -> Result<UpdateCheck, ApiError> {
     let core = state.core()?;
@@ -227,9 +248,10 @@ fn text_of(release: &Value, key: &str) -> Option<String> {
 /// The answer without notes and file, and the release it is about when that one is newer.
 fn pick_update<'a>(current: &Version, releases: &'a [Value]) -> (UpdateCheck, Option<(Version, &'a Value)>) {
     let allow_pre = !current.pre.is_empty();
+    let is_set = |r: &Value, key: &str| r.get(key).and_then(Value::as_bool).unwrap_or(false);
     let best = releases
         .iter()
-        .filter(|r| !r.get("draft").and_then(Value::as_bool).unwrap_or(false))
+        .filter(|r| !is_set(r, "draft") && (allow_pre || !is_set(r, "prerelease")))
         .filter_map(|r| Some((Version::parse(tag_of(r)?.trim_start_matches('v')).ok()?, r)))
         .filter(|(v, _)| allow_pre || v.pre.is_empty())
         .max_by(|a, b| a.0.cmp(&b.0));
@@ -410,7 +432,7 @@ pub async fn download_update(app: AppHandle, state: State<'_, UpdateState>) -> R
     let cancel = Arc::new(AtomicBool::new(false));
     let offer = {
         let mut inner = state.lock();
-        if inner.download.is_some() || inner.helper.is_some() {
+        if inner.download.is_some() || inner.helper_waits() {
             return Err(ApiError::new("busy", "an update is being downloaded or installed"));
         }
         let offer = inner.offer.clone().ok_or_else(|| ApiError::new("not_found", "no installer was found for this copy"))?;
@@ -425,12 +447,13 @@ pub async fn download_update(app: AppHandle, state: State<'_, UpdateState>) -> R
     })
     .await?;
     let version = offer.version.clone();
-    state.lock().ready = Some(Ready { offer, path });
+    state.keep(Ready { offer, path }, &cancel)?;
     Ok(DownloadedUpdate { version })
 }
 
-/// Stops a download, which then fails with "cancelled". Does nothing when none runs.
-#[tauri::command]
+/// Stops a download, which then fails with "cancelled". Does nothing when none runs. Not on the UI thread:
+/// `install_update` can hold the lock for as long as a virus scanner looks at the helper.
+#[tauri::command(async)]
 pub fn cancel_update(state: State<'_, UpdateState>) {
     if let Some(cancel) = &state.lock().download {
         cancel.store(true, Ordering::SeqCst);
@@ -544,7 +567,7 @@ async fn fetch_part(
     }
     file.sync_all().map_err(disk)?;
     progress(Progress { done, total: offer.size });
-    Ok(())
+    cancelled(cancel)
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -569,7 +592,7 @@ pub async fn install_update(app: AppHandle, state: State<'_, UpdateState>) -> Re
         if inner.download.is_some() {
             return Err(ApiError::new("busy", "an update is being downloaded"));
         }
-        if inner.helper.is_none() {
+        if !inner.helper_waits() {
             let ready = inner.ready.clone().ok_or_else(|| ApiError::new("not_found", "no update was downloaded"))?;
             // The helper checks again right before it runs the file. A mistake found now can still be shown.
             if File::open(&ready.path).and_then(|mut f| hash_file(&mut f)).map_err(disk)? != ready.offer.sha256 {
@@ -586,14 +609,14 @@ pub async fn install_update(app: AppHandle, state: State<'_, UpdateState>) -> Re
     Ok(())
 }
 
-/// Starts a copy of this exe that waits for the app to close. A copy, because the installer replaces the
-/// exe of the app.
+/// Starts a copy of this exe that waits for the app to close, and returns when it does wait. A copy,
+/// because the installer replaces the exe of the app.
 fn start_helper(ready: &Ready) -> std::io::Result<Child> {
     let app_exe = std::env::current_exe()?;
     let dir = ready.path.parent().unwrap_or(Path::new("."));
     let helper = dir.join(HELPER_EXE);
     std::fs::copy(&app_exe, &helper)?;
-    Command::new(&helper)
+    let mut child = Command::new(&helper)
         .arg(HELPER_FLAG)
         .arg(ready.offer.install.as_arg())
         .arg(&ready.path)
@@ -603,9 +626,15 @@ fn start_helper(ready: &Ready) -> std::io::Result<Child> {
         // The folder of the app would stay in use otherwise.
         .current_dir(dir)
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .spawn()
+        .spawn()?;
+    let mut word = [0; HELPER_WAITS.len()];
+    let said = child.stdout.take().map(|mut out| out.read_exact(&mut word));
+    if !matches!(said, Some(Ok(()))) || word != HELPER_WAITS {
+        return Err(std::io::Error::other("the program that finishes the update did not start"));
+    }
+    Ok(child)
 }
 
 /// What the helper is told by `start_helper`, in the same order.
@@ -643,6 +672,8 @@ pub fn run_helper() -> bool {
         return false;
     }
     if let Some(job) = Job::from_args(args) {
+        let mut out = std::io::stdout();
+        let _ = out.write_all(HELPER_WAITS).and_then(|()| out.flush());
         // The app holds the other end and never writes, so this returns when its process has ended.
         let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
         finish(&job);
@@ -658,7 +689,14 @@ fn finish(job: &Job) {
     if let (Some(dir), Ok(text)) = (job.installer.parent(), serde_json::to_vec(&failure)) {
         let _ = std::fs::write(dir.join(FAILURE_FILE), text);
     }
-    let _ = Command::new(&job.app_exe).stdin(Stdio::null()).spawn();
+    let _ = silent(&job.app_exe).spawn();
+}
+
+/// Nobody reads what the helper or its programs write.
+fn silent(program: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    command
 }
 
 fn run_installer(job: &Job) -> Result<(), ApiError> {
@@ -668,7 +706,7 @@ fn run_installer(job: &Job) -> Result<(), ApiError> {
         return Err(ApiError::new("checksum", "the file changed after it was downloaded"));
     }
     let (program, args) = installer_command(job);
-    let status = Command::new(program).args(args).stdin(Stdio::null()).status().map_err(|e| ApiError::new("failed", e.to_string()))?;
+    let status = silent(&program).args(args).status().map_err(|e| ApiError::new("failed", e.to_string()))?;
     installer_result(job.msi, status.code())
 }
 
@@ -711,7 +749,7 @@ fn installer_result(msi: bool, code: Option<i32>) -> Result<(), ApiError> {
 // ---- after the start ----
 
 /// Why the last installation did not happen; `None` when there is nothing to tell. Told once.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn take_update_failure(state: State<'_, UpdateState>) -> Option<UpdateFailure> {
     state.lock().failure.take()
 }
@@ -724,7 +762,7 @@ pub fn clean_up_after_start(app: &AppHandle) {
     if left.is_empty() {
         return;
     }
-    app.state::<UpdateState>().lock().failure = read_failure(&dir);
+    app.state::<UpdateState>().lock().failure = read_failure(&dir, &app.package_info().version);
     let app = app.clone();
     std::thread::spawn(move || {
         for _ in 0..20 {
@@ -746,8 +784,10 @@ pub fn clean_up_after_start(app: &AppHandle) {
     });
 }
 
-fn read_failure(dir: &Path) -> Option<UpdateFailure> {
-    serde_json::from_slice(&std::fs::read(dir.join(FAILURE_FILE)).ok()?).ok()
+/// The reason can be an old one: whoever installed that version by hand since then is not told that it failed.
+fn read_failure(dir: &Path, current: &Version) -> Option<UpdateFailure> {
+    let failure: UpdateFailure = serde_json::from_slice(&std::fs::read(dir.join(FAILURE_FILE)).ok()?).ok()?;
+    Version::parse(&failure.version).is_ok_and(|v| v > *current).then_some(failure)
 }
 
 fn files_in(dir: &Path) -> Vec<PathBuf> {
