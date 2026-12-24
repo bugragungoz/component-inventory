@@ -54,6 +54,22 @@ function useFontsReady(): number {
   return n;
 }
 
+/**
+ * A key for each drawn row. A row that comes into view takes over the elements of one that left, so
+ * scrolling changes texts instead of building rows. Only the row with the focus is not handed on: the
+ * focus would go to another part without a word.
+ */
+function useRowKeys(ids: number[]): number[] {
+  const last = useRef<{ keys: Map<number, number>; next: number }>({ keys: new Map(), next: 0 });
+  const { keys } = last.current;
+  const here = new Set(ids);
+  const focused = Number(document.activeElement?.closest<HTMLElement>('.tr')?.dataset.id);
+  const free = [...keys].filter(([id]) => !here.has(id) && id !== focused).map(([, key]) => key);
+  const list = ids.map((id) => keys.get(id) ?? free.shift() ?? last.current.next++);
+  last.current.keys = new Map(ids.map((id, k) => [id, list[k]!]));
+  return list;
+}
+
 /** The visible columns in the owner's order. */
 export function useVisibleColumns(): ColumnDef[] {
   return useComputed(() => {
@@ -144,6 +160,8 @@ export function Table() {
 
   const bodyHeight = view.height - ROW_HEIGHT;
   const w = computeWindow({ scrollTop: view.top, viewportHeight: bodyHeight, rowHeight: ROW_HEIGHT, total: rows.length, overscan: 10 });
+  const drawn = rows.slice(w.start, w.end);
+  const keys = useRowKeys(drawn.map((c) => c.id));
   // Tab reaches the row that was used last or, once it is scrolled out of view, the first one in view.
   const last = Math.min(active, rows.length - 1);
   const inView = (last + 1) * ROW_HEIGHT > view.top && last * ROW_HEIGHT < view.top + bodyHeight;
@@ -231,12 +249,12 @@ export function Table() {
         </div>
       </div>
       <div class="tbody" role="rowgroup" style={{ height: `${rows.length * ROW_HEIGHT}px` }}>
-        {rows.slice(w.start, w.end).map((c, k) => {
+        {drawn.map((c, k) => {
           const i = w.start + k;
           const selected = sel.has(c.id);
           return (
             <div
-              key={c.id}
+              key={keys[k]}
               class={['tr', selected && 'is-selected', detailId.value === c.id && 'is-open'].filter(Boolean).join(' ')}
               role="row"
               aria-rowindex={i + 2}
