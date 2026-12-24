@@ -159,14 +159,14 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
     return fromTables({ label: name, kind: 'xlsx', repeats: own?.repeats ?? [] }, own?.tables ?? sheets);
   }
   if (ext === 'pdf') {
-    const { rows, hasText, scanned, shop, skipped, unsure } = await readPdf(bytes, recognize).catch((e: unknown) => {
+    const { rows, hasText, scanned, pictures, shop, skipped, unsure } = await readPdf(bytes, recognize).catch((e: unknown) => {
       throw e instanceof PdfTimeout ? new ImportReadError('import.errors.pdfTimeout', { seconds: e.seconds }) : e;
     });
     if (!hasText) throw new ImportReadError('import.errors.pdfNoText');
     if (!rows.length) throw new ImportReadError('import.errors.pdfNoRows');
     const table = sourceTable({ rows, skipped });
     for (const at of unsure) table.remarks.set(at, { code: 'unsure' });
-    return fromTables({ label: name, kind: 'pdf', site: shop ?? undefined, scanned }, [table]);
+    return fromTables({ label: name, kind: 'pdf', site: shop ?? undefined, scanned, pictures }, [table]);
   }
   throw new ImportReadError('import.errors.unknownType', { ext: ext || '?' });
 }

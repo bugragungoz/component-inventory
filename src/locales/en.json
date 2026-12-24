@@ -816,7 +816,9 @@
         "one": "{count} of {of} parts in this list already came in with the same count on {when} ({source}).",
         "other": "{count} of {of} parts in this list already came in with the same counts on {when} ({source})."
       },
-      "scanned": "This PDF is a picture, so its text was recognized by Windows. Lines may be missing, and 0 and O or 1 and I may be mixed up. Compare every line with the paper."
+      "scanned": "This PDF is a picture, so its text was recognized by Windows. Lines may be missing, and 0 and O or 1 and I may be mixed up. Compare every line with the paper.",
+      "scannedPages": "Pages that are pictures: {pages}. Their text was recognized by Windows: lines may be missing, and 0 and O or 1 and I may be mixed up. Compare them with the paper.",
+      "unreadPages": "Pages that could not be read, because they are pictures without text that can be recognized: {pages}. Parts on them are missing here."
     },
     "why": {
       "plain": {

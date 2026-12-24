@@ -740,7 +740,9 @@
       "earlier": {
         "other": "此清单的 {of} 种元件中，有 {count} 种已以相同数量导入过（{when}，{source}）。"
       },
-      "scanned": "此 PDF 是图片，文字由 Windows 识别。可能缺少某些行，0 与 O、1 与 I 也可能混淆。请逐行与纸质单据核对。"
+      "scanned": "此 PDF 是图片，文字由 Windows 识别。可能缺少某些行，0 与 O、1 与 I 也可能混淆。请逐行与纸质单据核对。",
+      "scannedPages": "图片页面：{pages}。其文字由 Windows 识别：可能缺少某些行，0 与 O、1 与 I 也可能混淆。请与纸质文件核对。",
+      "unreadPages": "未能读取的页面：{pages}。这些页面是图片，且未识别到文字，其中的元件不在此列表中。"
     },
     "why": {
       "plain": {

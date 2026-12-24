@@ -138,6 +138,8 @@ export interface Draft {
   skippedCount?: number;
   /** The text was recognized from a picture: lines may be missing and characters mixed up. */
   scanned?: boolean;
+  /** Pages of a PDF that are pictures: those between pages with text whose text was recognized, and those where none was. */
+  pictures?: { read: number[]; unread: number[] };
   site?: string | undefined;
 }
 
@@ -293,7 +295,7 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
 }
 
 /** The draft of a file with one table or several sheets. */
-export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; scanned?: boolean; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
+export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; scanned?: boolean; pictures?: { read: number[]; unread: number[] }; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
   const { repeats = [], ...rest } = source;
   return readTables({ id: ++seq, ...rest, rows: [], mode: 'add', edits: {}, skipped: [] }, tables, map, repeats);
 }

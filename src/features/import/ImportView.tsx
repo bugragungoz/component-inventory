@@ -380,6 +380,8 @@ function Review({ draft }: { draft: Draft }) {
       {waitingCount.value ? <p class="muted">{t('import.waiting', { count: waitingCount.value })}</p> : null}
       <ReadErrors />
       {draft.scanned ? <Note tone="warn" icon="alert">{t('import.review.scanned')}</Note> : null}
+      {draft.pictures?.read.length ? <Note tone="warn" icon="alert">{t('import.review.scannedPages', { pages: formatList(draft.pictures.read.map((n) => formatNumber(n))) })}</Note> : null}
+      {draft.pictures?.unread.length ? <Note tone="warn" icon="alert">{t('import.review.unreadPages', { pages: formatList(draft.pictures.unread.map((n) => formatNumber(n))) })}</Note> : null}
       <Earlier draft={draft} />
       <Sheets draft={draft} />
       <ColumnNotes draft={draft} />
