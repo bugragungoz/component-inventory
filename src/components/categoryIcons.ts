@@ -12,56 +12,41 @@ const R = (x: number, y: number, w: number, h: number, r = 0) =>
     : `M${x} ${y}h${w}v${h}h${-w}z`;
 const DOT = (x: number, y: number) => `M${x} ${y}h.01`;
 
-// Shared building blocks.
-const LEADS = 'M2 12h4M18 12h4';
-const RES_BOX = R(6, 9, 12, 6, 1);
-const CAP = ['M2 12h8', 'M14 12h8', 'M10 6.5v11', 'M14 6.5v11'];
-const COIL = 'M3 13h1.5a2.4 2.4 0 0 1 4.5 0 2.4 2.4 0 0 1 4.5 0 2.4 2.4 0 0 1 4.5 0H21';
-const DIODE = ['M2 12h6.5', 'M15.5 12H22', 'M8.5 7l7 5-7 5z', 'M15.5 7v10'];
-const DIP = [R(7, 4, 10, 16, 1.5), 'M10.5 4a1.5 1.5 0 0 0 3 0', 'M4 8h3M4 12h3M4 16h3M17 8h3M17 12h3M17 16h3'];
-const QFP = [R(6, 6, 12, 12, 1.5), 'M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3', DOT(9, 9)];
-const BJT_BODY = [C(13, 12, 7.5), 'M3 12h6.5', 'M9.5 8v8', 'M9.5 10l5.5-3.5V3', 'M9.5 14l5.5 3.5V21'];
-const MOS_BODY = ['M3 12h5.5', 'M8.5 7.5v9', 'M11 7v3M11 10.8v2.4M11 14v3', 'M11 8.5h5V3', 'M11 15.5h5V21', 'M11 12h5v3.5'];
-const RELAY_COIL = [R(3, 8, 7, 8, 1), 'M3 12h7', 'M6.5 5v3M6.5 16v3'];
+// Shared building blocks. Parallel strokes stay about 3.5 units apart, so nothing clogs at 18 px.
+const resBox = (y: number) => [`M2.5 ${y}h3M18.5 ${y}h3`, R(5.5, y - 3, 13, 6, 1)];
+// IEC: the footed slash marks a resistance that depends on a quantity; the letter names it.
+const DEPENDENT = [...resBox(10), 'M3.5 18.5h3L17.5 2.5'];
+const LETTER_T = 'M16 15.5v4a2 2 0 0 0 2 2h1M14 17.5h5';
+const CAP = ['M2.5 12H10', 'M14 12h7.5', 'M10 5.5v13', 'M14 5.5v13'];
+const BUMPS = 'a2.5 3.5 0 0 1 5 0a2.5 3.5 0 0 1 5 0a2.5 3.5 0 0 1 5 0';
+/** A diode symbol pointing right, its triangle starting at `x`, on the line `y`. */
+const diodeAt = (x: number, y: number) => [`M2.5 ${y}H${x}`, `M${x + 8} ${y}H21.5`, `M${x} ${y - 5}v10l8-5z`];
+const DIODE = [...diodeAt(8, 12), 'M16 7v10'];
+const DIP = [R(6.5, 3, 11, 18, 1.5), 'M10 3a2 2 0 0 0 4 0', 'M3 7.5h3.5M3 12h3.5M3 16.5h3.5M17.5 7.5H21M17.5 12H21M17.5 16.5H21'];
+const QFP = [R(5.5, 5.5, 13, 13, 1.5), 'M8.5 2.5v3M12 2.5v3M15.5 2.5v3M8.5 18.5v3M12 18.5v3M15.5 18.5v3M2.5 8.5h3M2.5 12h3M2.5 15.5h3M18.5 8.5h3M18.5 12h3M18.5 15.5h3', DOT(9, 9)];
+// Collector and emitter leave the bar at 45 degrees, so the arrowhead falls on the pixel grid.
+const NPN = ['M3 12h7', 'M10 6v12', 'M10 10l7-7', 'M10 14l7 7', 'M15.5 15.5v4h-4'];
+const SCR = [...DIODE, 'M16 12l3.5 5v4.5'];
+const MOS_BODY = ['M2.5 12h5', 'M7.5 6.5v11', 'M11.5 4v3M11.5 10.5v3M11.5 17v3', 'M11.5 5.5H19v-3', 'M11.5 18.5H19v3'];
+const THYRISTOR_PAIR = ['M2.5 12H7', 'M17 12h4.5', 'M7 3v18', 'M17 3v18', 'M7 4l10 3.5L7 11', 'M17 13L7 16.5 17 20'];
 const BOARD = R(3, 5, 18, 14, 2);
 const BOARD_HOLES = [DOT(5.8, 7.8), DOT(18.2, 7.8), DOT(5.8, 16.2), DOT(18.2, 16.2)];
-const CHIP_SMD = [R(5, 8, 14, 8, 1.2), 'M8 8v8', 'M16 8v8'];
-const CRYSTAL = ['M2 12h4', 'M18 12h4', 'M6 7v10', 'M18 7v10', R(8.5, 8, 7, 8, 0.8)];
+const crystalAt = (y: number) => [`M2.5 ${y}h4M17.5 ${y}h4`, `M6.5 ${y - 4}v8M17.5 ${y - 4}v8`, R(10, y - 6, 4, 12, 0.5)];
 const HEADER = [R(4, 9, 16, 6, 1), DOT(7, 12), DOT(10, 12), DOT(14, 12), DOT(17, 12)];
-const coil = (side: 'left' | 'right', turns: number) => {
-  const h = 16 / turns;
-  const r = +(h / 2).toFixed(3);
-  const bump = side === 'left' ? `a${r} ${r} 0 0 1 0 ${h.toFixed(3)}` : `a${r} ${r} 0 0 0 0 ${h.toFixed(3)}`;
-  return side === 'left' ? `M3 4h2.5${bump.repeat(turns)}H3` : `M21 4h-2.5${bump.repeat(turns)}H21`;
+/** A transformer winding with its bumps towards the core, from `top` to `bottom`. */
+const winding = (side: 'left' | 'right', turns: number, top: number, bottom: number) => {
+  const h = (bottom - top) / turns;
+  const [edge, x, sweep] = side === 'left' ? [2.5, 4.5, 1] : [21.5, 19.5, 0];
+  return `M${edge} ${top}H${x}${`a${h / 2} ${h / 2} 0 0 ${sweep} 0 ${h}`.repeat(turns)}H${edge}`;
 };
-const CORE = ['M11 4v16', 'M13 4v16'];
-const TRANSFORMER = [coil('left', 4), coil('right', 4), ...CORE];
-// Two emission arrows leaving the diode (up and away from the cathode), heads drawn open.
-const LED_RAYS = ['M13.5 6l3.5-3.5', 'M14.4 2.5H17v2.6', 'M16.5 8.5l3.5-3.5', 'M17.4 5H20v2.6'];
-/** A diode drawn on the edge from (x1, y1) to (x2, y2), pointing towards the second point. */
-function edgeDiode(x1: number, y1: number, x2: number, y2: number): string[] {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
-  const [px, py] = [-uy, ux];
-  const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
-  const f = (n: number) => +n.toFixed(2);
-  const a = 1.7; // half the triangle's length along the edge
-  const w = 2; // half its width
-  const [bx, by] = [mx - ux * a, my - uy * a];
-  const [tx, ty] = [mx + ux * a, my + uy * a];
-  return [
-    `M${f(bx + px * w)} ${f(by + py * w)}L${f(tx)} ${f(ty)}L${f(bx - px * w)} ${f(by - py * w)}z`,
-    `M${f(tx + px * w)} ${f(ty + py * w)}L${f(tx - px * w)} ${f(ty - py * w)}`,
-  ];
-}
-/** A bridge rectifier: four diodes on a diamond, all conducting towards + (top) from - (bottom). */
-const BRIDGE = [
-  'M12 3L21 12L12 21L3 12z',
-  ...edgeDiode(3, 12, 12, 3),
-  ...edgeDiode(21, 12, 12, 3),
-  ...edgeDiode(12, 21, 3, 12),
-  ...edgeDiode(12, 21, 21, 12),
-];
+const CORE = ['M10.25 4v16', 'M13.75 4v16'];
+// The diode of the light emitters, low and left to leave room for what it emits.
+const EMITTER = [...diodeAt(5.5, 15), 'M13.5 10v10'];
+const LED = [...EMITTER, 'M10.5 7l4-4', 'M11 3h3.5v3.5', 'M17 12.5L21.5 8', 'M18 8h3.5v3.5'];
+// A light source driving a contact across an isolation gap.
+const LIGHT_INPUT = ['M5.5 3v5M5.5 14v7', 'M2.5 8h6l-3 6z', 'M2.5 14h6', 'M11 9.5l2 2.5-2 2.5'];
+const CONTACT = 'M19.5 3v5M19.5 21v-5l-3.5-7.5';
+const OPAMP = ['M5.5 3v18L20 12z', 'M2.5 9h3M2.5 15h3', 'M20 12h1.5'];
 const SENSOR_WAVES = ['M7.8 7.8a6 6 0 0 0 0 8.4', 'M16.2 7.8a6 6 0 0 1 0 8.4', 'M5 5a10 10 0 0 0 0 14', 'M19 5a10 10 0 0 1 0 14'];
 
 /** A gear outline: `teeth` teeth between radius `root` and `tip`. */
@@ -79,24 +64,24 @@ function gear(cx: number, cy: number, root: number, tip: number, teeth: number):
 
 export const CATEGORY_ICONS: Record<string, string[]> = {
   // ---- Categories ----
-  resistor: [LEADS, RES_BOX],
-  potentiometer: [LEADS, RES_BOX, 'M12 3v5', 'M10 6l2 2.5 2-2.5'],
-  thermistor: [LEADS, RES_BOX, 'M5 19l3-3h11'],
-  varistor: [LEADS, RES_BOX, 'M5 18.5h2.5L16.5 5.5'],
+  resistor: resBox(12),
+  potentiometer: [...resBox(15), 'M12 3v9', 'M9 9l3 3 3-3'],
+  thermistor: [...DEPENDENT, LETTER_T],
+  varistor: [...DEPENDENT, 'M14.5 15.5V19a2.5 2.5 0 0 0 5 0v-3.5'],
   capacitor: CAP,
-  inductor: [COIL],
-  transformer: TRANSFORMER,
-  transistor: BJT_BODY.concat(['M15 17.5l-3.2-.4 1.4-2.3']),
-  thyristor: [...DIODE, 'M15.5 12l3 4.5V21'],
+  inductor: [`M2.5 14h2${BUMPS}h2`],
+  transformer: [winding('left', 3, 4, 20), winding('right', 3, 4, 20), ...CORE],
+  transistor: NPN,
+  thyristor: SCR,
   diode: DIODE,
-  led: [...DIODE.map((d) => d.replace('M15.5 12H22', 'M15.5 12H18')), ...LED_RAYS],
+  led: LED,
   ic: DIP,
   microcontroller: QFP,
   sensor: [C(12, 12, 2.5), ...SENSOR_WAVES],
   // Coil (with its diagonal), the dashed mechanical link and the switch blade it moves.
-  relay: [R(3, 8, 6, 8, 1), 'M3 16l6-8', 'M6 5v3M6 16v3', 'M9 12.5h1.2M12 12.5h1.2M15 12.5h1.5', 'M16 21v-4l4.5-8.5', 'M19.5 3v4.5'],
+  relay: [R(2.5, 8, 8, 8, 1), 'M2.5 16l8-8', 'M6.5 3v5M6.5 16v5', 'M13 12h1.5', CONTACT],
   connector: [R(8, 3, 8, 18, 1.5), 'M3 7h5M3 12h5M3 17h5', DOT(12, 7), DOT(12, 12), DOT(12, 17)],
-  crystal: CRYSTAL,
+  crystal: crystalAt(12),
   switch: ['M2 15h5', 'M17 15h5', DOT(7, 15), DOT(17, 15), 'M7 15l9-6'],
   module: [BOARD, ...BOARD_HOLES, R(9, 9, 6, 6, 1)],
   mechanical: ['M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z', C(12, 12, 3.2)],
@@ -107,110 +92,110 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   custom: ['M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z', DOT(8, 8)],
 
   // ---- Resistors ----
-  'resistor-axial': [LEADS, R(6, 8.5, 12, 7, 3.5), 'M9.5 8.5v7', 'M12 8.5v7', 'M14.5 8.5v7'],
-  'resistor-wirewound': [LEADS, RES_BOX, 'M8 15l1.5-6M11 15l1.5-6M14 15l1.5-6'],
-  'chip-smd': CHIP_SMD,
-  'resistor-power': ['M2 12h3M19 12h3', R(5, 7, 14, 10, 1.5), 'M8 7v10M16 7v10', 'M10.5 10h3M10.5 14h3'],
-  'resistor-precision': [LEADS, RES_BOX, 'M12 3v4', 'M10 5h4', 'M10 19.5h4'],
+  'resistor-axial': ['M2 12h3M19 12h3', R(5, 8, 14, 8, 2.5), 'M8.5 8v8M12 8v8M15.5 8v8'],
+  'resistor-wirewound': ['M2 12h3M19 12h3', R(5, 8, 14, 8, 1), 'M7.5 16l2-8M11 16l2-8M14.5 16l2-8'],
+  'chip-smd': [R(3, 7, 18, 10, 1), 'M7.5 7v10M16.5 7v10'],
+  'resistor-power': ['M2 12h2.5M19.5 12H22', R(4.5, 5.5, 15, 13, 1), 'M8 9l2 6 2-5 2 5 2-6'],
+  'resistor-precision': [...resBox(17), 'M12 2.5V7M9.75 4.75h4.5', 'M9.75 10.25h4.5'],
   'resistor-network': [R(3, 7, 18, 7, 1), 'M6 14v4M10 14v4M14 14v4M18 14v4', DOT(5.5, 10.5)],
-  shunt: ['M2 12h3M19 12h3', R(5, 9.5, 14, 5, 1), 'M8 9.5V6M16 9.5V6'],
+  shunt: [...resBox(15), 'M8.5 12V6.5h-6M15.5 12V6.5h6'],
 
   // ---- Potentiometers ----
-  trimpot: [R(5, 5, 14, 14, 2), C(12, 12, 4), 'M9.5 14.5l5-5', 'M8 19v2.5M12 19v2.5M16 19v2.5'],
-  'trimpot-multiturn': [R(3, 7, 18, 9, 1.5), 'M6 11.5h.01', 'M14 9.5a2 2 0 1 1 0 4', 'M7 16v4M12 16v4M17 16v4'],
-  knob: [C(12, 10, 6.5), 'M12 10l3.5-3.5', 'M8 19h8'],
-  'knob-log': [C(12, 10, 6.5), 'M12 10l3.5-3.5', 'M7 20c3 0 6-1 10-4'],
-  slider: [R(3, 9, 18, 6, 3), R(10, 6, 4, 12, 1)],
+  trimpot: [R(4.5, 2.5, 15, 15, 1.5), C(12, 10, 4.5), 'M10.5 11.5l3-3', 'M8 17.5v4M12 17.5v4M16 17.5v4'],
+  'trimpot-multiturn': [R(2.5, 8, 19, 9, 1), 'M5 8V4.5h4.5V8', 'M7 17v4M12 17v4M17 17v4'],
+  knob: [C(12, 12.5, 5), 'M12 12.5L15.5 9', 'M5.6 18.9a9 9 0 1 1 12.8 0'],
+  'knob-log': ['M3.5 3v17.5H21', 'M7 17c6.5-.5 11-4 11.5-13'],
+  slider: ['M8.5 8H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h4.5', 'M15.5 8H20a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4.5', R(8.5, 4.5, 7, 15, 1), 'M12 9v6'],
 
   // ---- Thermistors and varistors ----
-  'thermistor-ntc': [LEADS, RES_BOX, 'M5 19l3-3h11', 'M19.5 3v4', 'M18 5.5l1.5 1.5L21 5.5'],
-  'thermistor-ptc': [LEADS, RES_BOX, 'M5 19l3-3h11', 'M19.5 7V3', 'M18 4.5L19.5 3 21 4.5'],
-  'varistor-disc': [C(12, 9, 6), 'M9 15v6M15 15v6', 'M9 9h6'],
+  'thermistor-ntc': [...DEPENDENT, 'M14.5 18.5h5'],
+  'thermistor-ptc': [...DEPENDENT, 'M14.5 18.5h5M17 16v5'],
+  'varistor-disc': [C(12, 9, 6.5), 'M8 14.1v7.4M16 14.1v7.4', 'M9.5 6.5L12 12l2.5-5.5'],
 
   // ---- Capacitors ----
-  'capacitor-polarized': ['M2 12h8', 'M15 12h7', 'M10 6.5v11', 'M15.5 6.5a8 8 0 0 0 0 11', 'M5 7h3M6.5 5.5v3'],
-  'capacitor-disc': [C(12, 9, 6), 'M10 15v6M14 15v6'],
-  'capacitor-tantalum': ['M12 3c-3 4-5 7-5 9.5a5 5 0 0 0 10 0C17 10 15 7 12 3z', 'M10 18v3M14 18v3', 'M10 11h4M12 9v4'],
-  'capacitor-film': [R(5, 6, 14, 11, 1.5), 'M9 17v4M15 17v4', 'M8.5 11.5h7'],
-  'capacitor-can': [R(7, 3, 10, 15, 2), 'M7 6.5h10', 'M10 18v3M14 18v3'],
-  'capacitor-super': ['M2 12h7', 'M15 12h7', 'M9 6v12M10.5 6v12', 'M13.5 6v12M15 6v12'],
-  'chip-mlcc': [...CHIP_SMD, 'M11 10.5v3M13 10.5v3'],
-  'capacitor-variable': [...CAP, 'M6 18L18 6', 'M15 6h3v3'],
+  'capacitor-polarized': ['M2.5 12H10', 'M14.2 12h7.3', 'M10 5.5v13', 'M17 5.5a9 9 0 0 0 0 13', 'M3 6h4M5 4v4'],
+  'capacitor-disc': [R(4.5, 3, 15, 10.5, 5.25), 'M8.5 13.5V16L7 18v3.5M15.5 13.5V16l1.5 2v3.5'],
+  'capacitor-tantalum': ['M12 2.5C8.5 6.5 6 9.5 6 12.5a6 6 0 0 0 12 0c0-3-2.5-6-6-10z', 'M9.5 18v3.5M14.5 18v3.5', 'M9.75 12.5h4.5M12 10.25v4.5'],
+  'capacitor-film': [R(3.5, 4, 17, 13, 1), 'M7.5 17v4.5M16.5 17v4.5', 'M7 10.5h3.2M13.8 10.5H17', 'M10.2 7.5v6M13.8 7.5v6'],
+  'capacitor-can': [R(6, 2.5, 12, 15, 1.5), 'M6 6.5h12', 'M9.5 17.5v4M14.5 17.5v4'],
+  'capacitor-super': ['M2.5 12H6M18 12h3.5', R(6, 5.5, 4, 13, 0.5), R(14, 5.5, 4, 13, 0.5)],
+  'chip-mlcc': [R(2.5, 5.5, 19, 13, 1), 'M2.5 12h7.7M13.8 12h7.7', 'M10.2 9v6M13.8 9v6'],
+  'capacitor-variable': ['M2.5 12H10M14 12h7.5', 'M10 7v10M14 7v10', 'M4.5 19.5l15-15', 'M15.5 4.5h4v4'],
 
   // ---- Inductors ----
-  'inductor-core': [COIL, 'M3 8h18', 'M3 6h18'],
-  toroid: [C(12, 12, 8), C(12, 12, 4), 'M6 6.5l2.8 2.8M18 6.5l-2.8 2.8M6 17.5l2.8-2.8M18 17.5l-2.8-2.8'],
-  choke: ['M3 9h1.5a2.4 2.4 0 0 1 4.5 0 2.4 2.4 0 0 1 4.5 0 2.4 2.4 0 0 1 4.5 0H21', 'M3 17h1.5a2.4 2.4 0 0 1 4.5 0 2.4 2.4 0 0 1 4.5 0 2.4 2.4 0 0 1 4.5 0H21', 'M3 12.5h18', DOT(4, 6), DOT(4, 20)],
-  'inductor-power': [R(5, 5, 14, 14, 3), C(12, 12, 4), 'M12 8a4 4 0 0 1 0 8'],
-  'inductor-smd': [R(4, 6, 16, 12, 2), 'M8 6v12M16 6v12', 'M10 12h4'],
-  'ferrite-bead': ['M2 12h5', 'M17 12h5', R(7, 8, 10, 8, 4), 'M10 8v8M14 8v8'],
+  'inductor-core': [`M2.5 17h2${BUMPS}h2`, 'M4.5 8.5h15'],
+  toroid: [C(14, 12, 7.5), C(14, 12, 3), 'M11.9 9.9L8.5 6.5h-6M11.9 14.1l-3.4 3.4h-6'],
+  choke: [`M2.5 8.5h2${BUMPS}h2`, 'M2.5 15.5h2a2.5 3.5 0 0 0 5 0a2.5 3.5 0 0 0 5 0a2.5 3.5 0 0 0 5 0h2', 'M4.5 12h15'],
+  'inductor-power': ['M4 4h16M4 20h16', 'M7 4v16M17 4v16', 'M7 9l10-2M7 13l10-2M7 17l10-2'],
+  'inductor-smd': [R(2.5, 5.5, 19, 13, 1), 'M2.5 14H6a2 3.5 0 0 1 4 0a2 3.5 0 0 1 4 0a2 3.5 0 0 1 4 0h3.5'],
+  'ferrite-bead': ['M2.5 12h5', 'M19.5 12h2', 'M7.5 7h9.5c1.4 0 2.5 2.2 2.5 5s-1.1 5-2.5 5H7.5', 'M7.5 7C6.1 7 5 9.2 5 12s1.1 5 2.5 5 2.5-2.2 2.5-5-1.1-5-2.5-5z'],
 
   // ---- Transformers ----
-  'transformer-up': [coil('left', 3), coil('right', 5), ...CORE],
-  'transformer-down': [coil('left', 5), coil('right', 3), ...CORE],
-  'transformer-isolation': [...TRANSFORMER, 'M12 1.5v1.5M12 21v1.5'],
-  'transformer-audio': [coil('left', 4), ...CORE, 'M15.5 9.5h2l3.5-3v11l-3.5-3h-2z'],
-  'toroid-transformer': [C(12, 12, 8), C(12, 12, 4), 'M4 12h4M16 12h4', 'M12 4v4M12 16v4'],
-  'transformer-pulse': [...TRANSFORMER, DOT(7, 3.5), DOT(17, 3.5)],
+  'transformer-up': [winding('left', 2, 8, 16), winding('right', 4, 4, 20), ...CORE],
+  'transformer-down': [winding('left', 4, 4, 20), winding('right', 2, 8, 16), ...CORE],
+  'transformer-isolation': [winding('left', 3, 4, 20), winding('right', 3, 4, 20), 'M12 3v3.5M12 10.25v3.5M12 17.5V21'],
+  'transformer-audio': [winding('left', 3, 4, 20), 'M10.25 4v16', 'M13.5 9.5H16l5-4v13l-5-4h-2.5z'],
+  'toroid-transformer': [winding('left', 3, 4, 20), winding('right', 3, 4, 20), C(12, 12, 2.5)],
+  'transformer-pulse': [winding('left', 2, 10, 20), winding('right', 2, 10, 20), 'M10.25 10v10M13.75 10v10', 'M6 6.5h3.5V3h5v3.5H18'],
 
   // ---- Transistors ----
-  'bjt-npn': BJT_BODY.concat(['M15 17.5l-3.2-.4 1.4-2.3']),
-  'bjt-pnp': BJT_BODY.concat(['M10 14.6l3.2.4-1.4 2.3']),
-  'mosfet-n': [...MOS_BODY, 'M11 12l2.5-1.5v3z'],
-  'mosfet-p': [...MOS_BODY, 'M16 12l-2.5-1.5v3z'],
-  igbt: ['M3 12h5.5', 'M8.5 7.5v9', 'M11 7v10', 'M11 9.5l5-3V3', 'M11 14.5l5 3V21', 'M16 17.5l-3-.3 1.2-2.3'],
-  jfet: ['M3 15h7', 'M10 7v10', 'M10 9h6V3', 'M10 15.5h6V21', 'M7 13.5l2.5 1.5L7 16.5'],
-  darlington: [C(13, 12, 8), 'M3 12h4', 'M7 9v6', 'M7 10.5l4-2.5V4', 'M7 13.5l3.5 2', 'M12 14v-4.5', 'M12 11l4-2.5V4', 'M12 13l4 2.5V20'],
+  'bjt-npn': NPN,
+  'bjt-pnp': ['M3 12h7', 'M10 6v12', 'M10 10l7-7', 'M10 14l7 7', 'M12.5 3.5v4h4'],
+  'mosfet-n': [...MOS_BODY, 'M11.5 12H19v6.5', 'M15.5 9l-3 3 3 3'],
+  'mosfet-p': [...MOS_BODY, 'M11.5 12H19V5.5', 'M14.5 9l3 3-3 3'],
+  igbt: ['M2.5 12H7', 'M7 7v10', 'M10.5 5.5v13', 'M10.5 10l7-7', 'M10.5 14l7 7', 'M16 15.5v4h-4'],
+  jfet: ['M3 12h8', 'M11 5v14', 'M11 8h7V3', 'M11 16h7v5', 'M7 9l3 3-3 3'],
+  darlington: ['M2.5 9H6', 'M6 5.5v7', 'M6 7.5L10.5 3h8', 'M6 10.5l4.5 4.5H13', 'M13 11.5v7', 'M13 13.5L18.5 8V3', 'M13 16.5l5 5', 'M17.5 17.5V21H14'],
 
   // ---- Thyristors ----
-  scr: [...DIODE, 'M15.5 12l3 4.5V21'],
-  triac: ['M2 12h4', 'M18 12h4', 'M6 4v16', 'M18 4v16', 'M6 6l12 5-12 0z', 'M18 13l-12 5 12 0z', 'M6 18l-3 3'],
-  diac: ['M2 12h4', 'M18 12h4', 'M6 4v16', 'M18 4v16', 'M6 6l12 5-12 0z', 'M18 13l-12 5 12 0z'],
+  scr: SCR,
+  triac: [...THYRISTOR_PAIR, 'M7 16.5L3 20.5'],
+  diac: THYRISTOR_PAIR,
 
   // ---- Diodes ----
-  'diode-schottky': [...DIODE.slice(0, 3), 'M15.5 7v10', 'M15.5 7h2v1.5', 'M15.5 17h-2v-1.5'],
-  'diode-zener': [...DIODE.slice(0, 3), 'M15.5 7v10', 'M15.5 7l2-1.5', 'M15.5 17l-2 1.5'],
-  'diode-tvs': ['M2 12h3', 'M19 12h3', 'M5 8l6 4-6 4z', 'M19 8l-6 4 6 4z', 'M12 7v10', 'M12 7l1.5-1M12 17l-1.5 1'],
-  'diode-fast': [...DIODE, 'M3 5h4M5.5 3.5L7 5 5.5 6.5'],
-  bridge: BRIDGE,
-  'diode-varactor': [...DIODE.slice(0, 3), 'M15.5 7v10', 'M18 7v10', 'M18 12h4'],
+  'diode-schottky': [...diodeAt(8, 12), 'M19 7.5v-2h-3v13h-3v-2'],
+  'diode-zener': [...diodeAt(8, 12), 'M13 4.5L16 7v10l3 2.5'],
+  'diode-tvs': ['M2.5 12h2M19.5 12h2', 'M4.5 7v10l7.5-5z', 'M19.5 7v10L12 12z', 'M9.5 4.5L12 6.5v11l2.5 2'],
+  'diode-fast': [...diodeAt(8, 15.5), 'M16 10.5v10', 'M8 2.5l3.5 2.75L8 8M13 2.5l3.5 2.75L13 8'],
+  bridge: ['M12 2.5l9.5 9.5-9.5 9.5L2.5 12z', 'M9.5 8.5v7l5-3.5z', 'M14.5 8.5v7'],
+  'diode-varactor': ['M2.5 12H6M17.5 12h4', 'M6 7v10l8-5z', 'M14 7v10M17.5 7v10'],
 
   // ---- LEDs ----
-  'led-power': [...DIODE.map((d) => d.replace('M15.5 12H22', 'M15.5 12H18')), ...LED_RAYS, 'M4 20h16'],
-  'led-rgb': [C(8, 9, 4), C(16, 9, 4), C(12, 15.5, 4)],
-  'led-addressable': [R(4, 4, 16, 16, 2.5), C(12, 12, 3.5), 'M2 8h2M2 16h2M20 8h2M20 16h2'],
-  'led-ir': [...DIODE.map((d) => d.replace('M15.5 12H22', 'M15.5 12H18')), 'M17.5 5c1-1 2-1 3 0', 'M19 3c2-2 3-1 3 0'],
-  'led-uv': [...DIODE.map((d) => d.replace('M15.5 12H22', 'M15.5 12H18')), 'M18 5l1-2M20.5 6.5l2-1M19.5 9h2.5'],
-  laser: [...DIODE.map((d) => d.replace('M15.5 12H22', 'M15.5 12H18')), 'M17 5l5-3'],
-  'led-segment': [R(5, 3, 14, 18, 2), 'M9 7h6', 'M9 12h6', 'M9 17h6', 'M9 7v10', 'M15 7v10'],
-  photo: [...DIODE, 'M3 5.5l2.5 2.5M5.5 8h-2M5.5 8V6', 'M6 3l2.5 2.5M8.5 5.5h-2M8.5 5.5v-2'],
+  'led-power': [...diodeAt(5.5, 12.5), 'M13.5 7.5v10', 'M11 5.5L14 2.5M11 2.5h3v3', 'M17 10l4.5-4.5', 'M18 5.5h3.5V9', 'M3 21h18'],
+  'led-rgb': [C(12, 8.5, 5.5), C(8.5, 14.5, 5.5), C(15.5, 14.5, 5.5)],
+  'led-addressable': ['M7.5 4h11A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11z', C(12, 12, 4), 'M2 9.5h2M2 15h2M20 9.5h2M20 15h2'],
+  'led-ir': [...EMITTER, 'M13.5 2.5V8', 'M17 8V2.5h2a1.75 1.75 0 0 1 0 3.5h-2M19 6l2 2'],
+  'led-uv': [...EMITTER, 'M10.5 2.5v3.25a2.25 2.25 0 0 0 4.5 0V2.5', 'M17.5 2.5l2 5.5 2-5.5'],
+  laser: [...EMITTER, 'M12.5 9.5l7-7', 'M15.5 2.5h4v4'],
+  'led-segment': [R(4.5, 2.5, 15, 19, 1.5), R(8.5, 6.5, 7, 11), 'M8.5 12h7'],
+  photo: [...diodeAt(10.5, 15), 'M18.5 10v10', 'M9 3l4 4', 'M9.5 7H13V3.5', 'M3 7.5l4 4', 'M3.5 11.5H7V8'],
 
   // ---- ICs ----
-  opamp: ['M6 4v16l14-8z', 'M2 8h4M2 16h4', 'M20 12h2', 'M7.5 8h2.5M8.75 6.75v2.5', 'M7.5 16h2.5'],
-  comparator: ['M6 4v16l14-8z', 'M2 8h4M2 16h4', 'M20 12h2', 'M8 14h2v-4h2'],
-  timer: [...DIP, C(12, 12, 2.6), 'M12 10.5V12l1 .8'],
-  regulator: [R(5, 7, 14, 10, 1.5), 'M2 10h3', 'M19 10h3', 'M12 17v4', 'M8 12h2M14 12h2'],
-  'regulator-switching': [R(5, 7, 14, 10, 1.5), 'M2 10h3', 'M19 10h3', 'M12 17v4', 'M8 13.5h2v-3h2v3h2v-3h2'],
-  reference: ['M2 12h6.5', 'M15.5 12H22', 'M8.5 7l7 5-7 5z', 'M15.5 7v10', 'M12 14.5V21'],
-  'gate-driver': [R(4, 5, 12, 14, 1.5), 'M16 9h2.5a2 2 0 0 1 2 2v2', 'M16 15h5', 'M7 9h3M7 12h5M7 15h3'],
-  motor: [C(12, 12, 7), 'M8.5 15.5v-7l3.5 4 3.5-4v7'],
-  pwm: [R(3, 4, 18, 16, 2), 'M5 15h3v-6h3v6h3v-6h3v6h2'],
-  optocoupler: [R(3, 4, 18, 16, 2), 'M6 8.5l3 3.5-3 3.5z', 'M9 8.5v7', 'M12 10.5l2 1.5M12 13.5l2 1.5', 'M16 8v8', 'M16 10l3-2', 'M16 14l3 2'],
-  'logic-gate': ['M5 5h6a7 7 0 0 1 0 14H5z', 'M2 9h3M2 15h3', 'M18 12h4'],
-  'shift-register': [R(2.5, 8, 5, 8, 1), R(9.5, 8, 5, 8, 1), R(16.5, 8, 5, 8, 1), 'M7.5 12h2M14.5 12h2', 'M4 5h16', 'M17.5 3.5L19 5l-1.5 1.5'],
-  mux: ['M6 3l12 4v10L6 21z', 'M2 7h4M2 12h4M2 17h4', 'M18 12h4', 'M12 19v3'],
-  'led-driver': [R(3, 6, 10, 12, 1.5), 'M13 12h2', 'M15 8.5l5 3.5-5 3.5z', 'M20 8.5v7', 'M18 4.5l2-2'],
-  serial: [R(3, 7, 18, 10, 5), DOT(7.5, 10.5), DOT(11, 10.5), DOT(14.5, 10.5), DOT(9.25, 13.5), DOT(12.75, 13.5), DOT(16.5, 10.5)],
-  bus: ['M2 9h20', 'M2 15h20', 'M6 9v6', 'M12 9v6', 'M18 9v6'],
-  wireless: [...DIP, 'M9.5 10a3.5 3.5 0 0 1 5 0', 'M11 12a1.4 1.4 0 0 1 2 0', DOT(12, 14)],
-  antenna: ['M12 10v11', 'M8 21h8', C(12, 8, 1.6), 'M8.5 4.5a5 5 0 0 0 0 7', 'M15.5 4.5a5 5 0 0 1 0 7', 'M6 2a8.5 8.5 0 0 0 0 12', 'M18 2a8.5 8.5 0 0 1 0 12'],
+  opamp: [...OPAMP, 'M8.5 9h3', 'M8.25 15h3.5M10 13.25v3.5'],
+  comparator: [...OPAMP, 'M8.5 14.5H11v-5h2.5'],
+  timer: [C(12, 13.5, 8), 'M9.5 2.5h5M12 2.5v3', 'M12 9v4.5'],
+  regulator: ['M7 9V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v5', DOT(12, 6), R(5, 9, 14, 7, 1), 'M8.5 16v5.5M12 16v5.5M15.5 16v5.5'],
+  'regulator-switching': [R(3, 3, 18, 18, 1.5), 'M3.5 20.5l17-17', 'M6 6.75h4.5M6 10h4.5', 'M13.5 14H18M13.5 17.25H18'],
+  reference: [...diodeAt(8, 12), 'M13 4.5L16 7v10l3 2.5', 'M11.5 15v6.5'],
+  'gate-driver': ['M2.5 7v10l7-5z', 'M9.5 12H14M14 7v10', 'M17.5 5.5v13', 'M17.5 8h4V3M17.5 16h4v5'],
+  motor: [C(12, 12, 9), 'M8 16V8l4 5 4-5v8'],
+  pwm: ['M2.5 17.5H5v-11h3.5v11H13v-11h5.5v11h3'],
+  optocoupler: [...LIGHT_INPUT, 'M15.5 7.5v9', 'M15.5 10L21 4.5V3', 'M15.5 14l5.5 5.5V21', 'M20 15v3.5h-3.5'],
+  'logic-gate': ['M6 5h5.5a7 7 0 0 1 0 14H6z', 'M2.5 8.5H6M2.5 15.5H6', 'M18.5 12h3'],
+  'shift-register': [R(2.5, 11.5, 19, 9, 1), 'M8.75 11.5v9M15.25 11.5v9', 'M4 5.5h16', 'M17 2.5l3 3-3 3'],
+  mux: ['M6.5 3l11 4.5v9L6.5 21z', 'M2.5 7h4M2.5 12h4M2.5 17h4', 'M17.5 12h4', 'M12 18.8v2.7'],
+  'led-driver': [R(2.5, 9, 6, 12, 1), 'M8.5 15H12M18 15h3.5', 'M12 10.5v9l6-4.5z', 'M18 10.5v9', 'M15.5 8L20 3.5', 'M16.5 3.5H20V7'],
+  serial: ['M3 7h18', 'M17.5 3.5L21 7l-3.5 3.5', 'M21 17H3', 'M6.5 13.5L3 17l3.5 3.5'],
+  bus: ['M2.5 12h19', R(3.5, 3, 5.5, 5, 0.5), R(15, 3, 5.5, 5, 0.5), R(9.25, 16, 5.5, 5, 0.5), 'M6.25 8v4M17.75 8v4M12 12v4'],
+  wireless: [R(5, 3, 14, 18, 1.5), 'M2 8h3M2 12h3M2 16h3M19 8h3M19 12h3M19 16h3', 'M8 10.5a5.65 5.65 0 0 1 8 0', 'M10 13.5a2.8 2.8 0 0 1 4 0', DOT(12, 16.5)],
+  antenna: ['M12 10.5v11', 'M8.5 21.5h7', C(12, 9, 1.5), 'M8.5 5.5a5 5 0 0 0 0 7', 'M15.5 5.5a5 5 0 0 1 0 7', 'M6 3a8.5 8.5 0 0 0 0 12', 'M18 3a8.5 8.5 0 0 1 0 12'],
   speaker: ['M4 9h4l5-4v14l-5-4H4z', 'M16 9a4 4 0 0 1 0 6', 'M18.5 6.5a7.5 7.5 0 0 1 0 11'],
-  adc: ['M2 12c1.5-5 3-5 4.5 0s3 5 4.5 0', 'M13 16h2.5v-3H18v-3h2.5v-3H22', 'M2 20h20'],
-  dac: ['M2 16h2.5v-3H7v-3h2.5V7H11', 'M13 12c1.5-5 3-5 4.5 0s3 5 4.5 0', 'M2 20h20'],
-  memory: [R(4, 6, 16, 12, 1.5), 'M7 6V3M10 6V3M14 6V3M17 6V3M7 18v3M10 18v3M14 18v3M17 18v3', 'M8 10h8M8 14h5'],
+  adc: ['M2.5 12c1.3-6.5 2.7-6.5 4 0s2.7 6.5 4 0', 'M13 17.5h2.75V12h2.75V6.5h3'],
+  dac: ['M2.5 17.5h3V12h2.75V6.5H11', 'M13.5 12c1.3-6.5 2.7-6.5 4 0s2.7 6.5 4 0'],
+  memory: [R(3, 6, 18, 12, 1), 'M9 6v12M15 6v12M3 12h18', 'M6 2.5V6M12 2.5V6M18 2.5V6M6 18v3.5M12 18v3.5M18 18v3.5'],
   clock: [C(12, 12, 8.5), 'M12 7v5l3.5 2'],
   'battery-charger': [R(3, 7, 16, 10, 1.5), 'M19 10.5h2v3h-2', 'M11.5 8.5L9 12.5h3.5L10 15.5'],
-  'current-sense': [C(12, 12, 8), 'M8 15l1.6-6h.8L12 15', 'M8.6 13h3', 'M14 11h3M15.5 9.5v3'],
+  'current-sense': ['M2 12h3M19 12h3', C(12, 12, 7), 'M9 15.5l3-7.5 3 7.5M10 13.2h4'],
 
   // ---- Sensors ----
   thermometer: ['M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z', 'M12 9v7', 'M16 6h2M16 9h2M16 12h2'],
@@ -229,9 +214,9 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   force: ['M12 3v9', 'M9 9l3 3 3-3', 'M4 15h16', 'M4 18h16', 'M7 15v3M17 15v3'],
 
   // ---- Relays ----
-  'relay-dpdt': [...RELAY_COIL, 'M14 5.5l4.5 2', 'M14 13.5l4.5 2', 'M20 4v3M20 12v3', 'M14 6.5v.01M14 14.5v.01'],
-  'relay-ssr': [R(3, 5, 18, 14, 2), 'M6 9l3 3-3 3z', 'M9 9v6', 'M12 12h2', 'M15 9v6l3-3z'],
-  reed: [R(3, 8, 18, 8, 4), 'M2 12h5l5 1.5', 'M22 12h-6'],
+  'relay-dpdt': [R(2.5, 8, 6.5, 8, 1), 'M5.75 3v5M5.75 16v5', 'M10 6h2.5l5.5-3h3.5', 'M18 9h3.5', 'M10 18h2.5l5.5-3h3.5', 'M18 21h3.5'],
+  'relay-ssr': [...LIGHT_INPUT, CONTACT],
+  reed: [R(4, 6.5, 16, 11, 5.5), 'M2 10.25h12.5', 'M22 13.75H9.5'],
 
   // ---- Connectors ----
   header: HEADER.concat(['M7 9V5M10 9V5M14 9V5M17 9V5']),
@@ -248,9 +233,9 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   idc: [R(3, 7, 18, 10, 1.5), 'M6 10h12M6 14h12', 'M9 17v4M12 17v4M15 17v4'],
 
   // ---- Crystals ----
-  oscillator: [R(3, 5, 18, 14, 2), 'M6 12c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 3-4'],
-  tcxo: [...CRYSTAL, 'M12 2v3'],
-  resonator: [...CRYSTAL, 'M12 16v6'],
+  oscillator: [R(3, 5, 18, 14, 1.5), 'M6.5 12c1.8-5.5 3.7-5.5 5.5 0s3.7 5.5 5.5 0'],
+  tcxo: [...crystalAt(8.5), LETTER_T],
+  resonator: [...crystalAt(9), 'M12 15v6.5'],
 
   // ---- Switches ----
   tactile: [R(4, 6, 16, 12, 2), C(12, 12, 3.5), 'M2 9h2M2 15h2M20 9h2M20 15h2'],
@@ -298,10 +283,10 @@ export const CATEGORY_ICONS: Record<string, string[]> = {
   'pcb-board': [R(3, 5, 18, 14, 2), ...BOARD_HOLES, 'text:12,12.3,6.4:PCB'],
   gear: [gear(12, 12, 6.8, 9.2, 8), C(12, 12, 3)],
   // A custom chip (the old app's legacy and VCR parts): a package with the word ASIC.
-  asic: [R(5, 5, 14, 14, 1.5), 'M9 2.5V5M12 2.5V5M15 2.5V5M9 19v2.5M12 19v2.5M15 19v2.5M2.5 9H5M2.5 12H5M2.5 15H5M19 9h2.5M19 12h2.5M19 15h2.5', 'text:12,12.2,4.6:ASIC'],
+  asic: [R(2, 6.5, 20, 11, 1.5), 'M6.5 3v3.5M12 3v3.5M17.5 3v3.5M6.5 17.5V21M12 17.5V21M17.5 17.5V21', 'text:12,12.3,7:ASIC'],
   // Protection devices: a shield with a surge bolt.
-  shield: ['M12 2.8l7.5 3v5.7c0 4.6-3.1 8.2-7.5 9.7-4.4-1.5-7.5-5.1-7.5-9.7V5.8z', 'M12.8 7.5l-3 5h3.2l-1.8 4'],
-  fuse: ['M2 12h20', R(6, 9, 12, 6, 1)],
+  shield: ['M12 2.5l8 3v6c0 4.8-3.3 8.4-8 10-4.7-1.6-8-5.2-8-10v-6z', 'M13 7.5L9.5 12.5h5L11 17'],
+  fuse: ['M2.5 12h19', R(5.5, 8, 13, 8, 1)],
   // A resettable PPTC fuse: the fuse with the diagonal of a temperature-dependent part.
-  'fuse-ptc': ['M2 12h20', R(6, 9, 12, 6, 1), 'M5 18.5h2.5L16.5 5.5'],
+  'fuse-ptc': ['M2.5 11.5h19', R(5.5, 7.5, 13, 8, 1), 'M4 20.5h3L17.5 3'],
 };
