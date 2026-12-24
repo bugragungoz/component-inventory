@@ -97,6 +97,27 @@ fn the_oldest_backup_can_be_restored_when_the_limit_is_reached() {
 }
 
 #[test]
+fn the_undo_of_a_restore_refuses_once_something_was_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::open(dir.path(), None).unwrap();
+    add(&core, "OLD", 1);
+    let old = core.backup("manual").unwrap();
+    add(&core, "MID", 1);
+    let undo = |r: &RestoreBackupResult| {
+        let args = UndoBulkArgs { backup_file: r.safety_backup.file_name.clone(), generation: r.generation };
+        api::undo_bulk(&core, args).map_err(ApiError::from)
+    };
+    let restored = restore(&core, &old.file_name).unwrap();
+    undo(&restored).unwrap();
+    assert_eq!(codes(&core), ["MID", "OLD"]);
+
+    let restored = restore(&core, &old.file_name).unwrap();
+    add(&core, "NEWWORK", 1);
+    assert_eq!(undo(&restored).unwrap_err().code, "conflict");
+    assert_eq!(codes(&core), ["NEWWORK", "OLD"]);
+}
+
+#[test]
 fn a_restore_can_be_undone_with_only_one_backup_kept() {
     let (_d, core) = common::fresh();
     set(&core, json!({ "backup_retention": 1 }));

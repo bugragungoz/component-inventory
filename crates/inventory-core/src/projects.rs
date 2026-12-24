@@ -194,11 +194,7 @@ pub fn restore(conn: &mut Connection, snap: &ProjectSnapshot) -> Result<Project>
         if !exists {
             continue;
         }
-        tx.execute(
-            "INSERT OR IGNORE INTO project_components (project_id, component_id, required_qty, note, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![new_id, l.component_id, l.required_qty, l.note, l.created_at, now()],
-        )?;
+        put_line_back(&tx, new_id, l.component_id, l)?;
     }
     tx.commit()?;
     get(conn, new_id)
@@ -346,6 +342,42 @@ pub fn delete_line(conn: &Connection, id: i64) -> Result<BomLink> {
         .ok_or_else(|| CoreError::NotFound(format!("BOM line {id}")))?;
     conn.execute("DELETE FROM project_components WHERE id = ?1", [id])?;
     Ok(link)
+}
+
+/// Writes a removed line again, under its old id while that is free. False when the part is on the
+/// list again: that line stays as it is.
+pub(crate) fn put_line_back(conn: &Connection, project_id: i64, component_id: i64, line: &BomLink) -> Result<bool> {
+    let written = conn.execute(
+        "INSERT OR IGNORE INTO project_components (id, project_id, component_id, required_qty, note, created_at, updated_at)
+         VALUES (CASE WHEN ?1 > 0 AND NOT EXISTS (SELECT 1 FROM project_components WHERE id = ?1) THEN ?1 END, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![line.id, project_id, component_id, line.required_qty, line.note, line.created_at, now()],
+    )?;
+    Ok(written > 0)
+}
+
+/// Takes back `delete_line`. False when the part is on the list again.
+pub fn restore_line(conn: &Connection, line: &BomLink) -> Result<bool> {
+    get(conn, line.project_id)?;
+    crate::components::get(conn, line.component_id)?;
+    put_line_back(conn, line.project_id, line.component_id, line)
+}
+
+/// Takes back what a schematic wrote, all or nothing: `lines` have their counts and notes of before
+/// again, the parts in `added` leave the list. Lines are found by their part, and one that was removed
+/// since stays away.
+pub fn restore_lines(conn: &mut Connection, project_id: i64, lines: &[BomLink], added: &[i64]) -> Result<()> {
+    let tx = conn.transaction()?;
+    for l in lines {
+        tx.execute(
+            "UPDATE project_components SET required_qty = ?1, note = ?2, updated_at = ?3 WHERE project_id = ?4 AND component_id = ?5",
+            params![l.required_qty, l.note, now(), project_id, l.component_id],
+        )?;
+    }
+    for id in added {
+        tx.execute("DELETE FROM project_components WHERE project_id = ?1 AND component_id = ?2", [project_id, *id])?;
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 pub fn usage(conn: &Connection) -> Result<Vec<UsageSummary>> {

@@ -345,11 +345,7 @@ pub fn restore_in(tx: &Transaction, snapshot: &DeletedSnapshot, reason: &str, ba
         if !project_exists {
             continue;
         }
-        tx.execute(
-            "INSERT OR IGNORE INTO project_components (project_id, component_id, required_qty, note, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![link.project_id, new_id, link.required_qty, link.note, link.created_at, now()],
-        )?;
+        crate::projects::put_line_back(tx, link.project_id, *new_id, link)?;
     }
     Ok(skipped)
 }
