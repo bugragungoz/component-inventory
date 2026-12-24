@@ -653,7 +653,7 @@
       },
       "pdf": {
         "title": "打印的页面",
-        "body": "将订单或购物车页面打印为 PDF。带数量的行会被读取；清单在小计处结束。"
+        "body": "将订单或购物车页面打印为 PDF。带数量的行会被读取；扫描页也能读取，但需要更仔细地核对。"
       },
       "table": {
         "title": "表格",
@@ -663,7 +663,7 @@
     "errors": {
       "tooLarge": "文件大于 {mb} MB。",
       "empty": "文件中没有行。",
-      "pdfNoText": "此 PDF 没有文字层（是扫描图片），无法读取。",
+      "pdfNoText": "此 PDF 是图片（扫描件或照片），未能从中识别出文字。",
       "pdfNoRows": "此 PDF 中没有找到带数量的行。",
       "pdfTimeout": "{seconds} 秒内未能读取此 PDF。请重新将订单页面打印为 PDF，或将订单保存为 CSV 或 Excel 文件。",
       "unknownType": "无法导入 .{ext} 文件。",
@@ -739,7 +739,8 @@
       "newAfter": "新元件，之后 {after}",
       "earlier": {
         "other": "此清单的 {of} 种元件中，有 {count} 种已以相同数量导入过（{when}，{source}）。"
-      }
+      },
+      "scanned": "此 PDF 是图片，文字由 Windows 识别。可能缺少某些行，0 与 O、1 与 I 也可能混淆。请逐行与纸质单据核对。"
     },
     "why": {
       "plain": {

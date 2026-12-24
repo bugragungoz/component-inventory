@@ -24,7 +24,7 @@ import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { editing, newPartDraft, openPart } from '../../state/ui';
 import { adjustQuantity, blankInput, findByCode, savePart, toInput } from './actions';
-import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, storedSubcategory, subcategoryLabel } from './labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, storedSubcategory, optionLabel, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
 
 type TextKeys = 'part_code' | 'category' | 'subcategory' | 'package' | 'manufacturer' | 'mpn' | 'location' | 'preferred_supplier' | 'resistance' |
@@ -472,7 +472,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
                   const label = f.unit ? `${attrLabel(f.key)} (${f.unit})` : attrLabel(f.key);
                   const onValue = (v: string) => setForm((x) => ({ ...x, attributes: { ...x.attributes, [f.key]: v } }));
                   return f.type === 'select' ? (
-                    <Select key={f.key} label={label} value={value} onValue={onValue} options={(f.options ?? []).map((o) => ({ value: o, label: o || '-' }))} />
+                    <Select key={f.key} label={label} value={value} onValue={onValue} options={(f.options ?? []).map((o) => ({ value: o, label: optionLabel(o) || '-' }))} />
                   ) : (
                     <TextField key={f.key} label={label} value={value} onValue={onValue} mono={f.type === 'number'} inputMode={f.type === 'number' ? 'decimal' : undefined}
                       placeholder={f.type === 'number' ? numText(storedNumber(f.placeholder)) : f.placeholder} error={errors[`attr.${f.key}`]} hint={f.type === 'number' ? readAs(value) : undefined} />

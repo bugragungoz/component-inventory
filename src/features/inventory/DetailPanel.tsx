@@ -20,7 +20,7 @@ import { toast } from '../../state/toasts';
 import { assignTo, detailId, editing, labelsFor, view } from '../../state/ui';
 import { selectedProject } from '../projects/state';
 import { adjustQuantity, askDelete, duplicatePart } from './actions';
-import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, reasonLabel, subcategoryLabel, valueText } from './labels';
+import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, optionLabel, reasonLabel, subcategoryLabel, valueText } from './labels';
 import { useImage } from './useImage';
 
 function Row({ label, children, mono }: { label: string; children: ComponentChildren; mono?: boolean }) {
@@ -173,7 +173,7 @@ export function DetailPanel({ id }: { id: number }) {
             <dl class="kv-list">
               {attrs.map(([k, v]) => {
                 const f = schema?.fields.find((x) => x.key === k);
-                return <Row key={k} label={f?.unit ? `${attrLabel(k)} (${f.unit})` : attrLabel(k)} mono={f?.type === 'number'}>{valueText(v, isNumberParameter(k))}</Row>;
+                return <Row key={k} label={f?.unit ? `${attrLabel(k)} (${f.unit})` : attrLabel(k)} mono={f?.type === 'number'}>{f?.type === 'select' ? optionLabel(String(v)) : valueText(v, isNumberParameter(k))}</Row>;
               })}
             </dl>
           </section>

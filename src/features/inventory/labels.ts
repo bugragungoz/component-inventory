@@ -1,6 +1,6 @@
 /** What the screen shows for stored values: labels for English names and codes, numbers in the notation of the language. */
 import type { AppError } from '../../api/invoke';
-import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
+import { ATTRIBUTE_FIELDS, optionLabelKey } from '../../domain/attributes';
 import { storedNumber } from '../../domain/number';
 import { fold } from '../../domain/search';
 import { allSubcategoryNames, CANONICAL_CATEGORIES, categoryLabelKey, isCanonicalCategory, normalizeCategory, subcategoriesFor, subcategoryLabelKey } from '../../domain/taxonomy';
@@ -68,6 +68,12 @@ export function storedSubcategory(text: string, category = ''): string {
 
 export function fieldLabel(key: string): string {
   return has(`field.${key}`) ? t(`field.${key}`) : key;
+}
+
+/** A choice of a parameter ("Red"); choices that are names (NPN, I2C) have no text of their own. */
+export function optionLabel(option: string): string {
+  const key = optionLabelKey(option);
+  return has(key) ? t(key) : option;
 }
 
 export function attrLabel(key: string): string {

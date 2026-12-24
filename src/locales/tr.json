@@ -719,7 +719,7 @@
       },
       "pdf": {
         "title": "Yazdırılmış sayfa",
-        "body": "Sipariş ya da sepet sayfasını PDF olarak yazdırın. Adedi olan satırlar okunur; liste ara toplamda biter."
+        "body": "Sipariş ya da sepet sayfasını PDF olarak yazdırın. Adedi olan satırlar okunur; taranmış sayfa da okunur ama daha çok kontrol ister."
       },
       "table": {
         "title": "Tablo",
@@ -729,7 +729,7 @@
     "errors": {
       "tooLarge": "Dosya {mb} MB'tan büyük.",
       "empty": "Dosyada satır yok.",
-      "pdfNoText": "Bu PDF'de metin katmanı yok (taranmış görüntü), bu yüzden okunamıyor.",
+      "pdfNoText": "Bu PDF bir görüntü (tarama veya fotoğraf) ve içinde metin tanınamadı.",
       "pdfNoRows": "Bu PDF'de adet içeren satır bulunamadı.",
       "pdfTimeout": "PDF {seconds} saniye içinde okunamadı. Sipariş sayfasını yeniden PDF olarak yazdırın ya da siparişi CSV veya Excel dosyası olarak kaydedin.",
       "unknownType": ".{ext} uzantılı dosyalar içe aktarılamaz.",
@@ -815,7 +815,8 @@
       "earlier": {
         "one": "Bu listedeki {of} parçanın {count} tanesi aynı adetlerle zaten içe aktarılmış: {when}, {source}.",
         "other": "Bu listedeki {of} parçanın {count} tanesi aynı adetlerle zaten içe aktarılmış: {when}, {source}."
-      }
+      },
+      "scanned": "Bu PDF bir görüntü; metnini Windows tanıdı. Eksik satır olabilir, 0 ile O veya 1 ile I karışmış olabilir. Her satırı kâğıtla karşılaştırın."
     },
     "why": {
       "plain": {

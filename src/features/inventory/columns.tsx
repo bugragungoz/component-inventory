@@ -11,7 +11,7 @@ import { detectSchemaKey, ATTRIBUTE_SCHEMAS } from '../../domain/attributes';
 import { subcategoryIcon } from '../../domain/taxonomy';
 import { formatDateTime, formatNumber, formatValue, parseDbDate, t } from '../../i18n';
 import { categoryOf, isLowStock, usage } from '../../state/inventory';
-import { attrLabel, categoryLabel, fieldLabel, subcategoryLabel, valueText } from './labels';
+import { attrLabel, categoryLabel, fieldLabel, optionLabel, subcategoryLabel, valueText } from './labels';
 
 export interface ColumnDef {
   key: string;
@@ -105,6 +105,6 @@ export function attributeColumnDefs(category: string | null, subcategory: string
     sortable: true,
     mono: f.type === 'number',
     defaultVisible: true,
-    ...plain((c) => valueText(c.attributes[f.key], f.type === 'number')),
+    ...plain((c) => (f.type === 'select' ? optionLabel(String(c.attributes[f.key] ?? '')) : valueText(c.attributes[f.key], f.type === 'number'))),
   }));
 }

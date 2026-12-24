@@ -130,7 +130,12 @@ const DESKTOP = {
     s.saved.push(p);
     return p;
   },
-  recognize_text: () => { throw { code: 'unsupported', detail: 'no text recognition in the harness' }; },
+  // Windows reads scanned pages; a check gives the words it would find as `s.recognized`.
+  recognize_text: (a, s) => {
+    if (!s.recognized) throw { code: 'unsupported', detail: 'no text recognition in the harness' };
+    s.scannedPage = Buffer.from(a.__bytes);
+    return s.recognized;
+  },
   'plugin:app|version': () => '1.0.0-beta.1',
 };
 

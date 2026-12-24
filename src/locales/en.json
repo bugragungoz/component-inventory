@@ -719,7 +719,7 @@
       },
       "pdf": {
         "title": "A printed page",
-        "body": "Print an order or cart page to PDF. Lines with a quantity become rows; the list stops at the subtotal."
+        "body": "Print an order or cart page to PDF. Lines with a quantity become rows; a scanned page is read too, but needs more checking."
       },
       "table": {
         "title": "A spreadsheet",
@@ -729,7 +729,7 @@
     "errors": {
       "tooLarge": "The file is larger than {mb} MB.",
       "empty": "The file has no rows.",
-      "pdfNoText": "This PDF has no text layer (it is a scanned image), so it cannot be read.",
+      "pdfNoText": "This PDF is a picture (a scan or a photo), and no text could be recognized in it.",
       "pdfNoRows": "No lines with a quantity were found in this PDF.",
       "pdfTimeout": "The PDF could not be read within {seconds} seconds. Print the order page to PDF again, or save the order as a CSV or Excel file.",
       "unknownType": "Files ending in .{ext} cannot be imported.",
@@ -815,7 +815,8 @@
       "earlier": {
         "one": "{count} of {of} parts in this list already came in with the same count on {when} ({source}).",
         "other": "{count} of {of} parts in this list already came in with the same counts on {when} ({source})."
-      }
+      },
+      "scanned": "This PDF is a picture, so its text was recognized by Windows. Lines may be missing, and 0 and O or 1 and I may be mixed up. Compare every line with the paper."
     },
     "why": {
       "plain": {

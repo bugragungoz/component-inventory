@@ -229,6 +229,44 @@ await scenario('import: undo says what it will do, and names every part it kept'
   check('and it is what happened', Object.keys(await counts(h)).sort().join() === codes.join(), JSON.stringify(await counts(h)));
 });
 
+/** A PDF of one picture without a text layer, as a scanner makes it. */
+async function scan(h) {
+  const paper = await h.page.context().newPage();
+  await paper.setContent('<canvas width="600" height="800"></canvas>');
+  const picture = await paper.evaluate(() => {
+    const c = document.querySelector('canvas');
+    const g = c.getContext('2d');
+    g.fillText('LM358DR', 40, 120);
+    return c.toDataURL('image/png');
+  });
+  await paper.setContent(`<img src="${picture}">`);
+  const f = path.join(h.state.outDir, 'scan.pdf');
+  await paper.pdf({ path: f });
+  await paper.close();
+  return f;
+}
+
+await scenario('import: a scanned page is read by the system, and every line has to be checked', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const f = await scan(h);
+  await openImport(h);
+  await page.setInputFiles('input[type=file]', f);
+  await page.getByText('no text could be recognized').waitFor({ timeout: 15_000 });
+  check('without text recognition it says that the PDF is a picture', true);
+  const word = (text, x, y) => [{ text, x, y, w: text.length * 24, h: 34 }];
+  h.state.recognized = {
+    width: 2480, height: 3500, angle: 0,
+    lines: [word('Code', 100, 400), word('Quantity', 1200, 400), word('LM358DR', 100, 500), word('5', 1200, 500), word('NE555P', 100, 600), word('12', 1200, 600)],
+  };
+  await review(h, f);
+  check('the picture of the page went to the system as PNG', h.state.scannedPage?.subarray(1, 4).toString() === 'PNG');
+  check('the lines are read', await units(h, 'LM358DR').inputValue() === '5' && await units(h, 'NE555P').inputValue() === '12');
+  const said = await page.locator('.review').innerText();
+  check('the review says that lines may be missing', said.includes('Lines may be missing'));
+  check('every line is to be checked', (await page.getByRole('tab', { name: /check/i }).innerText()).includes('2'), await page.getByRole('tab', { name: /check/i }).innerText());
+});
+
 await scenario('import: a history that cannot be loaded says so', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   const { call } = h.state.bridge;

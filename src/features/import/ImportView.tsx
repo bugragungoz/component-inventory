@@ -379,6 +379,7 @@ function Review({ draft }: { draft: Draft }) {
       </header>
       {waitingCount.value ? <p class="muted">{t('import.waiting', { count: waitingCount.value })}</p> : null}
       <ReadErrors />
+      {draft.scanned ? <Note tone="warn" icon="alert">{t('import.review.scanned')}</Note> : null}
       <Earlier draft={draft} />
       <Sheets draft={draft} />
       <ColumnNotes draft={draft} />

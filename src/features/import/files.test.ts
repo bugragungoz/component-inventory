@@ -334,6 +334,12 @@ describe("the app's own exports", () => {
     expect(d.table!.unread).toEqual(['cc_gone']);
   });
 
+  it('come back with the own columns of the old app, whose keys have no prefix', async () => {
+    customColumns.value = [own('rohs', 'RoHS'), own('raf_no', 'Raf no')];
+    const d = await csv('Part Code;Quantity;RoHS;Raf no\nLM358;5;evet;B2\n');
+    expect(toImportRows(d.rows)[0]).toMatchObject({ custom_fields: { rohs: 'evet', raf_no: 'B2' } });
+  });
+
   it('and other lists give the stored category for the name of any language', async () => {
     const d = await csv('Parça kodu;Adet;Kategori\nVida M3;5;Mekanik\nU1;2;Микросхемы\nR1;3;Widerstände\nX1;1;Kutular\n');
     expect(d.rows.map((r) => r.category)).toEqual(['Mechanical', 'ICs', 'Resistors', 'Kutular']);

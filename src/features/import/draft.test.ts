@@ -104,7 +104,9 @@ describe('what the library and the rules add', () => {
 
   it('is nothing from another part whose number only starts the same', () => {
     const rows = enrich(codes('74LS107', 'LM3524N', 'CD40174').rows, [part('74LS10', { subcategory: 'NAND' }), null, null]);
-    for (const r of rows) expect(r).toMatchObject({ package: '', manufacturer: '', description: '', datasheet_url: '', subcategory: '' });
+    for (const r of rows) expect(r).toMatchObject({ package: '', manufacturer: '', description: '', datasheet_url: '' });
+    // The rules may still know the family of the number itself (74LS is logic), but not which gate it is.
+    expect(rows[0]!.subcategory).not.toBe('NAND');
     expect(rows[1]!.category).not.toBe('Sensors');
   });
 
@@ -112,6 +114,19 @@ describe('what the library and the rules add', () => {
     const [diode, regulator] = enrich(codes('1N4148W', 'LM317LZ').rows, [null, part('LM317', { subcategory: 'Linear Regulator' })]);
     expect(diode).toMatchObject({ category: 'Diodes', package: '', datasheet_url: '', voltage_max: null });
     expect(regulator).toMatchObject({ category: 'ICs', subcategory: 'Linear Regulator', package: '', manufacturer: '', voltage_max: null, mpn: '' });
+  });
+
+  it('is not the chip for a board that carries its name', () => {
+    const d = cinv('robocombo', [{ name: 'L298N Motor Sürücü Modülü', qty: 1 }, { name: 'TP4056 Şarj Modülü', qty: 2 }]);
+    for (const r of enrich(d.rows, [part('L298N', { category: 'ICs' }), null])) expect(r).toMatchObject({ category: 'Modules', package: '', datasheet_url: '' });
+  });
+
+  it('is the category in the link of an Özdisan product', () => {
+    const d = cinv('ozdisan', [{ name: 'XQ-7731 SOIC-16', code: 'XQ7731', qty: 3 }]);
+    const link = 'https://www.ozdisan.com/p/Shift-Registers-252/xq7731-519664';
+    const [r] = enrich([{ ...d.rows[0]!, url: link }], [null]);
+    expect(r).toMatchObject({ category: 'ICs', subcategory: 'Shift Register' });
+    expect(r!.suggested).toEqual(expect.arrayContaining(['category', 'subcategory']));
   });
 
   it('goes with the code when the owner corrects it', () => {

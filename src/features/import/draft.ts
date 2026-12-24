@@ -7,9 +7,11 @@ import { packFromName, shopLabel, SHOPS, type CleanPayload } from '@cinv/core';
 import type { ImportMode, Json, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupCanonical, lookupComponent } from '../../domain/classify/datasheetDb';
+import { categorizeByDescription } from '../../domain/classify/words';
 import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
+import { kindFromLink } from '../../domain/shopLink';
 import { normalizeCategory } from '../../domain/taxonomy';
 import { storedCategory, storedSubcategory } from '../inventory/labels';
 
@@ -134,6 +136,8 @@ export interface Draft {
   skipped: string[];
   /** More such lines, which the extension only counted. */
   skippedCount?: number;
+  /** The text was recognized from a picture: lines may be missing and characters mixed up. */
+  scanned?: boolean;
   site?: string | undefined;
 }
 
@@ -279,7 +283,7 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
 }
 
 /** The draft of a file with one table or several sheets. */
-export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
+export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; scanned?: boolean; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
   const { repeats = [], ...rest } = source;
   return readTables({ id: ++seq, ...rest, rows: [], mode: 'add', edits: {}, skipped: [] }, tables, map, repeats);
 }
@@ -442,7 +446,10 @@ const FROM_CODE = ['category', 'subcategory', 'package', 'manufacturer', 'mpn', 
 /** Fills empty fields from the parts library (by code) and the built-in rules, as suggestions. */
 export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): DraftRow[] {
   return rows.map((r, i) => {
-    const known = hintFor(r.part_code, library[i] ?? null);
+    // A board that carries the name of its chip ("L298N motor driver module") is no chip.
+    const board = categorizeByDescription(`${r.part_code} ${r.name || r.description}`);
+    const chip = hintFor(r.part_code, library[i] ?? null);
+    const known = board?.category === 'Modules' && chip?.hint.category && normalizeCategory(chip.hint.category) !== 'Modules' ? null : chip;
     const out = { ...r, suggested: r.suggested.slice() };
     const fill = (hint: Hint) => {
       for (const f of FROM_CODE) {
@@ -453,6 +460,8 @@ export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): Dr
       }
     };
     if (known) fill(known.hint);
+    const linked = out.category ? null : kindFromLink(r.url);
+    if (linked) fill(linked);
     // A category from the name when nothing else knew it ("91K 603 SMD Direnç" is an SMD resistor).
     const guess = out.category ? null : heuristicClassify({ id: 0, part_code: '', category: '', subcategory: '', description: `${r.part_code} ${r.name || r.description}`,
       manufacturer: out.manufacturer, package: out.package, notes: '', datasheet_url: '', quantity: 0 });

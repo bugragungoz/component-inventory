@@ -20,11 +20,11 @@ export type RawRow = Record<string, string>;
 /** The cells of a row that hold a number, not a text that looks like one (Excel, JSON). */
 export type RawNumbers = Record<string, number>;
 
-/** A column of the owner's, by its key. */
-export type OwnColumn = `cc_${string}`;
+/** A column of the owner's, by its key: `cc_...`, or any other name when it came from the old app. */
+export type OwnColumn = string & {};
 /** What a column of a file can feed. */
 export type ColumnTarget = ImportField | OwnColumn;
-export const isOwnColumn = (key: string): key is OwnColumn => key.startsWith('cc_');
+export const isOwnColumn = (target: string): target is OwnColumn => !(IMPORT_FIELDS as string[]).includes(target);
 
 export type MappedRow = Partial<Record<ColumnTarget, string>>;
 
@@ -213,13 +213,13 @@ const EXPORT_WORDS = ['Supplier', 'V Max', 'I Max', 'Value', 'Tolerance', 'Power
 
 /** The own column that a header means: by its key (JSON), or by its label, which also comes back as "Value (2)" beside the field of that name. */
 function ownColumnFor(header: string, headers: string[], own: ReadonlyArray<{ col_key: string; col_label: string }>): OwnColumn | null {
-  if (isOwnColumn(header)) return own.some((c) => c.col_key === header) ? header : null;
+  if (isOwnColumn(header) && own.some((c) => c.col_key === header)) return header;
   const first = header.replace(/ \(\d+\)$/, '');
   const again = first !== header && headers.includes(first);
   const hit = own.find((c) => fold(c.col_label.trim()) === fold(again ? first : header));
   if (!hit) return null;
   appWords ??= new Set([...EXPORT_WORDS, ...IMPORT_FIELDS.flatMap((f) => [f, ...inEveryLanguage(`field.${f}`)])].map(headerKey));
-  return again || !appWords.has(headerKey(header)) ? (hit.col_key as OwnColumn) : null;
+  return again || !appWords.has(headerKey(header)) ? hit.col_key : null;
 }
 
 /** The columns by their headers. One column of a sheet feeds the count: two would mix the shop's stock with what was ordered. */

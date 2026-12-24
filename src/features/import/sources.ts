@@ -5,7 +5,7 @@
 import { decodeDeepLink, parseCinvPayload } from '@cinv/core';
 import { computed, signal } from '@preact/signals';
 import { api } from '../../api/commands';
-import type { ImportMode, LibraryPart } from '../../api/types';
+import type { ImportMode, LibraryPart, RecognizedPage } from '../../api/types';
 import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
 import { customColumns } from '../../state/inventory';
@@ -120,6 +120,14 @@ function fromTables(source: Parameters<typeof draftFromTables>[0], tables: Sourc
   return withLibrary(draftFromTables(source, tables, guessColumnMap(tables.flatMap((s) => s.rows), customColumns.value)));
 }
 
+/** The text of a scanned page. A system without text recognition finds none, like a page without text. */
+async function recognize(png: Uint8Array): Promise<RecognizedPage> {
+  return api.recognizeText(png).catch((e: { code?: string }) => {
+    if (e.code === 'unsupported') throw new ImportReadError('import.errors.pdfNoText');
+    throw e;
+  });
+}
+
 /** Reads a file into a draft. Throws ImportReadError with a message key the UI translates. */
 export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> {
   if (bytes.length > MAX_FILE_BYTES) throw new ImportReadError('import.errors.tooLarge', { mb: 30 });
@@ -151,14 +159,14 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
     return fromTables({ label: name, kind: 'xlsx', repeats: own?.repeats ?? [] }, own?.tables ?? sheets);
   }
   if (ext === 'pdf') {
-    const { rows, hasText, shop, skipped, unsure } = await readPdf(bytes).catch((e: unknown) => {
+    const { rows, hasText, scanned, shop, skipped, unsure } = await readPdf(bytes, recognize).catch((e: unknown) => {
       throw e instanceof PdfTimeout ? new ImportReadError('import.errors.pdfTimeout', { seconds: e.seconds }) : e;
     });
     if (!hasText) throw new ImportReadError('import.errors.pdfNoText');
     if (!rows.length) throw new ImportReadError('import.errors.pdfNoRows');
     const table = sourceTable({ rows, skipped });
     for (const at of unsure) table.remarks.set(at, { code: 'unsure' });
-    return fromTables({ label: name, kind: 'pdf', site: shop ?? undefined }, [table]);
+    return fromTables({ label: name, kind: 'pdf', site: shop ?? undefined, scanned }, [table]);
   }
   throw new ImportReadError('import.errors.unknownType', { ext: ext || '?' });
 }
