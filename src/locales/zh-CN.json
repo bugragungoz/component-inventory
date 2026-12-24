@@ -300,13 +300,15 @@
       "other": "{count} 个标签，{pages}"
     },
     "sheets": {
-      "a4-2x7": "A4，2 x 7（95 x 38 毫米）",
+      "a4-2x7": "A4，2 x 7（99.1 x 38.1 毫米）",
       "a4-3x8": "A4，3 x 8（63.5 x 33.9 毫米）",
       "roll-50x25": "标签打印机卷纸，50 x 25 毫米"
     },
     "pages": {
       "other": "{count} 页"
-    }
+    },
+    "range": "请输入 {min} 到 {max} 之间的整数。",
+    "progress": "正在绘制标签"
   },
   "export": {
     "title": "导出库存",
@@ -356,7 +358,8 @@
     "done": {
       "other": "已将 {count} 种元件加入{name}。"
     },
-    "open": "打开项目"
+    "open": "打开项目",
+    "qtyHintBoards": "一块板的数量。如果元件已在清单中，则增加该行数量。"
   },
   "projects": {
     "list": "项目",
@@ -376,7 +379,6 @@
     "matches": "匹配的元件",
     "required": "需要",
     "add": "添加",
-    "addInvalid": "请选择元件并输入需要的数量。",
     "stock": "库存",
     "status": "状态",
     "missing": {
@@ -410,16 +412,90 @@
     "emptyBody": "在左侧创建项目，然后添加所需元件。",
     "nameRequired": "请输入项目名称。",
     "schematicTitle": "从原理图生成元件清单",
-    "schematicBody": "原理图中 {matched} 种元件与库存匹配，{unmatched} 种不匹配。",
+    "schematicBody": "原理图上有 {symbols}，一块电路板需要 {pieces}。",
     "schematicApply": {
       "other": "添加 {count} 行"
     },
     "refs": "位号",
     "unmatched": {
-      "other": "{count} 个符号没有匹配的元件"
+      "other": "{count} 件不在你的库存中"
     },
     "schematicAdded": {
       "other": "已添加 {count} 行。"
+    },
+    "symbols": {
+      "other": "{count} 个符号"
+    },
+    "schematicApplyBoth": {
+      "other": "添加 {count} 行，更改 {changed} 行"
+    },
+    "schematicChange": {
+      "other": "更改 {count} 行"
+    },
+    "schematicChanged": {
+      "other": "已更改 {count} 行。"
+    },
+    "schematicNothing": "没有可添加的内容",
+    "existing": "列表中已有的行",
+    "existingKeep": "保持不变",
+    "existingReplace": "采用原理图中的数量；备注保留",
+    "take": "包含",
+    "onSchematic": "原理图上",
+    "listNow": "列表现在",
+    "listAfter": "列表之后",
+    "excluded": {
+      "other": "{count} 个元件未计入"
+    },
+    "excludedWhy": "在 KiCad 中标记为“不贴装”或“从物料清单中排除”：",
+    "missingSheets": {
+      "other": "有 {count} 张子图的元件未计入"
+    },
+    "addSheets": "选择子图文件",
+    "unnumbered": {
+      "other": "{count} 个已计入的元件还没有编号："
+    },
+    "doubled": {
+      "other": "{count} 个编号被重复使用；每个符号都已计入："
+    },
+    "undoFailed": "无法撤销：{error}",
+    "perBoard": "每块板",
+    "forBoards": {
+      "other": "{count} 块板"
+    },
+    "note": "备注",
+    "noteFor": "{code} 的备注",
+    "countInvalid": "请输入需要多少件：1 或更大的整数。",
+    "moreMatches": {
+      "other": "还有 {count} 种元件符合。继续输入可缩小范围。"
+    },
+    "noMatch": "你的库存中没有符合的元件。",
+    "saveFailed": "你输入的内容还没有保存：{error}",
+    "listFailed": "无法读取元件清单",
+    "loadFailed": "无法读取项目",
+    "times": "x {boards} = {total}",
+    "boards": "板数",
+    "boardsInvalid": "请输入你要做几块板：1 到 {max} 的整数。",
+    "boardCount": {
+      "other": "{count} 块板"
+    },
+    "summaryBoards": {
+      "other": "{count} 行，{boards}共需 {pieces}。"
+    },
+    "takeTitle": "从库存中扣除元件",
+    "takeBody": "你的数量会减去 {name} 做 {boards}所需的数量。之后可以立即撤销。",
+    "takeShort": {
+      "other": "{count} 种元件不够"
+    },
+    "takeShortLeft": "它们的数量不足，所以不会从中扣除。",
+    "takeShortPartly": "现有的会全部扣除，数量变为 0。",
+    "takePartly": "不够的元件也扣除现有的数量",
+    "takeCount": "扣除",
+    "takeLeft": "剩余",
+    "takeConfirm": {
+      "other": "扣除 {count} 件"
+    },
+    "taken": {
+      "other": "已为 {name} 从库存中扣除 {count} 件。"
     }
   },
   "schematic": {
@@ -442,7 +518,6 @@
     "kicadAlt": {
       "other": "包含 {count} 种元件的原理图"
     },
-    "kicadHint": "滚动缩放，拖动平移，双击适合窗口。",
     "kicadEmpty": "此原理图中没有找到元件或连线。",
     "imageAlt": "{name}的原理图",
     "status": {
@@ -450,13 +525,15 @@
       "short": "不足",
       "extra": "有库存但不在清单中",
       "unknown": "不在库存中",
-      "unassigned": "无值",
-      "power": "电源"
-    }
+      "excluded": "不计入"
+    },
+    "kicadBroken": "无法读取这个原理图：文件已损坏或不完整。请在 KiCad 中重新保存。",
+    "zoomHint": "滚动缩放，拖动或按方向键移动，双击适应窗口。",
+    "imageError": "无法打开这张图片。"
   },
   "bulk": {
     "title": "自动分类",
-    "body": "根据型号、描述和元件库给出建议。应用前不会更改任何内容；会先备份。",
+    "body": "建议来自元件编号、说明和元件库。在你应用之前不会有任何改动，并且只应用当前列表中勾选的项目。应用前会先备份，一次撤销即可全部还原。",
     "scope": "查看范围",
     "scopeAll": {
       "other": "全部元件（{count}）"
@@ -474,9 +551,9 @@
     },
     "source": {
       "part-code": "来自型号",
-      "opto": "光耦系列",
       "description": "来自描述",
-      "heuristic": "来自关键词"
+      "heuristic": "来自关键词",
+      "library": "来自元件库"
     },
     "confidence": {
       "high": "确定",
@@ -501,7 +578,10 @@
     "noneTitle": "没有建议",
     "noneBody": {
       "other": "所查看的 {count} 种元件在此无需修改。"
-    }
+    },
+    "asking": "正在查询元件库",
+    "libraryFailed": "无法读取元件库。这些建议仅来自元件编号和说明。",
+    "mergeHint": "编号相同或制造商编号相同。合并时数量相加，并保留第一个元件的存放位置，所以请只勾选确实是同一种的元件。"
   },
   "backups": {
     "create": "立即备份",
@@ -957,7 +1037,28 @@
     "turns_ratio": "匝数比",
     "v_supply": "供电",
     "wavelength": "波长",
-    "ztol": "精度"
+    "ztol": "精度",
+    "option": {
+      "N-Channel": "N 沟道",
+      "P-Channel": "P 沟道",
+      "Rectifier": "整流",
+      "Schottky": "肖特基",
+      "Switching": "开关",
+      "Varactor": "变容",
+      "Red": "红色",
+      "Green": "绿色",
+      "Blue": "蓝色",
+      "White": "白色",
+      "Yellow": "黄色",
+      "Orange": "橙色",
+      "Linear": "线性",
+      "Fixed": "固定",
+      "Adjustable": "可调",
+      "Buck": "降压",
+      "Boost": "升压",
+      "Buck-Boost": "升降压",
+      "Analog": "模拟"
+    }
   },
   "movement": {
     "create": "添加",

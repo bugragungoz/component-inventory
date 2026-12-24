@@ -326,14 +326,16 @@
       "other": "{count} Etiketten, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99,1 x 38,1 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etikettendrucker-Rolle, 50 x 25 mm"
     },
     "pages": {
       "one": "{count} Seite",
       "other": "{count} Seiten"
-    }
+    },
+    "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+    "progress": "Etiketten werden gezeichnet"
   },
   "export": {
     "title": "Bestand exportieren",
@@ -388,7 +390,8 @@
       "one": "{count} Teil zu {name} hinzugefügt.",
       "other": "{count} Teile zu {name} hinzugefügt."
     },
-    "open": "Projekt öffnen"
+    "open": "Projekt öffnen",
+    "qtyHintBoards": "Für eine Platine. Steht das Teil schon auf der Liste, wird die Zeile erhöht."
   },
   "projects": {
     "list": "Projekte",
@@ -410,7 +413,6 @@
     "matches": "Passende Teile",
     "required": "Benötigt",
     "add": "Hinzufügen",
-    "addInvalid": "Wählen Sie ein Teil und geben Sie ein, wie viele Stück es braucht.",
     "stock": "Auf Lager",
     "status": "Status",
     "missing": {
@@ -448,19 +450,108 @@
     "emptyBody": "Legen Sie links ein Projekt an und fügen Sie dann die benötigten Teile hinzu.",
     "nameRequired": "Geben Sie einen Projektnamen ein.",
     "schematicTitle": "Stückliste aus dem Schaltplan",
-    "schematicBody": "{matched} Teile im Schaltplan passen zu Ihrem Bestand, {unmatched} nicht.",
+    "schematicBody": "{symbols} im Schaltplan, {pieces} für eine Platine.",
     "schematicApply": {
       "one": "{count} Zeile hinzufügen",
       "other": "{count} Zeilen hinzufügen"
     },
     "refs": "Referenzen",
     "unmatched": {
-      "one": "{count} Symbol ohne passendes Teil",
-      "other": "{count} Symbole ohne passendes Teil"
+      "one": "{count} Stück ist nicht in Ihrem Bestand",
+      "other": "{count} Stück sind nicht in Ihrem Bestand"
     },
     "schematicAdded": {
       "one": "{count} Zeile hinzugefügt.",
       "other": "{count} Zeilen hinzugefügt."
+    },
+    "symbols": {
+      "one": "{count} Symbol",
+      "other": "{count} Symbole"
+    },
+    "schematicApplyBoth": {
+      "one": "{count} Zeile hinzufügen, {changed} ändern",
+      "other": "{count} Zeilen hinzufügen, {changed} ändern"
+    },
+    "schematicChange": {
+      "one": "{count} Zeile ändern",
+      "other": "{count} Zeilen ändern"
+    },
+    "schematicChanged": {
+      "one": "{count} Zeile geändert.",
+      "other": "{count} Zeilen geändert."
+    },
+    "schematicNothing": "Nichts hinzuzufügen",
+    "existing": "Zeilen, die schon auf der Liste stehen",
+    "existingKeep": "So lassen, wie sie sind",
+    "existingReplace": "Anzahl aus dem Schaltplan übernehmen; Notizen bleiben",
+    "take": "Übernehmen",
+    "onSchematic": "Im Schaltplan",
+    "listNow": "Liste jetzt",
+    "listAfter": "Liste danach",
+    "excluded": {
+      "one": "{count} Bauteil ist nicht mitgezählt",
+      "other": "{count} Bauteile sind nicht mitgezählt"
+    },
+    "excludedWhy": "In KiCad als \"Nicht bestücken\" oder \"Aus der Stückliste ausschließen\" markiert:",
+    "missingSheets": {
+      "one": "Die Bauteile von {count} Unterblatt sind nicht mitgezählt",
+      "other": "Die Bauteile von {count} Unterblättern sind nicht mitgezählt"
+    },
+    "addSheets": "Dateien der Unterblätter wählen",
+    "unnumbered": {
+      "one": "{count} gezähltes Bauteil hat noch keine Nummer:",
+      "other": "{count} gezählte Bauteile haben noch keine Nummer:"
+    },
+    "doubled": {
+      "one": "{count} Nummer kommt mehrfach vor; jedes Symbol ist gezählt:",
+      "other": "{count} Nummern kommen mehrfach vor; jedes Symbol ist gezählt:"
+    },
+    "undoFailed": "Das ließ sich nicht rückgängig machen: {error}",
+    "perBoard": "Je Platine",
+    "forBoards": {
+      "one": "Für {count} Platine",
+      "other": "Für {count} Platinen"
+    },
+    "note": "Notiz",
+    "noteFor": "Notiz zu {code}",
+    "countInvalid": "Geben Sie ein, wie viele Stück benötigt werden: eine ganze Zahl ab 1.",
+    "moreMatches": {
+      "one": "{count} weiteres Teil passt. Tippen Sie weiter, um es zu sehen.",
+      "other": "{count} weitere Teile passen. Tippen Sie weiter, um die Auswahl einzugrenzen."
+    },
+    "noMatch": "Kein Teil in Ihrem Bestand passt dazu.",
+    "saveFailed": "Ihre Eingabe ist noch nicht gespeichert: {error}",
+    "listFailed": "Die Stückliste konnte nicht gelesen werden",
+    "loadFailed": "Die Projekte konnten nicht gelesen werden",
+    "times": "x {boards} = {total}",
+    "boards": "Platinen",
+    "boardsInvalid": "Geben Sie ein, wie viele Platinen Sie bauen: eine ganze Zahl von 1 bis {max}.",
+    "boardCount": {
+      "one": "{count} Platine",
+      "other": "{count} Platinen"
+    },
+    "summaryBoards": {
+      "one": "{count} Zeile, {pieces} für {boards} benötigt.",
+      "other": "{count} Zeilen, {pieces} für {boards} benötigt."
+    },
+    "takeTitle": "Teile aus dem Bestand nehmen",
+    "takeBody": "Ihre Anzahlen sinken um das, was {name} für {boards} braucht. Sie können das direkt danach rückgängig machen.",
+    "takeShort": {
+      "one": "{count} Teil reicht nicht",
+      "other": "{count} Teile reichen nicht"
+    },
+    "takeShortLeft": "Davon sind zu wenige da, deshalb wird von ihnen nichts genommen.",
+    "takeShortPartly": "Was da ist, wird genommen, und ihre Anzahl wird 0.",
+    "takePartly": "Auch von den knappen Teilen nehmen, was da ist",
+    "takeCount": "Entnahme",
+    "takeLeft": "Danach übrig",
+    "takeConfirm": {
+      "one": "{count} Stück entnehmen",
+      "other": "{count} Stück entnehmen"
+    },
+    "taken": {
+      "one": "{count} Stück für {name} aus dem Bestand genommen.",
+      "other": "{count} Stück für {name} aus dem Bestand genommen."
     }
   },
   "schematic": {
@@ -484,7 +575,6 @@
       "one": "Schaltplan mit {count} Teil",
       "other": "Schaltplan mit {count} Teilen"
     },
-    "kicadHint": "Zum Zoomen scrollen, zum Verschieben ziehen, Doppelklick zum Einpassen.",
     "kicadEmpty": "In diesem Schaltplan wurden keine Teile oder Leitungen gefunden.",
     "imageAlt": "Schaltplan von {name}",
     "status": {
@@ -492,13 +582,15 @@
       "short": "Nicht genug",
       "extra": "Im Bestand, nicht auf der Liste",
       "unknown": "Nicht im Bestand",
-      "unassigned": "Kein Wert",
-      "power": "Versorgung"
-    }
+      "excluded": "Nicht gezählt"
+    },
+    "kicadBroken": "Dieser Schaltplan konnte nicht gelesen werden: Die Datei ist beschädigt oder bricht mittendrin ab. Speichern Sie sie in KiCad noch einmal.",
+    "zoomHint": "Zum Zoomen scrollen, zum Verschieben ziehen oder die Pfeiltasten drücken, zum Einpassen doppelklicken.",
+    "imageError": "Dieses Bild konnte nicht geöffnet werden."
   },
   "bulk": {
     "title": "Automatisch einordnen",
-    "body": "Vorschläge aus Teilenummern, Beschreibungen und der Teilebibliothek. Nichts ändert sich, bevor Sie es anwenden; vorher wird gesichert.",
+    "body": "Vorschläge aus Teilenummern, Beschreibungen und der Teilebibliothek. Nichts ändert sich, bevor Sie anwenden, und angewendet wird nur, was in der offenen Liste angehakt ist. Vorher wird eine Sicherung angelegt, und einmal Rückgängig nimmt alles zurück.",
     "scope": "Betrachtet werden",
     "scopeAll": {
       "one": "Alle Teile ({count})",
@@ -518,9 +610,9 @@
     },
     "source": {
       "part-code": "aus der Teilenummer",
-      "opto": "Optokoppler-Familie",
       "description": "aus der Beschreibung",
-      "heuristic": "aus Stichwörtern"
+      "heuristic": "aus Stichwörtern",
+      "library": "aus der Teilebibliothek"
     },
     "confidence": {
       "high": "Sicher",
@@ -550,7 +642,10 @@
     "noneBody": {
       "one": "Das betrachtete Teil braucht hier keine Änderung.",
       "other": "Die {count} betrachteten Teile brauchen hier keine Änderung."
-    }
+    },
+    "asking": "Teilebibliothek wird befragt",
+    "libraryFailed": "Die Teilebibliothek konnte nicht gelesen werden. Die Vorschläge stammen nur aus Teilenummern und Beschreibungen.",
+    "mergeHint": "Derselbe Code oder dieselbe Herstellernummer. Beim Zusammenführen werden die Stückzahlen addiert und der Lagerort des ersten Teils bleibt. Haken Sie daher nur an, was wirklich ein und dasselbe Teil ist."
   },
   "backups": {
     "create": "Jetzt sichern",
@@ -1035,7 +1130,28 @@
     "turns_ratio": "Windungsverhältnis",
     "v_supply": "Versorgung",
     "wavelength": "Wellenlänge",
-    "ztol": "Toleranz"
+    "ztol": "Toleranz",
+    "option": {
+      "N-Channel": "N-Kanal",
+      "P-Channel": "P-Kanal",
+      "Rectifier": "Gleichrichter",
+      "Schottky": "Schottky",
+      "Switching": "Schaltdiode",
+      "Varactor": "Kapazitätsdiode",
+      "Red": "Rot",
+      "Green": "Grün",
+      "Blue": "Blau",
+      "White": "Weiß",
+      "Yellow": "Gelb",
+      "Orange": "Orange",
+      "Linear": "Linear",
+      "Fixed": "Fest",
+      "Adjustable": "Einstellbar",
+      "Buck": "Abwärtswandler",
+      "Boost": "Aufwärtswandler",
+      "Buck-Boost": "Auf-/Abwärtswandler",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Hinzugefügt",

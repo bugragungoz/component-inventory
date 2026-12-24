@@ -326,14 +326,16 @@
       "other": "{count} etiket, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99,1 x 38,1 mm)",
       "a4-3x8": "A4, 3 x 8 (63,5 x 33,9 mm)",
       "roll-50x25": "Etiket yazıcısı rulosu, 50 x 25 mm"
     },
     "pages": {
       "one": "{count} sayfa",
       "other": "{count} sayfa"
-    }
+    },
+    "range": "{min} ile {max} arasında bir tam sayı yazın.",
+    "progress": "Etiketler çiziliyor"
   },
   "export": {
     "title": "Envanteri dışa aktar",
@@ -388,7 +390,8 @@
       "one": "{count} parça {name} projesine eklendi.",
       "other": "{count} parça {name} projesine eklendi."
     },
-    "open": "Projeyi aç"
+    "open": "Projeyi aç",
+    "qtyHintBoards": "Bir kart için. Parça listede zaten varsa satıra eklenir."
   },
   "projects": {
     "list": "Projeler",
@@ -410,7 +413,6 @@
     "matches": "Eşleşen parçalar",
     "required": "Gereken",
     "add": "Ekle",
-    "addInvalid": "Bir parça seçin ve kaç adet gerektiğini yazın.",
     "stock": "Stokta",
     "status": "Durum",
     "missing": {
@@ -448,19 +450,108 @@
     "emptyBody": "Soldan bir proje oluşturun, ardından gereken parçaları ekleyin.",
     "nameRequired": "Bir proje adı yazın.",
     "schematicTitle": "Şemadan parça listesi",
-    "schematicBody": "Şemadaki {matched} parça envanterinizle eşleşiyor; {unmatched} tanesi eşleşmiyor.",
+    "schematicBody": "Şemada {symbols}, bir kart için {pieces} parça.",
     "schematicApply": {
       "one": "{count} satır ekle",
       "other": "{count} satır ekle"
     },
     "refs": "Referanslar",
     "unmatched": {
-      "one": "Eşleşen parçası olmayan {count} sembol",
-      "other": "Eşleşen parçası olmayan {count} sembol"
+      "one": "{count} adet parça envanterinizde yok",
+      "other": "{count} adet parça envanterinizde yok"
     },
     "schematicAdded": {
       "one": "{count} satır eklendi.",
       "other": "{count} satır eklendi."
+    },
+    "symbols": {
+      "one": "{count} sembol",
+      "other": "{count} sembol"
+    },
+    "schematicApplyBoth": {
+      "one": "{count} satır ekle, {changed} satırı değiştir",
+      "other": "{count} satır ekle, {changed} satırı değiştir"
+    },
+    "schematicChange": {
+      "one": "{count} satırı değiştir",
+      "other": "{count} satırı değiştir"
+    },
+    "schematicChanged": {
+      "one": "{count} satır değiştirildi.",
+      "other": "{count} satır değiştirildi."
+    },
+    "schematicNothing": "Eklenecek bir şey yok",
+    "existing": "Listede zaten olan satırlar",
+    "existingKeep": "Olduğu gibi kalsın",
+    "existingReplace": "Adetleri şemadan alınsın; notlar kalır",
+    "take": "Dahil et",
+    "onSchematic": "Şemada",
+    "listNow": "Listede şimdi",
+    "listAfter": "Listede bundan sonra",
+    "excluded": {
+      "one": "{count} parça sayılmadı",
+      "other": "{count} parça sayılmadı"
+    },
+    "excludedWhy": "KiCad'de \"Do not populate\" (takılmayacak) ya da \"Exclude from bill of materials\" (malzeme listesi dışı) olarak işaretli:",
+    "missingSheets": {
+      "one": "{count} alt sayfanın parçaları sayılmadı",
+      "other": "{count} alt sayfanın parçaları sayılmadı"
+    },
+    "addSheets": "Alt sayfa dosyalarını seç",
+    "unnumbered": {
+      "one": "Sayılan {count} parçanın henüz numarası yok:",
+      "other": "Sayılan {count} parçanın henüz numarası yok:"
+    },
+    "doubled": {
+      "one": "{count} numara birden fazla kez kullanılmış; her sembol sayıldı:",
+      "other": "{count} numara birden fazla kez kullanılmış; her sembol sayıldı:"
+    },
+    "undoFailed": "Geri alınamadı: {error}",
+    "perBoard": "Kart başına",
+    "forBoards": {
+      "one": "{count} kart için",
+      "other": "{count} kart için"
+    },
+    "note": "Not",
+    "noteFor": "{code} için not",
+    "countInvalid": "Kaç adet gerektiğini yazın: 1 ya da daha büyük bir tam sayı.",
+    "moreMatches": {
+      "one": "{count} parça daha eşleşiyor. Görmek için yazmaya devam edin.",
+      "other": "{count} parça daha eşleşiyor. Daraltmak için yazmaya devam edin."
+    },
+    "noMatch": "Envanterinizde eşleşen parça yok.",
+    "saveFailed": "Yazdıklarınız henüz kaydedilmedi: {error}",
+    "listFailed": "Parça listesi okunamadı",
+    "loadFailed": "Projeler okunamadı",
+    "times": "x {boards} = {total}",
+    "boards": "Kart sayısı",
+    "boardsInvalid": "Kaç kart yapacağınızı yazın: 1 ile {max} arasında bir tam sayı.",
+    "boardCount": {
+      "one": "{count} kart",
+      "other": "{count} kart"
+    },
+    "summaryBoards": {
+      "one": "{count} satır, {boards} için {pieces} gerekli.",
+      "other": "{count} satır, {boards} için {pieces} gerekli."
+    },
+    "takeTitle": "Parçaları stoktan düş",
+    "takeBody": "Adetleriniz, {name} projesinden {boards} için gerekenler kadar azalır. Hemen ardından geri alabilirsiniz.",
+    "takeShort": {
+      "one": "{count} parça yetersiz",
+      "other": "{count} parça yetersiz"
+    },
+    "takeShortLeft": "Bunlardan yeterince yok; bu yüzden onlardan hiçbir şey düşülmez.",
+    "takeShortPartly": "Eldekiler düşülür ve adetleri 0 olur.",
+    "takePartly": "Yetersiz parçalardan eldekileri de düş",
+    "takeCount": "Düşülecek",
+    "takeLeft": "Kalan",
+    "takeConfirm": {
+      "one": "{count} adet düş",
+      "other": "{count} adet düş"
+    },
+    "taken": {
+      "one": "{name} için stoktan {count} adet düşüldü.",
+      "other": "{name} için stoktan {count} adet düşüldü."
     }
   },
   "schematic": {
@@ -484,7 +575,6 @@
       "one": "{count} parçalı şema",
       "other": "{count} parçalı şema"
     },
-    "kicadHint": "Yakınlaştırmak için kaydırın, taşımak için sürükleyin, sığdırmak için çift tıklayın.",
     "kicadEmpty": "Bu şemada parça ya da bağlantı bulunamadı.",
     "imageAlt": "{name} şeması",
     "status": {
@@ -492,13 +582,15 @@
       "short": "Yetersiz",
       "extra": "Envanterde var, listede yok",
       "unknown": "Envanterde yok",
-      "unassigned": "Değeri yok",
-      "power": "Besleme"
-    }
+      "excluded": "Sayılmıyor"
+    },
+    "kicadBroken": "Bu şema okunamadı: dosya bozuk ya da yarıda kesilmiş. KiCad'de yeniden kaydedin.",
+    "zoomHint": "Yakınlaştırmak için tekerleği çevirin, taşımak için sürükleyin ya da ok tuşlarına basın, sığdırmak için çift tıklayın.",
+    "imageError": "Bu görsel açılamadı."
   },
   "bulk": {
     "title": "Otomatik kategorile",
-    "body": "Parça numaralarından, açıklamalardan ve parça kütüphanesinden öneriler. Uygulayana kadar hiçbir şey değişmez; önce yedek alınır.",
+    "body": "Öneriler parça kodlarından, açıklamalardan ve parça kütüphanesinden gelir. Siz uygulayana kadar hiçbir şey değişmez; yalnızca açık listede işaretli olanlar uygulanır. Önce yedek alınır ve tek bir Geri al her şeyi eski haline getirir.",
     "scope": "Bakılacak parçalar",
     "scopeAll": {
       "one": "Tüm parçalar ({count})",
@@ -518,9 +610,9 @@
     },
     "source": {
       "part-code": "parça numarasından",
-      "opto": "optokuplör ailesi",
       "description": "açıklamadan",
-      "heuristic": "anahtar kelimelerden"
+      "heuristic": "anahtar kelimelerden",
+      "library": "parça kütüphanesinden"
     },
     "confidence": {
       "high": "Kesin",
@@ -550,7 +642,10 @@
     "noneBody": {
       "one": "Bakılan {count} parçada burada değişecek bir şey yok.",
       "other": "Bakılan {count} parçada burada değişecek bir şey yok."
-    }
+    },
+    "asking": "Parça kütüphanesine bakılıyor",
+    "libraryFailed": "Parça kütüphanesi okunamadı. Öneriler yalnızca parça kodlarından ve açıklamalardan geliyor.",
+    "mergeHint": "Aynı kod ya da aynı üretici parça numarası. Birleştirince adetler toplanır ve ilk parçanın saklama yeri kalır; bu yüzden yalnızca gerçekten aynı olanları işaretleyin."
   },
   "backups": {
     "create": "Şimdi yedekle",
@@ -1035,7 +1130,28 @@
     "turns_ratio": "Sarım oranı",
     "v_supply": "Besleme",
     "wavelength": "Dalga boyu",
-    "ztol": "Tolerans"
+    "ztol": "Tolerans",
+    "option": {
+      "N-Channel": "N kanal",
+      "P-Channel": "P kanal",
+      "Rectifier": "Doğrultucu",
+      "Schottky": "Schottky",
+      "Switching": "Anahtarlama",
+      "Varactor": "Varaktör",
+      "Red": "Kırmızı",
+      "Green": "Yeşil",
+      "Blue": "Mavi",
+      "White": "Beyaz",
+      "Yellow": "Sarı",
+      "Orange": "Turuncu",
+      "Linear": "Lineer",
+      "Fixed": "Sabit",
+      "Adjustable": "Ayarlı",
+      "Buck": "Buck (düşürücü)",
+      "Boost": "Boost (yükseltici)",
+      "Buck-Boost": "Buck-boost (düşürücü-yükseltici)",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Eklendi",

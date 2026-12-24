@@ -326,14 +326,16 @@
       "other": "{count} labels, {pages}"
     },
     "sheets": {
-      "a4-2x7": "A4, 2 x 7 (95 x 38 mm)",
+      "a4-2x7": "A4, 2 x 7 (99.1 x 38.1 mm)",
       "a4-3x8": "A4, 3 x 8 (63.5 x 33.9 mm)",
       "roll-50x25": "Label printer roll, 50 x 25 mm"
     },
     "pages": {
       "one": "{count} page",
       "other": "{count} pages"
-    }
+    },
+    "range": "Type a whole number from {min} to {max}.",
+    "progress": "Drawing labels"
   },
   "export": {
     "title": "Export the inventory",
@@ -388,7 +390,8 @@
       "one": "{count} part added to {name}.",
       "other": "{count} parts added to {name}."
     },
-    "open": "Open project"
+    "open": "Open project",
+    "qtyHintBoards": "For one board. Added to the line if the part is already on the list."
   },
   "projects": {
     "list": "Projects",
@@ -410,7 +413,6 @@
     "matches": "Matching parts",
     "required": "Needed",
     "add": "Add",
-    "addInvalid": "Pick a part and type how many pieces it needs.",
     "stock": "In stock",
     "status": "Status",
     "missing": {
@@ -448,19 +450,108 @@
     "emptyBody": "Create a project on the left, then add the parts it needs.",
     "nameRequired": "Type a project name.",
     "schematicTitle": "Parts list from the schematic",
-    "schematicBody": "{matched} parts on the schematic match your inventory; {unmatched} do not.",
+    "schematicBody": "{symbols} on the schematic, {pieces} for one board.",
     "schematicApply": {
       "one": "Add {count} line",
       "other": "Add {count} lines"
     },
     "refs": "References",
     "unmatched": {
-      "one": "{count} symbol without a matching part",
-      "other": "{count} symbols without a matching part"
+      "one": "{count} piece is not in your inventory",
+      "other": "{count} pieces are not in your inventory"
     },
     "schematicAdded": {
       "one": "{count} line added.",
       "other": "{count} lines added."
+    },
+    "symbols": {
+      "one": "{count} symbol",
+      "other": "{count} symbols"
+    },
+    "schematicApplyBoth": {
+      "one": "Add {count} line, change {changed}",
+      "other": "Add {count} lines, change {changed}"
+    },
+    "schematicChange": {
+      "one": "Change {count} line",
+      "other": "Change {count} lines"
+    },
+    "schematicChanged": {
+      "one": "{count} line changed.",
+      "other": "{count} lines changed."
+    },
+    "schematicNothing": "Nothing to add",
+    "existing": "Lines that are on the list already",
+    "existingKeep": "Keep them as they are",
+    "existingReplace": "Take the counts of the schematic; notes stay",
+    "take": "Include",
+    "onSchematic": "On the schematic",
+    "listNow": "List now",
+    "listAfter": "List after this",
+    "excluded": {
+      "one": "{count} part is not counted",
+      "other": "{count} parts are not counted"
+    },
+    "excludedWhy": "Marked in KiCad as \"Do not populate\" or \"Exclude from bill of materials\":",
+    "missingSheets": {
+      "one": "The parts of {count} sheet are not counted",
+      "other": "The parts of {count} sheets are not counted"
+    },
+    "addSheets": "Choose the sheet files",
+    "unnumbered": {
+      "one": "{count} counted part has no number yet:",
+      "other": "{count} counted parts have no number yet:"
+    },
+    "doubled": {
+      "one": "{count} number is used more than once; each symbol was counted:",
+      "other": "{count} numbers are used more than once; each symbol was counted:"
+    },
+    "undoFailed": "It could not be undone: {error}",
+    "perBoard": "Per board",
+    "forBoards": {
+      "one": "For {count} board",
+      "other": "For {count} boards"
+    },
+    "note": "Note",
+    "noteFor": "Note for {code}",
+    "countInvalid": "Type how many pieces are needed: a whole number from 1 up.",
+    "moreMatches": {
+      "one": "{count} more part matches. Type more to see it.",
+      "other": "{count} more parts match. Type more to see fewer."
+    },
+    "noMatch": "No part in your inventory matches.",
+    "saveFailed": "What you typed is not saved yet: {error}",
+    "listFailed": "The parts list could not be read",
+    "loadFailed": "The projects could not be read",
+    "times": "x {boards} = {total}",
+    "boards": "Boards",
+    "boardsInvalid": "Type how many boards you build: a whole number from 1 to {max}.",
+    "boardCount": {
+      "one": "{count} board",
+      "other": "{count} boards"
+    },
+    "summaryBoards": {
+      "one": "{count} line, {pieces} needed for {boards}.",
+      "other": "{count} lines, {pieces} needed for {boards}."
+    },
+    "takeTitle": "Take the parts out of stock",
+    "takeBody": "Your counts go down by what {boards} of {name} need. You can undo this right after.",
+    "takeShort": {
+      "one": "{count} part is short",
+      "other": "{count} parts are short"
+    },
+    "takeShortLeft": "There are too few of them, so nothing is taken from them.",
+    "takeShortPartly": "What is there is taken, and their counts become 0.",
+    "takePartly": "Take what is there of the short parts too",
+    "takeCount": "Taken",
+    "takeLeft": "Left after this",
+    "takeConfirm": {
+      "one": "Take {count} piece",
+      "other": "Take {count} pieces"
+    },
+    "taken": {
+      "one": "{count} piece taken out of stock for {name}.",
+      "other": "{count} pieces taken out of stock for {name}."
     }
   },
   "schematic": {
@@ -484,7 +575,6 @@
       "one": "Schematic with {count} part",
       "other": "Schematic with {count} parts"
     },
-    "kicadHint": "Scroll to zoom, drag to move, double-click to fit.",
     "kicadEmpty": "No parts or wires found in this schematic.",
     "imageAlt": "Schematic of {name}",
     "status": {
@@ -492,13 +582,15 @@
       "short": "Not enough",
       "extra": "In inventory, not on the list",
       "unknown": "Not in inventory",
-      "unassigned": "No value",
-      "power": "Power"
-    }
+      "excluded": "Not counted"
+    },
+    "kicadBroken": "This schematic could not be read: the file is damaged or ends in the middle. Save it again in KiCad.",
+    "zoomHint": "Scroll to zoom, drag or press the arrow keys to move, double-click to fit.",
+    "imageError": "This picture could not be opened."
   },
   "bulk": {
     "title": "Auto-categorize",
-    "body": "Suggestions from part numbers, descriptions and the parts library. Nothing changes until you apply; a backup is taken first.",
+    "body": "Suggestions from part numbers, descriptions and the parts library. Nothing changes until you apply, and only what is ticked in the open list is applied. A backup is taken first, and one Undo takes everything back.",
     "scope": "Look at",
     "scopeAll": {
       "one": "All parts ({count})",
@@ -518,9 +610,9 @@
     },
     "source": {
       "part-code": "from part number",
-      "opto": "optocoupler family",
       "description": "from description",
-      "heuristic": "from keywords"
+      "heuristic": "from keywords",
+      "library": "from the parts library"
     },
     "confidence": {
       "high": "Sure",
@@ -550,7 +642,10 @@
     "noneBody": {
       "one": "The {count} part looked at needs no change here.",
       "other": "The {count} parts looked at need no change here."
-    }
+    },
+    "asking": "Asking the parts library",
+    "libraryFailed": "The parts library could not be read. The suggestions come from part numbers and descriptions only.",
+    "mergeHint": "The same code or the same manufacturer part number. Joining adds the pieces together and keeps the storage place of the first part, so tick only what is really one part."
   },
   "backups": {
     "create": "Back up now",
@@ -1035,7 +1130,28 @@
     "turns_ratio": "Turns ratio",
     "v_supply": "Supply",
     "wavelength": "Wavelength",
-    "ztol": "Tolerance"
+    "ztol": "Tolerance",
+    "option": {
+      "N-Channel": "N-Channel",
+      "P-Channel": "P-Channel",
+      "Rectifier": "Rectifier",
+      "Schottky": "Schottky",
+      "Switching": "Switching",
+      "Varactor": "Varactor",
+      "Red": "Red",
+      "Green": "Green",
+      "Blue": "Blue",
+      "White": "White",
+      "Yellow": "Yellow",
+      "Orange": "Orange",
+      "Linear": "Linear",
+      "Fixed": "Fixed",
+      "Adjustable": "Adjustable",
+      "Buck": "Buck",
+      "Boost": "Boost",
+      "Buck-Boost": "Buck-boost",
+      "Analog": "Analog"
+    }
   },
   "movement": {
     "create": "Added",

@@ -117,7 +117,7 @@ await scenario('labels, export, a KiCad parts list and auto-categorize', { local
   await page.getByRole('button', { name: 'Choose a file' }).click();
   await page.getByRole('button', { name: 'Build parts list from it' }).click();
   const bomDialog = page.getByRole('dialog', { name: 'Parts list from the schematic' });
-  check('the schematic matches two parts and reports one it cannot match', await bomDialog.getByText('2 parts on the schematic match your inventory; 1 do not.').isVisible());
+  check('the schematic matches two parts and reports one it cannot match', await bomDialog.getByText('4 symbols on the schematic, 4 pieces for one board.').isVisible() && await bomDialog.getByText('1 piece is not in your inventory').isVisible());
   await bomDialog.getByRole('button', { name: 'Add 2 lines' }).click();
   await page.waitForTimeout(500);
   const [project] = await h.call('list_projects', {});

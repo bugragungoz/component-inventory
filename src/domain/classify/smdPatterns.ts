@@ -1,4 +1,4 @@
-// Ported from the old app (src/modules/smd_part_patterns.js, rebuild-prep). Data and order are unchanged.
+// Ported from the old app (src/modules/smd_part_patterns.js, rebuild-prep).
 import type { PartPattern } from './types';
 
 /**
@@ -10,9 +10,10 @@ import type { PartPattern } from './types';
 const SMD_PKG = '0201|0402|0603|0805|1206|1210|1812|2010|2512';
 
 export const SMD_PART_PATTERNS: PartPattern[] = [
-  // Yageo / Uniroyal chip resistors: 0805S8J0104KT5E, 0805W8F4702T5E
+  // Royal Ohm / Uniroyal chip resistors (0805S8J0104KT5E, 0805W8F4702T5E) and plain values (0805 10K).
+  // A size alone says nothing: "0805 100nF" is a capacitor and "0603 LED" an LED.
   {
-    pattern: new RegExp(`^(${SMD_PKG})[A-Z0-9]{2,}`),
+    pattern: new RegExp(`^(${SMD_PKG})(?:[SW][0-9A-Z][FJDG]\\d{3}|\\d+(?:R|K|M)\\d{0,2}(?:OHM)?(?:%?\\d%?)?$)`),
     result: { category: 'Resistors', subcategory: 'SMD', description: 'SMD Chip Resistor' },
   },
   // Yageo RC series: RC0805FR-0710KL
@@ -92,7 +93,7 @@ export const SMD_PART_PATTERNS: PartPattern[] = [
   // SMD small-signal / Schottky suffix W
   {
     pattern: /^1N4148W/,
-    result: { category: 'Diodes', subcategory: 'Small Signal', package: 'SOD-123', description: 'SMD Small Signal Diode' },
+    result: { category: 'Diodes', subcategory: 'Signal', package: 'SOD-123', description: 'SMD Small Signal Diode' },
   },
   // PCB / copper clad (Turkish supplier descriptions in part code)
   {
@@ -101,13 +102,8 @@ export const SMD_PART_PATTERNS: PartPattern[] = [
   },
   // Zero-ohm jumper / fusible resistor links
   {
-    pattern: new RegExp(`^(${SMD_PKG})0{2,3}[A-Z0-9]*`),
+    pattern: new RegExp(`^(${SMD_PKG})0{2,3}[A-Z]{0,4}$`),
     result: { category: 'Resistors', subcategory: 'SMD', description: 'SMD Zero-Ohm Jumper' },
-  },
-  // Vishay Dale WSL / NH
-  {
-    pattern: /^NH[A-Z0-9]{3,}/,
-    result: { category: 'Resistors', subcategory: 'SMD', manufacturer: 'Vishay', description: 'SMD Resistor' },
   },
   // Kemet / Yageo inductor-style cap codes that look like passives
   {
@@ -124,10 +120,10 @@ export const SMD_PART_PATTERNS: PartPattern[] = [
     pattern: /^NSR[0-9]/,
     result: { category: 'Diodes', subcategory: 'Schottky', description: 'SMD Schottky Diode' },
   },
-  // Infineon BCR current regulator (often miscategorized)
+  // Infineon LED current drivers. Other BCR numbers are transistors (BCR133) or triacs (BCR16PM).
   {
-    pattern: /^BCR[0-9]/,
-    result: { category: 'ICs', subcategory: 'Linear Regulator', manufacturer: 'Infineon', description: 'Linear Current Regulator' },
+    pattern: /^BCR4[0-3]\d/,
+    result: { category: 'ICs', subcategory: 'LED Driver', manufacturer: 'Infineon', description: 'LED Driver' },
   },
   // NXP PMEG Schottky
   {
@@ -136,31 +132,11 @@ export const SMD_PART_PATTERNS: PartPattern[] = [
   },
   // Kingbright / Everlight LED chip LEDs
   {
-    pattern: /^APT[0-9]/,
-    result: { category: 'Diodes', subcategory: 'LED', description: 'SMD LED' },
+    pattern: /^APT(1608|2012|3216)/,
+    result: { category: 'LEDs', subcategory: 'Indicator', description: 'SMD LED' },
   },
   {
     pattern: /^EAST[0-9]/,
-    result: { category: 'Diodes', subcategory: 'LED', manufacturer: 'Everlight', description: 'SMD LED' },
+    result: { category: 'LEDs', subcategory: 'Indicator', manufacturer: 'Everlight', description: 'SMD LED' },
   },
 ];
-
-/**
- * Match a normalised part code (uppercase, no spaces/dashes) against SMD patterns.
- * @param {string} key
- * @returns {object|null}
- */
-export function matchSmdPartCode(key: string): PartPattern['result'] | null {
-  if (!key) return null;
-  for (const { pattern, result } of SMD_PART_PATTERNS) {
-    const m = pattern.exec(key);
-    if (!m) continue;
-    const out: PartPattern['result'] = { ...result };
-    // Derive package from EIA size prefix when not set (e.g. 0805S8J...)
-    if (!out.package && m[1] && /^0?\d{4}$/.test(m[1])) {
-      out.package = m[1].replace(/^0/, '') || m[1];
-    }
-    return out;
-  }
-  return null;
-}
