@@ -134,9 +134,9 @@ fn undo_reverses_only_that_batch() {
     assert_eq!(batches.iter().find(|b| b.id == first.batch_id).unwrap().status, "undone");
     assert_eq!(batches.iter().find(|b| b.id == second.batch_id).unwrap().status, "applied");
     let u2 = api::undo_import(&core, IdArgs { id: second.batch_id }).unwrap();
-    // C goes. A was there before the second import, so it stays, with no piece left.
-    assert_eq!(u2.deleted, 1);
-    assert_eq!((qty(&core, "A"), qty(&core, "C")), (Some(0), None));
+    // Both go: nothing but the two imports brought A, as when they are undone the other way round.
+    assert_eq!(u2.deleted, 2);
+    assert_eq!((qty(&core, "A"), qty(&core, "C")), (None, None));
 }
 
 #[test]
