@@ -127,6 +127,20 @@ fn record(state: &mut Option<Value>, name: &str, value: &Value) {
     }
 }
 
+/// A part as a record says it was. A record that knows a few fields or none has the others from `part`.
+fn state_on(part: &Component, state: &Option<Value>) -> Result<Component> {
+    let mut out = serde_json::to_value(part)?;
+    for (name, value) in state.iter().filter_map(Value::as_object).flatten() {
+        match value {
+            Value::Object(values) if state.as_ref().is_some_and(|s| s.get("part_code").is_none()) => {
+                values.iter().for_each(|(key, v)| set_field(&mut out, &format!("{name}.{key}"), v.clone()));
+            }
+            _ => out[name] = value.clone(),
+        }
+    }
+    Ok(serde_json::from_value(out)?)
+}
+
 /// What an import did to one part.
 struct Effect {
     /// Pieces it added; less than 0 when it set a lower count.
@@ -365,6 +379,9 @@ impl Undo<'_> {
     fn take_away(&mut self, it: Item) -> Result<()> {
         let mut effect = Effect { pieces: it.qty_after, fields: Vec::new() };
         let later = self.take_out_of_later(it.component_id, &mut effect, None)?;
+        if later.touched {
+            self.hand_on(&it)?;
+        }
         let Some(today) = self.today(it.component_id)? else {
             self.note(&it.part_code, "deleted_since", None);
             return Ok(());
@@ -401,6 +418,27 @@ impl Undo<'_> {
             }
         }
         Ok(())
+    }
+
+    /// The part `made` stays because a later import has it too: without this import, that one would have
+    /// made it. Its record says so from now on, so that undoing it as well takes the part away. Not when
+    /// the part was changed by hand, or had pieces from elsewhere, before that import.
+    fn hand_on(&self, made: &Item) -> Result<()> {
+        let condition = "i.component_id = ?1 AND i.batch_id > ?2 AND b.status = 'applied'";
+        let Some(mut it) = items(self.tx, condition, [made.component_id, self.batch])?.into_iter().next() else { return Ok(()) };
+        let new = made.made()?;
+        let found = state_on(&new, &it.before)?;
+        let pieces = if it.mode == "add" { it.qty_after - it.qty_before } else { it.qty_after };
+        let from_elsewhere = it.mode != "add" && it.qty_before != 0;
+        if !matches!(it.action.as_str(), "updated" | "unchanged") || from_elsewhere || changes(&new, &found).iter().any(|f| f.field != "quantity")
+        {
+            return Ok(());
+        }
+        let left = Component { quantity: pieces, ..state_on(&found, &it.after)? };
+        it.action = "created".into();
+        (it.qty_before, it.qty_after) = (0, pieces);
+        (it.before, it.after) = (None, Some(serde_json::to_value(left)?));
+        save_item(self.tx, &it)
     }
 
     /// A part that was there before the import: its count and fields go back, the part stays.
