@@ -1,33 +1,34 @@
 /**
- * Import: pick or drop a file (or arrive from the extension), review every line, choose how to
- * apply it, then write it in one step that can be undone. Past imports are listed with Undo.
+ * Import: pick or drop files (or arrive from the extension), review every line, choose how to
+ * apply them, then write them in one step that can be undone. Past imports are listed with Undo.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../../api/commands';
-import type { ImportBatch, ImportMode, ImportResult, UndoResult } from '../../api/types';
+import type { Component } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Select } from '../../components/Field';
 import { Icon } from '../../components/Icon';
-import { Badge, EmptyState, Note, Spinner, Tabs } from '../../components/Misc';
+import { Badge, Note, Spinner, Tabs } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { chooseField, IMPORT_FIELDS, type ColumnMap, type ColumnTarget } from '../../domain/importCore';
+import { chooseField, IMPORT_FIELDS, type ColumnTarget } from '../../domain/importCore';
 import { parseUserQuantity } from '../../domain/number';
 import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
-import { components, customColumns, loadInventory } from '../../state/inventory';
-import { toast } from '../../state/toasts';
-import { view } from '../../state/ui';
+import { components, customColumns } from '../../state/inventory';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
+import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierImport } from './apply';
 import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
-import { importRows, planImport } from './plan';
-import { changeLines, ImportReadError, importBusy, pendingDraft, readFile, remap, switchSheet } from './sources';
+import { partLookup, planImport, type RemovedPart, type Stock } from './plan';
+import { Done, DoneStrip, History, UndoDialog } from './Result';
+import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, switchSheet, waitingCount } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
 const REVIEW_STEP = 200;
-/** Lines that gave no part are listed up to here; a file whose columns nobody mapped yet has them all. */
-const SKIPPED_SHOWN = 100;
+/** Long lists beside the review (lines that gave no part, parts that go) are drawn up to here. */
+const LIST_SHOWN = 100;
+/** Column names in one sentence. */
+const COLUMNS_NAMED = 8;
 
 /** A column as the owner knows it; one without a header has its place as a name. */
 function columnLabel(name: string): string {
@@ -37,6 +38,7 @@ function columnLabel(name: string): string {
 
 /** Names in a sentence, each in quotation marks. */
 const quoted = (names: string[]) => formatList(names.map((n) => t('import.quoted', { name: n })));
+const quotedColumns = (names: string[]) => someCodes(names.map((n) => t('import.quoted', { name: columnLabel(n) })), COLUMNS_NAMED);
 
 function reasonText(r: Reason): string {
   switch (r.code) {
@@ -86,21 +88,22 @@ export function whyText(r: DraftRow): string {
   return [head, ...r.why.map(reasonText)].join('\n');
 }
 
+/** Files that could not be read, each with the reason. */
+function ReadErrors() {
+  return (
+    <>
+      {readErrors.value.map(({ name, error }, i) => (
+        <Note key={i} tone="warn" icon="alert" title={name}>{error instanceof ImportReadError ? t(error.key, error.params) : errorMessage(error)}</Note>
+      ))}
+    </>
+  );
+}
+
 function SourcePicker() {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const open = async (file: File) => {
-    setError(null);
-    importBusy.value = file.name;
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      pendingDraft.value = await readFile(file.name, bytes);
-    } catch (e) {
-      setError(e instanceof ImportReadError ? t(e.key, e.params) : errorMessage(e));
-    } finally {
-      importBusy.value = null;
-    }
+  const open = (files: FileList | null | undefined) => {
+    if (files?.length) void openFiles([...files]);
   };
   return (
     <div class="import-start">
@@ -111,18 +114,17 @@ function SourcePicker() {
         onDrop={(e) => {
           e.preventDefault();
           setDrag(false);
-          const f = e.dataTransfer?.files?.[0];
-          if (f) void open(f);
+          open(e.dataTransfer?.files);
         }}
       >
         <Icon name="import" size={32} />
         <h2>{t('import.dropTitle')}</h2>
         <p class="muted">{t('import.dropBody')}</p>
         <Button variant="primary" icon="folder" onClick={() => input.current?.click()} disabled={!!importBusy.value}>{t('import.choose')}</Button>
-        <input ref={input} type="file" accept={ACCEPT} class="sr-only" tabIndex={-1} aria-hidden="true"
-          onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; if (f) void open(f); }} />
+        <input ref={input} type="file" multiple accept={ACCEPT} class="sr-only" tabIndex={-1} aria-hidden="true"
+          onChange={(e) => { const el = e.currentTarget as HTMLInputElement; open(el.files); el.value = ''; }} />
         {importBusy.value ? <p class="muted"><Spinner label={t('common.loading')} /> {t('import.reading', { name: importBusy.value })}</p> : null}
-        {error ? <Note tone="warn" icon="alert">{error}</Note> : null}
+        <ReadErrors />
       </div>
       <div class="source-grid">
         <div class="source-card">
@@ -146,7 +148,7 @@ function SourcePicker() {
 }
 
 /** The sheets of a workbook, each with a switch: a hidden one or a second list is read only if the owner says so. (added) */
-function Sheets({ draft, onSwitch }: { draft: Draft; onSwitch: (at: number, on: boolean) => void }) {
+function Sheets({ draft }: { draft: Draft }) {
   if (!draft.table) return null;
   const { tables, repeats } = draft.table;
   return (
@@ -157,7 +159,7 @@ function Sheets({ draft, onSwitch }: { draft: Draft; onSwitch: (at: number, on: 
           <p class="muted">{t('import.sheets.body')}</p>
           {tables.map((s, i) => (
             <div class="review-sheet" key={i}>
-              <Checkbox label={s.name} checked={s.on} onChange={(on) => onSwitch(i, on)} />
+              <Checkbox label={s.name} checked={s.on} onChange={(on) => void switchSheet(i, on)} />
               <span class="muted small">{t('import.review.lineCount', { count: s.rows.length })}{s.hidden ? ` · ${t('import.sheets.hidden')}` : ''}</span>
             </div>
           ))}
@@ -168,7 +170,22 @@ function Sheets({ draft, onSwitch }: { draft: Draft; onSwitch: (at: number, on: 
   );
 }
 
-function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: ColumnMap) => void }) {
+/** Which column gave the count when several could, and the columns that nothing was read from. */
+function ColumnNotes({ draft }: { draft: Draft }) {
+  if (!draft.table) return null;
+  const { map, counts, unread } = draft.table;
+  if (!Object.values(map).some((f) => f)) return <Note tone="warn" icon="alert">{t('import.mapping.unknown')}</Note>;
+  const taken = counts.find((c) => map[c] === 'quantity');
+  const others = counts.filter((c) => c !== taken);
+  return (
+    <>
+      {taken && others.length ? <p class="muted">{t('import.mapping.counts', { column: columnLabel(taken), others: quotedColumns(others) })}</p> : null}
+      {unread.length ? <p class="muted">{t('import.mapping.unread', { columns: quotedColumns(unread) })}</p> : null}
+    </>
+  );
+}
+
+function ColumnMapper({ draft }: { draft: Draft }) {
   if (!draft.table) return null;
   const { map, columns, tables } = draft.table;
   const raw = tables.flatMap((s) => (s.on ? s.rows : []));
@@ -185,7 +202,7 @@ function ColumnMapper({ draft, onChange }: { draft: Draft; onChange: (map: Colum
               <span class="muted truncate mono small" title={sample(c)}>{sample(c) || '-'}</span>
             </div>
             <Select label={t('import.mapping.fieldFor', { column: columnLabel(c) })} hideLabel value={map[c] ?? ''}
-              onValue={(v) => onChange(chooseField(raw, map, c, (v || null) as ColumnTarget | null))}
+              onValue={(v) => void remap(chooseField(raw, map, c, (v || null) as ColumnTarget | null))}
               options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) })), ...customColumns.value.map((f) => ({ value: f.col_key, label: f.col_label }))]} />
           </div>
         ))}
@@ -200,32 +217,39 @@ function SkippedLines({ draft }: { draft: Draft }) {
   if (!count) return null;
   const title = t('import.review.skipped', { count });
   if (!draft.skipped.length) return <p class="muted">{title}</p>;
-  const more = count - Math.min(draft.skipped.length, SKIPPED_SHOWN);
+  const more = count - Math.min(draft.skipped.length, LIST_SHOWN);
   return (
-    <details class="details skipped-lines">
+    <details class="details">
       <summary>{title}</summary>
-      <ul>
-        {draft.skipped.slice(0, SKIPPED_SHOWN).map((line, i) => <li key={i}>{line}</li>)}
+      <ul class="review-list">
+        {draft.skipped.slice(0, LIST_SHOWN).map((line, i) => <li key={i}>{line}</li>)}
         {more ? <li class="muted">{t('import.review.skippedMore', { count: more })}</li> : null}
       </ul>
     </details>
   );
 }
 
-function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (key: string, change: Edit) => void; existing: number | null }) {
+/** The category that the part has after the import: its own, unless the list says another one. */
+function shownCategory(r: DraftRow, part: Component | null, adding: boolean): string {
+  const own = part?.category ?? '';
+  return (own && own !== UNCATEGORIZED && (adding || !r.category || r.suggested.includes('category')) ? own : r.category) || UNCATEGORIZED;
+}
+
+function ReviewRow({ r, stock, idle, category }: { r: DraftRow; stock: Stock | undefined; idle: boolean; category: string }) {
   const [unitsText, setUnitsText] = useState(r.units === null ? '' : String(r.units));
   const [packText, setPackText] = useState(String(r.pack));
   useEffect(() => setUnitsText(r.units === null ? '' : String(r.units)), [r.units]);
   useEffect(() => setPackText(String(r.pack)), [r.pack]);
   const look = needsLook(r);
   const p = pieces(r);
+  const said = idle ? [t('import.issue.addsNothing'), ...remarks(r)] : remarks(r);
+  const change = (edit: Edit) => void changeLines([r.key], edit);
   const commitUnits = () => {
-    const n = unitsText.trim() ? parseUserQuantity(unitsText, locale.value) : null;
-    if (n === null || n < 0) {
-      setUnitsText(r.units === null ? '' : String(r.units));
-      return;
-    }
-    onChange(r.key, { units: n });
+    const was = r.units === null ? '' : String(r.units);
+    if (unitsText.trim() === was) return;
+    const n = parseUserQuantity(unitsText, locale.value);
+    if (n === null || n < 0) setUnitsText(was);
+    else change({ units: n });
   };
   const commitPack = () => {
     const n = parseUserQuantity(packText, locale.value);
@@ -233,26 +257,28 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (key: str
       setPackText(String(r.pack));
       return;
     }
-    if (n !== r.pack) onChange(r.key, { pack: n });
+    if (n !== r.pack) change({ pack: n });
   };
+  const counts = stock ? { now: formatNumber(stock.now ?? 0), after: formatNumber(stock.after) } : null;
   return (
     <tr class={[!r.include && 'is-excluded', look && r.include && 'needs-look'].filter(Boolean).join(' ')}>
-      <td class="col-check"><Checkbox label={t('import.review.include', { name: r.part_code || r.name })} hideLabel checked={r.include} onChange={(on) => onChange(r.key, { include: on })} /></td>
+      <td class="col-check"><Checkbox label={t('import.review.include', { name: r.part_code || r.name })} hideLabel checked={r.include} onChange={(on) => change({ include: on })} /></td>
       <td class="col-flag">
         {look ? (
-          <span class="row-flag tone-warn" title={remarks(r).join('\n')}><Icon name="alert" size={15} /><span class="sr-only">{t('import.review.check')}</span></span>
+          <span class="row-flag tone-warn" title={said.join('\n')}><Icon name="alert" size={15} /><span class="sr-only">{t('import.review.check')}</span></span>
         ) : (
-          <span class="row-flag tone-ok" title={remarks(r).join('\n') || t('import.review.ok')}><Icon name="checkCircle" size={15} /><span class="sr-only">{t('import.review.ok')}</span></span>
+          <span class="row-flag tone-ok" title={said.join('\n') || t('import.review.ok')}><Icon name="checkCircle" size={15} /><span class="sr-only">{t('import.review.ok')}</span></span>
         )}
       </td>
       <td class="col-code">
         <input class="bg-input cell-input mono" value={r.part_code} aria-label={t('import.review.codeFor', { name: r.name || r.part_code })} spellcheck={false}
-          onChange={(e) => onChange(r.key, { part_code: (e.currentTarget as HTMLInputElement).value.trim() })} />
+          onChange={(e) => change({ part_code: (e.currentTarget as HTMLInputElement).value.trim() })} />
       </td>
       <td class="col-name">
         <div class="review-name">
           <span class="truncate" title={r.name}>{r.name || r.description}</span>
-          {remarks(r).length ? <span class="review-issues muted small">{remarks(r).join(' · ')}</span> : null}
+          {counts ? <span class="review-after num small">{t(stock!.now === null ? 'import.review.newAfter' : 'import.review.nowAfter', counts)}</span> : null}
+          {said.length ? <span class="review-issues muted small">{said.join(' · ')}</span> : null}
         </div>
       </td>
       <td class="is-end col-units">
@@ -267,24 +293,62 @@ function ReviewRow({ r, onChange, existing }: { r: DraftRow; onChange: (key: str
       <td class="is-end num col-pieces">
         <span class="why" title={whyText(r)} tabIndex={0} aria-label={whyText(r)}>{p === null ? '?' : formatNumber(p)}</span>
       </td>
-      <td class="muted truncate col-cat">{categoryLabel(r.category || UNCATEGORIZED)}</td>
-      <td class="is-end num muted col-stock">{existing === null ? <Badge tone="info">{t('import.review.new')}</Badge> : t('import.review.inStock', { count: existing })}</td>
+      <td class="muted truncate col-cat">{categoryLabel(category)}</td>
+      <td class="is-end num muted col-stock">{!counts ? '-' : stock!.now === null ? <Badge tone="info">{t('import.review.new')}</Badge> : counts.now}</td>
+      <td class="is-end num col-after">{counts?.after ?? '-'}</td>
     </tr>
   );
 }
 
+/** The parts that "Replace everything" takes out of the inventory, before the button is pressed. (added) */
+function RemovedParts({ removed }: { removed: RemovedPart[] }) {
+  if (!removed.length) return null;
+  return (
+    <section class="review-removed">
+      <h3>{t('import.removed.title', { count: removed.length })}</h3>
+      <ul class="review-list">
+        {removed.slice(0, LIST_SHOWN).map((r) => (
+          <li key={r.part_code}><span class="mono">{r.part_code}</span> <span class="muted">{t('status.pieces', { count: r.quantity })} · {t(`import.removed.${r.because}`)}</span></li>
+        ))}
+        {removed.length > LIST_SHOWN ? <li class="muted">{t('import.removed.more', { count: removed.length - LIST_SHOWN })}</li> : null}
+      </ul>
+    </section>
+  );
+}
+
+/** Says when the same parts came in with the same counts before; the owner may have ordered them twice. (added) */
+function Earlier({ draft }: { draft: Draft }) {
+  const [found, setFound] = useState<EarlierImport | null>(null);
+  useEffect(() => {
+    let current = true;
+    findEarlier(draft).then((e) => { if (current) setFound(e); }, () => {});
+    return () => { current = false; };
+  }, [draft.table?.map, draft.table?.tables]);
+  if (!found) return null;
+  const { batch, same, of } = found;
+  return <Note icon="info">{t('import.review.earlier', { count: same, of, when: formatDateTime(parseDbDate(batch.created_at)), source: batch.source_label })}</Note>;
+}
+
+async function cancelReview(draft: Draft): Promise<void> {
+  const changed = Object.keys(draft.edits).length;
+  if (changed && !(await confirm({ title: t('import.discardTitle'), body: t('import.discardBody', { count: changed }), confirmLabel: t('import.discardConfirm'), cancelLabel: t('import.discardKeep'), danger: true }))) return;
+  closeReview();
+}
+
 function Review({ draft }: { draft: Draft }) {
-  const rows = draft.rows;
-  const [mode, setMode] = useState<ImportMode>('add');
+  const { rows, mode } = draft;
   const [filter, setFilter] = useState<'all' | 'check'>('all');
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<ImportResult | null>(null);
-  const plan = useMemo(() => planImport(rows, mode, components.value), [rows, mode, components.value]);
+  const parts = components.value;
+  const plan = useMemo(() => planImport(rows, mode, parts), [rows, mode, parts]);
+  const partOf = useMemo(() => partLookup(parts), [parts]);
   const sum = totals(rows, plan);
-  const shown = filter === 'check' ? rows.filter((r) => needsLook(r) || r.units === null) : rows;
+  const writing = applying.value;
+  const toCheck = rows.filter((r) => needsLook(r) || r.units === null);
+  const shown = filter === 'check' ? toCheck : rows;
+  const ticked = shown.filter((r) => r.include).length;
   // A long file (an old inventory sheet) is drawn in steps, so the review opens at once.
   const [limit, setLimit] = useState(REVIEW_STEP);
-  useEffect(() => setLimit(REVIEW_STEP), [draft, filter]);
+  useEffect(() => setLimit(REVIEW_STEP), [filter]);
   const visible = shown.length > limit ? shown.slice(0, limit) : shown;
   const moreRef = useRef<HTMLTableRowElement>(null);
   const hasMore = visible.length < shown.length;
@@ -298,28 +362,8 @@ function Review({ draft }: { draft: Draft }) {
     return () => io.disconnect();
   }, [hasMore, limit]);
 
-  const apply = async () => {
-    const lines = importRows({ ...draft, mode }, components.value);
-    if (!lines.length) return;
-    if (mode === 'replace') {
-      const ok = await confirm({ title: t('import.replaceTitle'), body: t('import.replaceBody', { count: components.value.length }), confirmLabel: t('import.replaceConfirm'), cancelLabel: t('common.cancel'), danger: true });
-      if (!ok) return;
-    }
-    setBusy(true);
-    try {
-      const r = await api.applyImport({ source_label: draft.label, source_kind: draft.kind, mode, rows: lines });
-      await loadInventory();
-      setResult(r);
-    } catch (e) {
-      toast(errorMessage(e), { tone: 'warn' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (result) return <Done result={result} label={draft.label} />;
   return (
-    <div class="review">
+    <div class="review" inert={!!writing} aria-busy={!!writing}>
       <header class="review-head">
         <div>
           <h2>{t('import.review.title', { source: draft.label })}</h2>
@@ -331,17 +375,21 @@ function Review({ draft }: { draft: Draft }) {
           </p>
         </div>
         <span class="grow" />
-        <Button variant="quiet" onClick={() => { pendingDraft.value = null; }} disabled={busy}>{t('common.cancel')}</Button>
+        <Button variant="quiet" onClick={() => void cancelReview(draft)}>{t('common.cancel')}</Button>
       </header>
-      <Sheets draft={draft} onSwitch={(at, on) => void switchSheet(draft, at, on).then((d) => { pendingDraft.value = d; })} />
-      <ColumnMapper draft={draft} onChange={(map) => void remap(draft, map).then((d) => { pendingDraft.value = d; })} />
+      {waitingCount.value ? <p class="muted">{t('import.waiting', { count: waitingCount.value })}</p> : null}
+      <ReadErrors />
+      <Earlier draft={draft} />
+      <Sheets draft={draft} />
+      <ColumnNotes draft={draft} />
+      <ColumnMapper draft={draft} />
       <SkippedLines draft={draft} />
-      <Tabs value={filter} onChange={setFilter} label={t('import.review.filter')} tabs={[{ value: 'all', label: t('import.review.all'), count: rows.length }, { value: 'check', label: t('import.review.checkTab'), count: rows.filter((r) => needsLook(r) || r.units === null).length }]} />
+      <Tabs value={filter} onChange={setFilter} label={t('import.review.filter')} tabs={[{ value: 'all', label: t('import.review.all'), count: rows.length }, { value: 'check', label: t('import.review.checkTab'), count: toCheck.length }]} />
       <div class="review-table-wrap">
         <table class="data-table review-table">
           <thead>
             <tr>
-              <th scope="col" class="col-check"><Checkbox label={t('table.selectAll')} hideLabel checked={rows.every((r) => r.include)} indeterminate={rows.some((r) => r.include) && !rows.every((r) => r.include)} onChange={(on) => void changeLines(rows.map((r) => r.key), { include: on })} /></th>
+              <th scope="col" class="col-check"><Checkbox label={t('table.selectAll')} hideLabel checked={ticked > 0 && ticked === shown.length} indeterminate={ticked > 0 && ticked < shown.length} onChange={(on) => void changeLines(shown.map((r) => r.key), { include: on })} /></th>
               <th scope="col" class="col-flag"><span class="sr-only">{t('import.review.status')}</span></th>
               <th scope="col" class="col-code">{fieldLabel('part_code')}</th>
               <th scope="col" class="col-name">{t('import.review.name')}</th>
@@ -350,130 +398,63 @@ function Review({ draft }: { draft: Draft }) {
               <th scope="col" class="is-end col-pieces">{t('import.review.pieces')}</th>
               <th scope="col" class="col-cat">{fieldLabel('category')}</th>
               <th scope="col" class="is-end col-stock">{t('import.review.stock')}</th>
+              <th scope="col" class="is-end col-after">{t('import.review.after')}</th>
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => <ReviewRow key={r.key} r={r} onChange={(key, change) => void changeLines([key], change)} existing={plan.lines.get(r.key)?.now ?? null} />)}
+            {visible.map((r) => <ReviewRow key={r.key} r={r} stock={plan.stock.get(r.key)} idle={plan.idle.has(r.key)} category={shownCategory(r, partOf(r.part_code), mode === 'add')} />)}
             {hasMore ? (
               <tr ref={moreRef} class="review-more">
-                <td colSpan={9} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>
+                <td colSpan={10} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>
               </tr>
             ) : null}
           </tbody>
         </table>
       </div>
+      <RemovedParts removed={plan.removed} />
       <footer class="review-foot">
         <div class="mode-choice" role="radiogroup" aria-label={t('import.mode.label')}>
           {(['add', 'sync', 'replace'] as const).map((m) => (
-            <label class="choice" key={m}>
+            <label class="choice" key={m} title={t(`import.mode.${m}.body`)}>
               <input type="radio" name="import-mode" checked={mode === m} onChange={() => setMode(m)} />
-              <span class="choice-text">
-                <strong>{t(`import.mode.${m}.title`)}</strong>
-                <span class="muted">{t(`import.mode.${m}.body`)}</span>
-              </span>
+              <span class="choice-text"><strong>{t(`import.mode.${m}.title`)}</strong></span>
             </label>
           ))}
         </div>
         <div class="review-apply">
-          <Note icon="backup">{t('import.backupNote')}</Note>
-          <Button variant="primary" icon="check" onClick={() => void apply()} disabled={busy || !sum.lines}>
+          {writing ? <span class="muted"><Spinner label={t('import.writing', { count: writing })} /> {t('import.writing', { count: writing })}</span> : null}
+          <Button variant="primary" icon="check" onClick={() => void applyDraft()} disabled={!!writing || !sum.lines}>
             {t('import.apply', { count: sum.lines })}
           </Button>
         </div>
+        <p class="review-mode muted small">{t(`import.mode.${mode}.body`)} {t('import.backupNote')}</p>
       </footer>
     </div>
   );
 }
 
-function undoNotes(r: UndoResult): string {
-  if (!r.notes.length) return '';
-  return r.notes.slice(0, 5).map((n) => t(`import.undoNote.${n.reason}`, { code: n.part_code })).join('\n');
-}
-
-async function undoBatch(batchId: number, label: string, after: () => void): Promise<void> {
-  const ok = await confirm({ title: t('import.undoTitle'), body: t('import.undoBody', { source: label }), confirmLabel: t('import.undo'), cancelLabel: t('common.cancel'), danger: true });
-  if (!ok) return;
-  try {
-    const r = await api.undoImport(batchId);
-    await loadInventory();
-    after();
-    const notes = undoNotes(r);
-    toast(t('import.undone', { count: r.reverted + r.deleted }) + (notes ? `\n${notes}` : ''), { tone: r.notes.length ? 'warn' : 'ok' });
-  } catch (e) {
-    toast(errorMessage(e), { tone: 'warn' });
-  }
-}
-
-function Done({ result, label }: { result: ImportResult; label: string }) {
-  const [undone, setUndone] = useState(false);
-  return (
-    <EmptyState icon="checkCircle" title={undone ? t('import.doneUndoneTitle') : t('import.doneTitle')}
-      actions={
-        <>
-          <Button variant="primary" icon="inventory" onClick={() => { pendingDraft.value = null; view.value = 'inventory'; }}>{t('import.showInventory')}</Button>
-          {!undone ? <Button icon="undo" onClick={() => void undoBatch(result.batch_id, label, () => setUndone(true))}>{t('import.undo')}</Button> : null}
-          <Button variant="quiet" onClick={() => { pendingDraft.value = null; }}>{t('import.another')}</Button>
-        </>
-      }>
-      {undone ? t('import.doneUndoneBody') : t('import.doneBody', { count: result.created, updated: result.updated, pieces: t('status.pieces', { count: result.pieces }) })}
-    </EmptyState>
-  );
-}
-
-function History() {
-  const [list, setList] = useState<ImportBatch[] | null>(null);
-  const reload = () => api.listImports().then(setList, () => setList([]));
-  useEffect(() => { void reload(); }, [components.value.length]);
-  if (!list) return <Spinner label={t('common.loading')} />;
-  if (!list.length) return <p class="muted">{t('import.history.empty')}</p>;
-  return (
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th scope="col">{t('import.history.when')}</th>
-          <th scope="col">{t('import.history.source')}</th>
-          <th scope="col">{t('import.history.mode')}</th>
-          <th scope="col" class="is-end">{t('import.history.result')}</th>
-          <th scope="col"><span class="sr-only">{t('table.actions')}</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {list.map((b) => (
-          <tr key={b.id} class={b.status === 'undone' ? 'is-excluded' : undefined}>
-            <td>{formatDateTime(parseDbDate(b.created_at))}</td>
-            <td class="truncate" title={b.source_label}>{b.source_label}</td>
-            <td>{t(`import.mode.${b.mode}.title`)}</td>
-            <td class="is-end num muted">{t('import.history.counts', { created: b.created, updated: b.updated, pieces: t('status.pieces', { count: b.pieces }) })}</td>
-            <td class="is-end">
-              {b.status === 'undone' ? <Badge tone="muted">{t('import.history.undone')}</Badge> : (
-                <Button size="sm" variant="quiet" icon="undo" onClick={() => void undoBatch(b.id, b.source_label, () => void reload())}>{t('import.undo')}</Button>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 export function ImportView() {
   const draft = pendingDraft.value;
+  const done = lastImport.value;
   return (
     <div class="view import-view">
       <header class="toolbar">
         <h1 class="view-title">{t('nav.import')}</h1>
       </header>
       <div class="view-body">
-        {draft ? <Review draft={draft} /> : (
+        {draft ? (
+          <>
+            {done ? <DoneStrip done={done} /> : null}
+            <Review key={draft.id} draft={draft} />
+          </>
+        ) : done ? <Done done={done} /> : (
           <>
             <SourcePicker />
-            <section class="import-history">
-              <h2 class="section-title">{t('import.history.title')}</h2>
-              <History />
-            </section>
+            <History />
           </>
         )}
       </div>
+      <UndoDialog />
     </div>
   );
 }

@@ -24,13 +24,11 @@ export function partLookup<T extends Part>(parts: readonly T[]): (code: string) 
   return (code) => exact.get(code.trim()) ?? folded.get(code.trim().toUpperCase()) ?? null;
 }
 
-export interface PlannedLine {
+export interface Stock {
   /** The stock of the part now; null for a new part. */
   now: number | null;
   /** Its stock after the import, with every line of the same code. */
   after: number;
-  /** The count that this line sends. */
-  quantity: number;
 }
 
 export interface RemovedPart {
@@ -40,10 +38,14 @@ export interface RemovedPart {
 }
 
 export interface Plan {
-  /** The lines that are written, by key. */
-  lines: Map<string, PlannedLine>;
+  /** The lines that are written, by key, with the count that each of them sends. */
+  lines: Map<string, number>;
   /** Lines of "Add to stock" that have nothing to add to a part that is there. */
   idle: Set<string>;
+  /** The stock of a line's part, also of a line that is not written. A left out line of a new part has none. */
+  stock: Map<string, Stock>;
+  /** How many parts are new. */
+  fresh: number;
   removed: RemovedPart[];
 }
 
@@ -57,11 +59,12 @@ export function planImport(rows: DraftRow[], mode: ImportMode, parts: readonly P
     if (g) g.push(r);
     else groups.set(k, [r]);
   }
-  const plan: Plan = { lines: new Map(), idle: new Set(), removed: [] };
-  const kept = new Set<number>();
+  const plan: Plan = { lines: new Map(), idle: new Set(), stock: new Map(), fresh: 0, removed: [] };
+  /** The parts that are written, with their stock afterwards. */
+  const kept = new Map<number, number>();
   for (const group of groups.values()) {
-    for (const r of group) kept.add(find(r.part_code)?.id ?? 0);
     const now = find(group[0]!.part_code)?.quantity ?? null;
+    if (now === null) plan.fresh++;
     // Without a count column one piece is assumed, for a part that has no count anywhere else.
     const counted = group.some((r) => !isAssumed(r));
     const counts = group.map((r, i) => {
@@ -72,8 +75,14 @@ export function planImport(rows: DraftRow[], mode: ImportMode, parts: readonly P
     const after = counts.reduce((a, b) => a + b, mode === 'add' ? now ?? 0 : 0);
     group.forEach((r, i) => {
       if (mode === 'add' && now !== null && !counts[i]) plan.idle.add(r.key);
-      else plan.lines.set(r.key, { now, after, quantity: counts[i]! });
+      else plan.lines.set(r.key, counts[i]!);
+      plan.stock.set(r.key, { now, after });
+      kept.set(find(r.part_code)?.id ?? 0, after);
     });
+  }
+  for (const r of rows) {
+    const part = plan.stock.has(r.key) ? null : find(r.part_code);
+    if (part) plan.stock.set(r.key, { now: part.quantity, after: kept.get(part.id) ?? (mode === 'replace' ? 0 : part.quantity) });
   }
   if (mode === 'replace') {
     const why = new Map<number, RemovedPart['because']>();
@@ -92,10 +101,10 @@ export function planImport(rows: DraftRow[], mode: ImportMode, parts: readonly P
 /** The lines of a plan as the Rust side takes them, in the order of the list. */
 export function toImportRows(rows: DraftRow[], plan = planImport(rows, 'add', [])): ImportRow[] {
   return rows.flatMap((r) => {
-    const line = plan.lines.get(r.key);
-    return line ? [{
+    const quantity = plan.lines.get(r.key);
+    return quantity !== undefined ? [{
       part_code: r.part_code.trim(),
-      quantity: line.quantity,
+      quantity,
       category: r.category, subcategory: r.subcategory, package: r.package, manufacturer: r.manufacturer, mpn: r.mpn, location: r.location,
       preferred_supplier: r.preferred_supplier, description: r.description, datasheet_url: r.datasheet_url, notes: r.notes, resistance: r.resistance, tolerance: r.tolerance,
       voltage_max: r.voltage_max, current_max: r.current_max, power_rating: r.power_rating, unit_price: r.unit_price,
@@ -126,8 +135,8 @@ function keepUnread(row: ImportRow, part: Component, read: ReadonlySet<ColumnTar
 }
 
 /** What is sent for the draft as it stands. */
-export function importRows(d: Draft, parts: readonly Component[]): ImportRow[] {
-  const rows = toImportRows(d.rows, planImport(d.rows, d.mode, parts));
+export function importRows(d: Draft, parts: readonly Component[], plan = planImport(d.rows, d.mode, parts)): ImportRow[] {
+  const rows = toImportRows(d.rows, plan);
   if (d.mode !== 'replace') return rows;
   const find = partLookup(parts);
   const read = new Set<ColumnTarget>(d.table ? Object.values(d.table.map).filter((f) => f !== null) : CINV_FIELDS);

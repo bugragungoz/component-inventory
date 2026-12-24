@@ -586,7 +586,7 @@
     "failed": "Otomatik yedek alınamadı. {error}"
   },
   "import": {
-    "dropTitle": "Dosyayı buraya bırakın",
+    "dropTitle": "Dosyaları buraya bırakın",
     "dropBody": "PDF'ye yazdırılmış bir sipariş ya da sepet sayfası, bir Excel veya CSV listesi ya da tarayıcı eklentisinden bir .cinv.json dosyası.",
     "choose": "Dosya seç",
     "reading": "{name} okunuyor",
@@ -620,7 +620,8 @@
         "no-valid-items": "Dosyadaki satırların hiçbiri okunamadı."
       },
       "linkFailed": "Hata: eklentiden gelen liste açılamadı ({error}). Eklenti panelinde Dosya olarak kaydet'i kullanıp dosyayı buraya bırakın.",
-      "tooManyLines": "Dosyada {lines} satır var; bir seferde en çok {max} satır içe aktarılabilir. Dosyayı bölün."
+      "tooManyLines": "Dosyada {lines} satır var; bir seferde en çok {max} satır içe aktarılabilir. Dosyayı bölün.",
+      "refused": "{n}. satır ({code}) içe aktarılamıyor. Hiçbir şey yazılmadı: satırı düzeltin ya da dışarıda bırakın."
     },
     "linkReceived": {
       "one": "{shop} siparişinden {count} satır incelemeye hazır.",
@@ -634,7 +635,10 @@
       "body": "Dosyadaki her sütunun hangi alanı dolduracağı. “Yok say” seçilen sütunlar okunmaz.",
       "fieldFor": "{column} sütunu için alan",
       "ignore": "Yok say",
-      "column": "Sütun {n}"
+      "column": "Sütun {n}",
+      "unknown": "Hiçbir sütun adı tanınmadı. Parça kodunun ve adedin hangi sütunlarda olduğunu seçin.",
+      "unread": "Okunmayan sütunlar: {columns}",
+      "counts": "Adet “{column}” sütunundan alındı. Adet olabilecek diğer sütunlar: {others}."
     },
     "review": {
       "title": "İnceleme: {source}",
@@ -672,10 +676,6 @@
       "pieces": "Adet",
       "stock": "Stokta",
       "new": "Yeni",
-      "inStock": {
-        "one": "şimdi {count}",
-        "other": "şimdi {count}"
-      },
       "include": "{name} içe aktar",
       "check": "Bakılmalı",
       "ok": "Doğru görünüyor",
@@ -686,6 +686,13 @@
       "skippedMore": {
         "one": "ve {count} satır daha",
         "other": "ve {count} satır daha"
+      },
+      "after": "Sonra",
+      "nowAfter": "Şimdi {now}, sonra {after}",
+      "newAfter": "Yeni parça, sonra {after}",
+      "earlier": {
+        "one": "Bu listedeki {of} parçanın {count} tanesi aynı adetlerle zaten içe aktarılmış: {when}, {source}.",
+        "other": "Bu listedeki {of} parçanın {count} tanesi aynı adetlerle zaten içe aktarılmış: {when}, {source}."
       }
     },
     "why": {
@@ -725,7 +732,8 @@
       "noNumber": "{field}: “{raw}” bir sayı değil; boş bırakıldı.",
       "unsure": "Bu satır zor okundu: sayfayla karşılaştırın.",
       "codeTooLong": "Kod çok uzun: en çok {max} karakter olabilir. Kısaltın ya da satırı dışarıda bırakın.",
-      "tooMany": "Adet çok yüksek: bir satırda en çok {max} adet olabilir."
+      "tooMany": "Adet çok yüksek: bir satırda en çok {max} adet olabilir.",
+      "addsNothing": "0 adet: elinizdeki parçaya bir şey eklenmez."
     },
     "mode": {
       "label": "Nasıl uygulansın",
@@ -739,7 +747,7 @@
       },
       "replace": {
         "title": "Her şeyi değiştir",
-        "body": "Envanter tam olarak bu dosya olur. Dosyada olmayan parçalar silinir."
+        "body": "Envanter bu liste olur: listede olmayan parçalar silinir. Listede sütunu olmayan alanlar olduğu gibi kalır."
       }
     },
     "backupNote": "Yazmadan önce yedek alınır ve içe aktarmayı sonradan geri alabilirsiniz.",
@@ -749,8 +757,8 @@
     },
     "replaceTitle": "Envanterin tamamı değiştirilsin mi?",
     "replaceBody": {
-      "one": "{count} parçanızın yerini bu dosyadaki satırlar alacak.",
-      "other": "{count} parçanızın yerini bu dosyadaki satırlar alacak."
+      "one": "{count} parça silinecek: {codes}. Diğerleri bu listedeki adetleri alacak.",
+      "other": "{count} parça silinecek: {codes}. Diğerleri bu listedeki adetleri alacak."
     },
     "replaceConfirm": "Değiştir",
     "doneTitle": "İçe aktarıldı",
@@ -764,17 +772,12 @@
     "another": "Başka bir dosya içe aktar",
     "undo": "İçe aktarmayı geri al",
     "undoTitle": "Bu içe aktarma geri alınsın mı?",
-    "undoBody": "{source}: eklediği parçalar silinir, değiştirdiği adetler geri döner. Sonradan yaptığınız değişiklikler mümkün olduğunca korunur.",
-    "undone": {
-      "one": "İçe aktarma geri alındı, {count} parça eski hâline döndü.",
-      "other": "İçe aktarma geri alındı, {count} parça eski hâline döndü."
-    },
     "undoNote": {
-      "deleted_since": "{code} içe aktarmadan sonra silinmiş.",
-      "edited_since": "{code} içe aktarmadan sonra düzenlenmiş; düzenlemeniz korundu.",
-      "used_in_project": "{code} bir proje listesinde olduğu için silinmedi.",
-      "stock_below": "{code} adedi içe aktarılandan az; 0 yapıldı.",
-      "code_taken": "{code} artık başka bir parçada."
+      "deleted_since": "Zaten silinmiş: {codes}",
+      "edited_since": "Sonradan siz değiştirdiniz, değişikliğiniz kalır: {codes}",
+      "used_in_project": "Bir proje listesinde olduğu için parça kalır: {codes}",
+      "stock_below": "Elde, içe aktarmanın eklediğinden az var, adet 0 olur: {codes}",
+      "code_taken": "Kod artık başka bir parçada: {codes}"
     },
     "history": {
       "title": "Geçmiş içe aktarmalar",
@@ -784,7 +787,9 @@
       "mode": "Nasıl",
       "result": "Sonuç",
       "counts": "{created} yeni, {updated} güncellendi, {pieces}",
-      "undone": "Geri alındı"
+      "undone": "Geri alındı",
+      "failed": "Geçmiş içe aktarmalar yüklenemedi.",
+      "countsSet": "{created} yeni, {updated} güncellendi"
     },
     "linkQueued": "Eklentiden gelen başka bir liste bekliyor. Bu incelemeyi bitirince açılacak.",
     "quoted": "“{name}”",
@@ -793,7 +798,57 @@
       "body": "Yalnızca işaretli sayfalar okunur.",
       "hidden": "dosyada gizli",
       "repeats": "“{sheet}” sayfası okundu. Aynı parçaları kategoriye göre yeniden listelediği için okunmayan sayfalar: {others}."
-    }
+    },
+    "waiting": {
+      "one": "{count} liste daha bekliyor. Bu inceleme bitince sırayla açılır.",
+      "other": "{count} liste daha bekliyor. Bu inceleme bitince sırayla açılır."
+    },
+    "linkOpen": "Bu liste zaten açık. Burada inceleyebilirsiniz.",
+    "codesAndMore": {
+      "one": "{codes} ve {count} tane daha",
+      "other": "{codes} ve {count} tane daha"
+    },
+    "replaceKeepsAll": "Hiçbir parça silinmeyecek. Her parça bu listedeki adedi alacak.",
+    "removed": {
+      "title": {
+        "one": "{count} parça silinecek",
+        "other": "{count} parça silinecek"
+      },
+      "more": {
+        "one": "ve {count} parça daha",
+        "other": "ve {count} parça daha"
+      },
+      "no-count": "satırı içe aktarılamıyor",
+      "left-out": "satırını dışarıda bıraktınız",
+      "absent": "bu listede yok"
+    },
+    "writing": {
+      "one": "{count} satır yazılıyor",
+      "other": "{count} satır yazılıyor"
+    },
+    "discardTitle": "Düzeltmeleriniz atılsın mı?",
+    "discardBody": {
+      "one": "Bu listede {count} satırı değiştirdiniz. İncelemeyi şimdi kapatırsanız değişiklikler kaybolur.",
+      "other": "Bu listede {count} satırı değiştirdiniz. İncelemeyi şimdi kapatırsanız değişiklikler kaybolur."
+    },
+    "discardConfirm": "İncelemeyi kapat",
+    "discardKeep": "İncelemeye devam et",
+    "undoCount": {
+      "deleted": "Silinen yeni parçalar: {n}",
+      "reverted": "Eski hâline dönen parçalar: {n}",
+      "restored": "Geri gelen silinmiş parçalar: {n}"
+    },
+    "undoneOf": "İçe aktarma geri alındı: {source}",
+    "finished": "İçe aktarıldı: {source}",
+    "doneUnchanged": {
+      "one": "{count} parçanın adedi zaten aynıydı.",
+      "other": "{count} parçanın adedi zaten aynıydı."
+    },
+    "doneRemoved": {
+      "one": "{count} parça silindi.",
+      "other": "{count} parça silindi."
+    },
+    "undoIntro": "Önce yedek alınır. Şunlar değişir:"
   },
   "settings": {
     "range": "{min} ile {max} arasında bir tam sayı yazın.",

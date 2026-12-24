@@ -586,9 +586,9 @@
     "failed": "The automatic backup could not be made. {error}"
   },
   "import": {
-    "dropTitle": "Drop a file here",
+    "dropTitle": "Drop files here",
     "dropBody": "An order or cart page printed to PDF, an Excel or CSV list, or a .cinv.json file from the browser extension.",
-    "choose": "Choose a file",
+    "choose": "Choose files",
     "reading": "Reading {name}",
     "sources": {
       "extension": {
@@ -620,7 +620,8 @@
         "no-valid-items": "None of the lines in the file could be read."
       },
       "linkFailed": "Error: the list from the extension could not be opened ({error}). Use Save as file in the extension panel and drop the file here.",
-      "tooManyLines": "The file has {lines} lines; at most {max} can be imported at once. Split it into smaller files."
+      "tooManyLines": "The file has {lines} lines; at most {max} can be imported at once. Split it into smaller files.",
+      "refused": "Line {n} ({code}) cannot be imported. Nothing was written: correct the line or leave it out."
     },
     "linkReceived": {
       "one": "{count} line from {shop} is ready to review.",
@@ -634,7 +635,10 @@
       "body": "Which field each column of the file fills. Columns set to “Ignore” are not read.",
       "fieldFor": "Field for column {column}",
       "ignore": "Ignore",
-      "column": "Column {n}"
+      "column": "Column {n}",
+      "unknown": "No column name is known. Choose which column holds the part code and which the count.",
+      "unread": "Columns not read: {columns}",
+      "counts": "The count was read from “{column}”. Other columns that could be it: {others}."
     },
     "review": {
       "title": "Review: {source}",
@@ -672,10 +676,6 @@
       "pieces": "Pieces",
       "stock": "In stock",
       "new": "New",
-      "inStock": {
-        "one": "{count} now",
-        "other": "{count} now"
-      },
       "include": "Import {name}",
       "check": "Needs a look",
       "ok": "Looks right",
@@ -686,6 +686,13 @@
       "skippedMore": {
         "one": "and {count} more line",
         "other": "and {count} more lines"
+      },
+      "after": "After",
+      "nowAfter": "Now {now}, after {after}",
+      "newAfter": "New part, after {after}",
+      "earlier": {
+        "one": "{count} of {of} parts in this list already came in with the same count on {when} ({source}).",
+        "other": "{count} of {of} parts in this list already came in with the same counts on {when} ({source})."
       }
     },
     "why": {
@@ -725,7 +732,8 @@
       "noNumber": "{field}: “{raw}” is not a number and is left empty.",
       "unsure": "This line was hard to read: compare it with the page.",
       "codeTooLong": "The code is too long: at most {max} characters. Shorten it or leave the line out.",
-      "tooMany": "The count is too high: at most {max} pieces for one line."
+      "tooMany": "The count is too high: at most {max} pieces for one line.",
+      "addsNothing": "0 pieces: nothing is added to the part you have."
     },
     "mode": {
       "label": "How to apply",
@@ -739,7 +747,7 @@
       },
       "replace": {
         "title": "Replace everything",
-        "body": "The inventory becomes exactly this file. Parts not in it are removed."
+        "body": "The inventory becomes this list: parts that are not in it are removed. Fields the list has no column for stay as they are."
       }
     },
     "backupNote": "A backup is made before anything is written, and you can undo the import afterwards.",
@@ -749,8 +757,8 @@
     },
     "replaceTitle": "Replace the whole inventory?",
     "replaceBody": {
-      "one": "Your {count} part will be replaced by the lines in this file.",
-      "other": "Your {count} parts will be replaced by the lines in this file."
+      "one": "{count} part will be removed: {codes}. The others get the counts of this list.",
+      "other": "{count} parts will be removed: {codes}. The others get the counts of this list."
     },
     "replaceConfirm": "Replace",
     "doneTitle": "Imported",
@@ -764,17 +772,12 @@
     "another": "Import another file",
     "undo": "Undo import",
     "undoTitle": "Undo this import?",
-    "undoBody": "{source}: parts it added are removed and counts it changed go back. Changes you made since are kept where possible.",
-    "undone": {
-      "one": "Import undone, {count} part changed back.",
-      "other": "Import undone, {count} parts changed back."
-    },
     "undoNote": {
-      "deleted_since": "{code} was deleted after the import.",
-      "edited_since": "{code} was edited after the import; your edit was kept.",
-      "used_in_project": "{code} is on a project list, so it was kept.",
-      "stock_below": "{code} has fewer pieces than the import added; it went to 0.",
-      "code_taken": "{code} is used by another part now."
+      "deleted_since": "Already deleted: {codes}",
+      "edited_since": "Changed by you since, so your change stays: {codes}",
+      "used_in_project": "On a project list, so the part stays: {codes}",
+      "stock_below": "Fewer pieces left than the import added, the count becomes 0: {codes}",
+      "code_taken": "The code belongs to another part now: {codes}"
     },
     "history": {
       "title": "Past imports",
@@ -784,7 +787,9 @@
       "mode": "How",
       "result": "Result",
       "counts": "{created} new, {updated} updated, {pieces}",
-      "undone": "Undone"
+      "undone": "Undone",
+      "failed": "The past imports could not be loaded.",
+      "countsSet": "{created} new, {updated} updated"
     },
     "linkQueued": "Another list from the extension is waiting. It opens when you finish this review.",
     "quoted": "“{name}”",
@@ -793,7 +798,57 @@
       "body": "Only ticked sheets are read.",
       "hidden": "hidden in the file",
       "repeats": "Read from the sheet “{sheet}”. Not read, because they list the same parts again by category: {others}."
-    }
+    },
+    "waiting": {
+      "one": "{count} more list is waiting. It opens after this one.",
+      "other": "{count} more lists are waiting. They open one after another."
+    },
+    "linkOpen": "This list is already open. Review it here.",
+    "codesAndMore": {
+      "one": "{codes} and {count} more",
+      "other": "{codes} and {count} more"
+    },
+    "replaceKeepsAll": "No part is removed. Every part gets the count of this list.",
+    "removed": {
+      "title": {
+        "one": "{count} part will be removed",
+        "other": "{count} parts will be removed"
+      },
+      "more": {
+        "one": "and {count} more part",
+        "other": "and {count} more parts"
+      },
+      "no-count": "its line cannot be imported",
+      "left-out": "you left its line out",
+      "absent": "not in this list"
+    },
+    "writing": {
+      "one": "Writing {count} line",
+      "other": "Writing {count} lines"
+    },
+    "discardTitle": "Discard your corrections?",
+    "discardBody": {
+      "one": "You changed {count} line of this list. If you close the review now, the change is lost.",
+      "other": "You changed {count} lines of this list. If you close the review now, the changes are lost."
+    },
+    "discardConfirm": "Close the review",
+    "discardKeep": "Keep reviewing",
+    "undoCount": {
+      "deleted": "New parts removed: {n}",
+      "reverted": "Parts set back: {n}",
+      "restored": "Removed parts brought back: {n}"
+    },
+    "undoneOf": "Import undone: {source}",
+    "finished": "Imported: {source}",
+    "doneUnchanged": {
+      "one": "{count} part already had this count.",
+      "other": "{count} parts already had this count."
+    },
+    "doneRemoved": {
+      "one": "{count} part was removed.",
+      "other": "{count} parts were removed."
+    },
+    "undoIntro": "A backup is made first. This is what changes:"
   },
   "settings": {
     "range": "Type a whole number from {min} to {max}.",

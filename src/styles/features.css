@@ -178,15 +178,20 @@
 .review-table th { white-space: normal; vertical-align: bottom; }
 .review-table .col-check { width: 44px; }
 .review-table .col-flag { width: 34px; }
-.review-table .col-code { width: 26%; }
+.review-table .col-code { width: 24%; }
 .review-table .col-units { width: 92px; }
 .review-table .col-pack { width: 90px; }
 .review-table .col-pieces { width: 68px; }
 .review-table .col-cat { width: 13%; }
-.review-table .col-stock { width: 88px; }
+.review-table .col-stock, .review-table .col-after { width: 76px; }
 .review-table .cell-input { width: 100%; min-width: 0; }
 @container (max-width: 900px) { .review-table .col-cat { display: none; } }
-@container (max-width: 760px) { .review-table .col-stock { display: none; } }
+/* There the stock before and after stands under the name. */
+.review-after { display: none; }
+@container (max-width: 760px) {
+  .review-table .col-stock, .review-table .col-after { display: none; }
+  .review-after { display: inline; }
+}
 .review-table tr.needs-look td { background: color-mix(in srgb, var(--warn) 6%, transparent); }
 .review-more td { padding-block: var(--space-3); text-align: center; }
 /* The cell stays a table cell (a flex cell leaves a gap in the row); its content is the column. */
@@ -195,16 +200,30 @@
 .row-flag { display: inline-flex; }
 .why { display: inline-block; min-width: 40px; padding: 2px 6px; border-radius: var(--radius-2xs); font-family: var(--font-mono); font-weight: 600; text-decoration: underline dotted var(--line-strong); text-underline-offset: 4px; cursor: help; }
 .why:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.review-foot { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4); align-items: end; }
-.review-apply { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+/* Stays at the bottom of the window, so the button is in view however long the list is. (added) */
+.review-foot {
+  position: sticky; bottom: calc(-1 * var(--space-7)); z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px var(--space-3); align-items: center;
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-7)); padding: 10px var(--space-6) 12px; background: var(--bg); border-top: 1px solid var(--line-strong);
+}
+.review-foot .mode-choice { flex-direction: row; flex-wrap: wrap; }
+.review-foot .choice { padding: 7px 12px; }
+.review-mode { grid-column: 1 / -1; margin: 0; }
+.review-apply { display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
+/* Notices stand above it instead of on the choices. */
+.app:has(.review-foot) .snackbars { bottom: calc(var(--statusbar-h) + 120px); }
 .mapper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; margin-top: 10px; }
 .mapper-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; align-items: center; }
 .mapper-source { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
 .review-sheets { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
 .review-sheets legend { padding: 0; font-weight: 500; }
 .review-sheet { display: flex; align-items: baseline; gap: 10px; }
-.skipped-lines ul { max-height: 180px; overflow: auto; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
-.skipped-lines li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.review-list { max-height: 180px; overflow: auto; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.review-list li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.review-removed h3 { font-size: 14px; }
+.done-strip { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.done-strip-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.undo-text, .import-view .empty-state p { white-space: pre-line; overflow-wrap: anywhere; }
+.load-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 /* ---- Settings ---- */
 .settings-body { max-width: 980px; }
@@ -219,8 +238,8 @@
 @media (max-width: 1100px) {
   .split { grid-template-columns: 240px minmax(0, 1fr); }
   .settings-section { grid-template-columns: 1fr; gap: var(--space-2); }
-  .review-foot, .labels-layout, .bulk-head { grid-template-columns: 1fr; }
-  /* The import button spans the window here; room under it lets it scroll clear of the notices
-     at the bottom (two of them, 120 px). (added) */
-  .review-foot { padding-bottom: 96px; }
+  .labels-layout, .bulk-head { grid-template-columns: 1fr; }
+  /* The choices take a line of their own; what the chosen one does stands beside the button. */
+  .review-foot .mode-choice { grid-column: 1 / -1; }
+  .review-mode { grid-column: 1; grid-row: 2; }
 }

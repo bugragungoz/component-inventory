@@ -15,6 +15,15 @@ const csv = (text: string, name = 'list.csv') => readFile(name, new TextEncoder(
 /** Codes and pieces as they are written, e.g. "LM358=5". */
 const written = (d: Draft) => toImportRows(d.rows).map((r) => `${r.part_code}=${r.quantity}`);
 
+/** The draft on the review screen. */
+const open = () => pendingDraft.value!;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  pendingDraft.value = null;
+  customColumns.value = [];
+});
+
 describe('column names', () => {
   it('reads a Turkish file with upper-case names', async () => {
     expect(written(await csv('PARÇA KODU;AÇIKLAMA;MİKTAR\nLM358;opamp;250\n'))).toEqual(['LM358=250']);
@@ -222,17 +231,18 @@ describe('the sheets of a workbook', () => {
   });
 
   it('are named, and each can be left out', async () => {
-    const both = await xlsx([
+    const both = pendingDraft.value = await xlsx([
       { name: 'Sipariş', rows: [['Parça Kodu', 'Adet'], ['LM358', 5], ['NE555', 1]] },
       { name: 'Depo', rows: [['Parça Kodu', 'Adet', 'Raf'], ['LM358', 25, 'A1']] },
     ]);
     expect(both.table!.tables.map((s) => [s.name, s.on, s.rows.length])).toEqual([['Sipariş', true, 2], ['Depo', true, 1]]);
     expect(both.rows[0]!.issues).toContainEqual({ code: 'on-sheets', sheets: ['Sipariş', 'Depo'] });
     expect(both.rows.map(needsLook)).toEqual([true, false, true]);
-    const one = await switchSheet(both, 1, false);
-    expect(written(one)).toEqual(['LM358=5', 'NE555=1']);
-    expect(one.rows.map(needsLook)).toEqual([false, false]);
-    expect(written(await switchSheet(one, 1, true))).toEqual(['LM358=5', 'NE555=1', 'LM358=25']);
+    await switchSheet(1, false);
+    expect(written(open())).toEqual(['LM358=5', 'NE555=1']);
+    expect(open().rows.map(needsLook)).toEqual([false, false]);
+    await switchSheet(1, true);
+    expect(written(open())).toEqual(['LM358=5', 'NE555=1', 'LM358=25']);
   });
 
   it('that are hidden are left out, by name', async () => {
@@ -259,18 +269,14 @@ describe('the sheets of a workbook', () => {
 });
 
 describe('what the owner changed on the review screen', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    pendingDraft.value = null;
-  });
-
   it('stays when a column is given another field', async () => {
     pendingDraft.value = await csv('Kod;Adet;Yer\nLM358;5;A1\nNE555;x;A2\nTL072;7;A3\nBC547;9;A4\n');
     await changeLines(['0.0'], { units: 6 });
     await changeLines(['0.1'], { units: 2, pack: 10 });
     await changeLines(['0.2'], { include: false });
     await changeLines(['0.3'], { part_code: 'BC548' });
-    const d = await remap(pendingDraft.value!, { ...pendingDraft.value!.table!.map, Yer: 'notes' });
+    await remap({ ...open().table!.map, Yer: 'notes' });
+    const d = open();
     expect(written(d)).toEqual(['LM358=6', 'NE555=20', 'BC548=9']);
     expect(d.rows.map((r) => r.notes)).toEqual(['A1', 'A2', 'A3', 'A4']);
     expect(d.rows[2]!.include).toBe(false);
@@ -279,10 +285,11 @@ describe('what the owner changed on the review screen', () => {
   });
 
   it('stays when a sheet is switched off and on again', async () => {
-    const d = await xlsx([{ name: 'A', rows: [['Kod', 'Adet'], ['LM358', 5]] }, { name: 'B', rows: [['Kod', 'Adet'], ['NE555', 7]] }]);
-    pendingDraft.value = d;
+    pendingDraft.value = await xlsx([{ name: 'A', rows: [['Kod', 'Adet'], ['LM358', 5]] }, { name: 'B', rows: [['Kod', 'Adet'], ['NE555', 7]] }]);
     await changeLines(['1.0'], { units: 8 });
-    expect(written(await switchSheet(await switchSheet(pendingDraft.value, 1, false), 1, true))).toEqual(['LM358=5', 'NE555=8']);
+    await switchSheet(1, false);
+    await switchSheet(1, true);
+    expect(written(open())).toEqual(['LM358=5', 'NE555=8']);
   });
 
   it('looks a corrected code up again', async () => {
@@ -295,17 +302,14 @@ describe('what the owner changed on the review screen', () => {
   });
 
   it('keeps the shop, whose pack rule counts the pieces', async () => {
-    const d = { ...(await csv('Ürün;Adet;Kod\n91K 603 SMD Direnç - 10 Adet;3;\n')), site: 'motorobit' };
-    const again = await remap(d, { ...d.table!.map, Kod: 'notes' });
-    expect(again.rows[0]).toMatchObject({ units: 3, pack: 10, preferred_supplier: 'Motorobit' });
-    expect(again.site).toBe('motorobit');
+    pendingDraft.value = { ...(await csv('Ürün;Adet;Kod\n91K 603 SMD Direnç - 10 Adet;3;\n')), site: 'motorobit' };
+    await remap({ ...open().table!.map, Kod: 'notes' });
+    expect(open().rows[0]).toMatchObject({ units: 3, pack: 10, preferred_supplier: 'Motorobit' });
+    expect(open().site).toBe('motorobit');
   });
 });
 
 describe("the app's own exports", () => {
-  afterEach(() => {
-    customColumns.value = [];
-  });
   const own = (col_key: string, col_label: string): CustomColumn => ({ id: 1, col_key, col_label, col_type: 'text', is_visible: true, order_index: 0 }) as CustomColumn;
 
   it('come back complete from CSV, with the own columns under their label', async () => {

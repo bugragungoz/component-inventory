@@ -46,10 +46,20 @@ describe('a line without a count', () => {
 
 describe('now and after', () => {
   const rows = lines(['LM358', '3'], ['lm358', '4'], ['lm7805', '2'], ['TL072', '7'], ['X', 'çok']);
-  const after = (mode: ImportMode) => [...planImport(list(rows).rows, mode, stock).lines.values()].map((l) => [l.now, l.after]);
+  const after = (d: ReturnType<typeof list>) => {
+    const { stock: s } = planImport(d.rows, d.mode, stock);
+    return d.rows.map((r) => [s.get(r.key)?.now, s.get(r.key)?.after]);
+  };
   it('are the stock of the part, with every line of the same code', () => {
-    expect(after('add')).toEqual([[5, 12], [5, 12], [4, 6], [null, 7]]);
-    expect(after('sync')).toEqual([[5, 7], [5, 7], [4, 2], [null, 7]]);
+    expect(after(list(rows))).toEqual([[5, 12], [5, 12], [4, 6], [null, 7], [undefined, undefined]]);
+    expect(after(list(rows, 'sync'))).toEqual([[5, 7], [5, 7], [4, 2], [null, 7], [undefined, undefined]]);
+  });
+  it('are there for a line that is not written, too', () => {
+    const some = lines(['LM358', '3'], ['NE555', ''], ['BC547', '0']);
+    const without = (mode: ImportMode) => editRows(list(some, mode), new Set(['0.0']), { include: false });
+    expect(after(without('add'))).toEqual([[5, 5], [20, 20], [100, 100]]);
+    expect(after(without('replace'))).toEqual([[5, 0], [20, 0], [100, 0]]);
+    expect(after(editRows(list(lines(['LM358', '3'], ['LM358', '9']), 'sync'), new Set(['0.0']), { include: false }))).toEqual([[5, 9], [5, 9]]);
   });
 });
 

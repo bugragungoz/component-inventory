@@ -3,21 +3,27 @@
  * opened. Each becomes a Draft for the review screen; nothing is written here.
  */
 import { decodeDeepLink, parseCinvPayload } from '@cinv/core';
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import { api } from '../../api/commands';
-import type { LibraryPart } from '../../api/types';
+import type { ImportMode, LibraryPart } from '../../api/types';
 import { guessColumnMap, type ColumnMap } from '../../domain/importCore';
 import { t } from '../../i18n';
 import { customColumns } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { view } from '../../state/ui';
-import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type Edit, type SourceTable } from './draft';
+import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type DraftRow, type Edit, type SourceTable } from './draft';
 import { decodeText, MAX_FILE_BYTES, ownExport, tableFromCsv, tableFromJson, tablesFromXlsx } from './parsers';
 import { PdfTimeout, readPdf } from './pdf';
 
-/** The draft waiting on the review screen (one at a time). */
+/**
+ * The draft on the review screen (one at a time), with everything the owner changed: it stays while
+ * another page is open, and goes when it is written or cancelled.
+ */
 export const pendingDraft = signal<Draft | null>(null);
+/** The file that is being read. */
 export const importBusy = signal<string | null>(null);
+/** Files that could not be read. */
+export const readErrors = signal<Array<{ name: string; error: unknown }>>([]);
 
 export class ImportReadError extends Error {
   constructor(public readonly key: string, public readonly params: Record<string, string | number> = {}) {
@@ -28,49 +34,89 @@ export class ImportReadError extends Error {
 /** The library answers this many codes at a time. */
 const LOOKUP_STEP = 10_000;
 
-async function withLibrary(d: Draft): Promise<Draft> {
-  const codes = d.rows.map((r) => r.part_code);
-  const lib: Array<LibraryPart | null> = [];
+/** What the library knows about codes; null for one it does not have. */
+async function lookUp(codes: string[]): Promise<Map<string, LibraryPart | null>> {
+  const known = new Map<string, LibraryPart | null>();
   for (let i = 0; i < codes.length; i += LOOKUP_STEP) {
     const some = codes.slice(i, i + LOOKUP_STEP);
-    lib.push(...(await api.lookupLibrary(some).catch(() => some.map(() => null))));
+    const found = await api.lookupLibrary(some).catch(() => []);
+    some.forEach((c, k) => known.set(c, found[k] ?? null));
   }
-  return { ...d, rows: enrich(d.rows, lib) };
+  return known;
 }
 
-/** Changes the open draft, unless it was closed or replaced in the meantime. */
-function changeDraft(id: number, change: (d: Draft) => Draft): void {
-  if (pendingDraft.value?.id === id) pendingDraft.value = change(pendingDraft.value);
+function suggest(d: Draft, known: Map<string, LibraryPart | null>): Draft {
+  const one = (r: DraftRow) => {
+    const part = known.get(r.part_code);
+    return part === undefined ? r : enrich([r], [part])[0]!;
+  };
+  return { ...d, rows: d.rows.map(one) };
+}
+
+const withLibrary = async (d: Draft) => suggest(d, await lookUp(d.rows.map((r) => r.part_code)));
+
+/** Look-ups for the open review that are still under way. */
+let lookups: Promise<unknown> = Promise.resolve();
+/** An import waits for them, so it writes what the review will show. */
+export const lookupsDone = (): Promise<unknown> => lookups;
+
+/** Changes the open draft and looks codes up for it, unless it is closed by the time they are found. */
+function change(next: Draft, codes: string[]): Promise<void> {
+  pendingDraft.value = next;
+  if (!codes.length) return Promise.resolve();
+  const done = lookUp(codes).then((known) => {
+    if (pendingDraft.value?.id === next.id) pendingDraft.value = suggest(pendingDraft.value, known);
+  });
+  lookups = Promise.all([lookups, done]);
+  return done;
 }
 
 /** What the owner changes on lines. A corrected code is looked up again. */
-export async function changeLines(keys: string[], change: Edit): Promise<void> {
+export async function changeLines(keys: string[], edit: Edit): Promise<void> {
   const d = pendingDraft.value;
-  if (!d) return;
-  pendingDraft.value = editRows(d, new Set(keys), change);
-  const code = change.part_code;
-  if (!code) return;
-  const lib = await api.lookupLibrary([code]).catch(() => [null]);
-  changeDraft(d.id, (now) => ({ ...now, rows: now.rows.map((r) => (keys.includes(r.key) && r.part_code === code ? enrich([r], lib)[0]! : r)) }));
+  if (d) await change(editRows(d, new Set(keys), edit), edit.part_code ? [edit.part_code] : []);
 }
 
-/** The draft after the owner chose other fields for the columns. */
-export function remap(d: Draft, map: ColumnMap): Promise<Draft> {
-  return withLibrary(redraft(d, d.table?.tables ?? [], map));
+export function setMode(mode: ImportMode): void {
+  if (pendingDraft.value) pendingDraft.value = { ...pendingDraft.value, mode };
 }
 
-/** The draft after the owner switched a sheet on or off. */
-export function switchSheet(d: Draft, at: number, on: boolean): Promise<Draft> {
-  return withLibrary(redraft(d, (d.table?.tables ?? []).map((s, i) => (i === at ? { ...s, on } : s)), d.table?.map ?? {}));
+/** Reads the open draft again, with other fields for its columns or other sheets. */
+async function readAgain(tables: SourceTable[], map: ColumnMap): Promise<void> {
+  const next = redraft(pendingDraft.value!, tables, map);
+  await change(next, next.rows.map((r) => r.part_code));
+}
+
+export async function remap(map: ColumnMap): Promise<void> {
+  const table = pendingDraft.value?.table;
+  if (table) await readAgain(table.tables, map);
+}
+
+export async function switchSheet(at: number, on: boolean): Promise<void> {
+  const table = pendingDraft.value?.table;
+  if (!table) return;
+  const tables = table.tables.map((s, i) => (i === at ? { ...s, on } : s));
+  const error = tooLong(tables);
+  if (error) toast(t(error.key, error.params), { tone: 'warn' });
+  else await readAgain(tables, table.map);
+}
+
+export function closeReview(): void {
+  pendingDraft.value = null;
 }
 
 /** The most lines the database takes in one import. */
 const MAX_LINES = 100_000;
 
+function tooLong(tables: SourceTable[]): ImportReadError | null {
+  const lines = tables.reduce((n, s) => n + (s.on ? s.rows.length : 0), 0);
+  return lines > MAX_LINES ? new ImportReadError('import.errors.tooManyLines', { lines, max: MAX_LINES }) : null;
+}
+
 /** A draft of tables: the columns by their names, on every sheet, also on one that is switched off. */
 function fromTables(source: Parameters<typeof draftFromTables>[0], tables: SourceTable[]): Promise<Draft> {
-  const lines = tables.reduce((n, s) => n + (s.on ? s.rows.length : 0), 0);
-  if (lines > MAX_LINES) throw new ImportReadError('import.errors.tooManyLines', { lines, max: MAX_LINES });
+  const error = tooLong(tables);
+  if (error) throw error;
   return withLibrary(draftFromTables(source, tables, guessColumnMap(tables.flatMap((s) => s.rows), customColumns.value)));
 }
 
@@ -118,53 +164,96 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
 }
 
 /**
- * Links from the extension that wait for the review screen. A link that arrives while another
- * review is open waits its turn instead of replacing it (the owner may be editing counts there).
+ * Lists that wait for the review screen: files, and links from the extension. One that arrives while
+ * a review is open waits its turn instead of replacing it (the owner may be editing counts there).
  */
-const waitingLinks: string[] = [];
-/** The last link opened, so a repeat delivery of the same send is not reviewed twice. */
+const waiting = signal<Array<{ file: File } | { url: string }>>([]);
+export const waitingCount = computed(() => waiting.value.length);
+/** The link opened last, while its review is open: one send can reach the app more than once. */
 let lastOpened: { url: string; at: number } | null = null;
-const REPEAT_MS = 15_000;
+const REPEAT_MS = 3_000;
 
-/** Deep links the shell queued (from the extension). Opens the review screen for the next one. */
+/** Files the owner picked or dropped. */
+export async function openFiles(files: File[]): Promise<void> {
+  readErrors.value = [];
+  waiting.value = [...waiting.value, ...files.map((file) => ({ file }))];
+  await openNext();
+}
+
+/** Deep links the shell queued (from the extension). */
 export async function openDeepLinks(): Promise<void> {
   const taken = await api.takeDeepLinks().catch(() => [] as string[]);
-  const now = Date.now();
-  const fresh = taken.filter((u, i) => taken.indexOf(u) === i && !waitingLinks.includes(u)
-    && !(lastOpened && lastOpened.url === u && now - lastOpened.at < REPEAT_MS));
-  waitingLinks.push(...fresh);
-  if (pendingDraft.value) {
-    if (fresh.length) toast(t('import.linkQueued'), { tone: 'info' });
-    return;
+  let queued = false;
+  for (const url of new Set(taken)) {
+    if (waiting.value.some((w) => 'url' in w && w.url === url)) continue;
+    if (lastOpened?.url === url) {
+      if (Date.now() - lastOpened.at < REPEAT_MS) continue;
+      if (pendingDraft.value) {
+        view.value = 'import';
+        toast(t('import.linkOpen'), { tone: 'info' });
+        continue;
+      }
+    }
+    waiting.value = [...waiting.value, { url }];
+    queued = true;
   }
-  await openNextLink();
+  if (queued && (pendingDraft.value || importBusy.value)) toast(t('import.linkQueued'), { tone: 'info' });
+  await openNext();
+}
+
+let opening = false;
+
+/** Opens what waits next, unless a review is open. */
+async function openNext(): Promise<void> {
+  if (opening) return;
+  opening = true;
+  try {
+    while (waiting.value.length && !pendingDraft.value) {
+      const [next, ...rest] = waiting.value;
+      waiting.value = rest;
+      if ('file' in next!) await openFile(next.file);
+      else await openLink(next!.url);
+    }
+  } finally {
+    opening = false;
+  }
+}
+
+async function openFile(file: File): Promise<void> {
+  importBusy.value = file.name;
+  try {
+    pendingDraft.value = await readFile(file.name, new Uint8Array(await file.arrayBuffer()));
+  } catch (error) {
+    readErrors.value = [...readErrors.value, { name: file.name, error }];
+  } finally {
+    importBusy.value = null;
+  }
 }
 
 /**
- * Turns the next waiting link into a draft. Every failure is shown: a link that silently did
- * nothing looked to the owner as if the extension had not sent anything.
+ * Turns a link into a draft. Every failure is shown: a link that silently did nothing looked to the
+ * owner as if the extension had not sent anything.
  */
-async function openNextLink(): Promise<void> {
-  while (waitingLinks.length && !pendingDraft.value) {
-    const url = waitingLinks.shift()!;
-    lastOpened = { url, at: Date.now() };
-    try {
-      const raw = await decodeDeepLink(url);
-      const r = raw ? parseCinvPayload(raw) : null;
-      if (!r?.ok) {
-        toast(t('import.errors.link'), { tone: 'warn' });
-        continue;
-      }
-      pendingDraft.value = await withLibrary(draftFromCinv(r.payload, 'link', r.dropped));
-      view.value = 'import';
-      toast(t('import.linkReceived', { count: r.payload.items.length, shop: pendingDraft.value.label }), { tone: 'info' });
-    } catch (e) {
-      toast(t('import.errors.linkFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'warn' });
+async function openLink(url: string): Promise<void> {
+  lastOpened = { url, at: Date.now() };
+  try {
+    const raw = await decodeDeepLink(url);
+    const r = raw ? parseCinvPayload(raw) : null;
+    if (!r?.ok) {
+      toast(t('import.errors.link'), { tone: 'warn' });
+      return;
     }
+    pendingDraft.value = await withLibrary(draftFromCinv(r.payload, 'link', r.dropped));
+    view.value = 'import';
+    toast(t('import.linkReceived', { count: r.payload.items.length, shop: pendingDraft.value.label }), { tone: 'info' });
+  } catch (e) {
+    toast(t('import.errors.linkFailed', { error: e instanceof Error ? e.message : String(e) }), { tone: 'warn' });
   }
 }
 
-// When a review closes (imported or cancelled), the next waiting link opens.
+// When a review closes (imported or cancelled), the next list opens, and its own link may come again.
 pendingDraft.subscribe((d) => {
-  if (!d && waitingLinks.length) queueMicrotask(() => void openNextLink());
+  if (d) return;
+  lastOpened = null;
+  if (waiting.value.length) queueMicrotask(() => void openNext());
 });

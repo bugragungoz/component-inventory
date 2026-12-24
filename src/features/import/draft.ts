@@ -464,7 +464,7 @@ export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): Dr
 }
 
 /** The lines that can be written: a plan says which are, and with what count. */
-export function totals(rows: DraftRow[], plan?: { lines: ReadonlyMap<string, { quantity: number }>; idle: ReadonlySet<string> }): { lines: number; pieces: number; excluded: number; unreadable: number; check: number } {
+export function totals(rows: DraftRow[], plan?: { lines: ReadonlyMap<string, number>; idle: ReadonlySet<string> }): { lines: number; pieces: number; excluded: number; unreadable: number; check: number } {
   const sum = { lines: 0, pieces: 0, excluded: 0, unreadable: 0, check: 0 };
   for (const r of rows) {
     if (!r.include) sum.excluded++;
@@ -473,7 +473,7 @@ export function totals(rows: DraftRow[], plan?: { lines: ReadonlyMap<string, { q
       if (needsLook(r)) sum.check++;
       if (plan?.idle.has(r.key)) continue;
       sum.lines++;
-      sum.pieces += plan ? plan.lines.get(r.key)?.quantity ?? 0 : pieces(r)!;
+      sum.pieces += plan ? plan.lines.get(r.key) ?? 0 : pieces(r)!;
     }
   }
   return sum;

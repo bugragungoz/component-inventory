@@ -586,9 +586,9 @@
     "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}"
   },
   "import": {
-    "dropTitle": "Datei hier ablegen",
+    "dropTitle": "Dateien hier ablegen",
     "dropBody": "Eine als PDF gedruckte Bestell- oder Warenkorbseite, eine Excel- oder CSV-Liste oder eine .cinv.json-Datei aus der Browsererweiterung.",
-    "choose": "Datei wählen",
+    "choose": "Dateien wählen",
     "reading": "{name} wird gelesen",
     "sources": {
       "extension": {
@@ -620,7 +620,8 @@
         "no-valid-items": "Keine Zeile der Datei konnte gelesen werden."
       },
       "linkFailed": "Fehler: Die Liste aus der Erweiterung konnte nicht geöffnet werden ({error}). Verwenden Sie im Erweiterungsfenster „Als Datei speichern“ und ziehen Sie die Datei hierher.",
-      "tooManyLines": "Die Datei hat {lines} Zeilen; auf einmal lassen sich höchstens {max} importieren. Teilen Sie die Datei auf."
+      "tooManyLines": "Die Datei hat {lines} Zeilen; auf einmal lassen sich höchstens {max} importieren. Teilen Sie die Datei auf.",
+      "refused": "Zeile {n} ({code}) lässt sich nicht importieren. Es wurde nichts geschrieben: Korrigieren Sie die Zeile oder lassen Sie sie weg."
     },
     "linkReceived": {
       "one": "{count} Zeile von {shop} ist bereit zur Prüfung.",
@@ -634,7 +635,10 @@
       "body": "Welches Feld jede Spalte der Datei füllt. Auf „Ignorieren“ gesetzte Spalten werden nicht gelesen.",
       "fieldFor": "Feld für Spalte {column}",
       "ignore": "Ignorieren",
-      "column": "Spalte {n}"
+      "column": "Spalte {n}",
+      "unknown": "Kein Spaltenname ist bekannt. Wählen Sie, in welcher Spalte der Teilecode und in welcher die Menge steht.",
+      "unread": "Nicht gelesene Spalten: {columns}",
+      "counts": "Die Menge wurde aus „{column}“ gelesen. Weitere mögliche Spalten: {others}."
     },
     "review": {
       "title": "Prüfung: {source}",
@@ -672,10 +676,6 @@
       "pieces": "Stück",
       "stock": "Auf Lager",
       "new": "Neu",
-      "inStock": {
-        "one": "jetzt {count}",
-        "other": "jetzt {count}"
-      },
       "include": "{name} importieren",
       "check": "Bitte prüfen",
       "ok": "Sieht richtig aus",
@@ -686,6 +686,13 @@
       "skippedMore": {
         "one": "und {count} weitere Zeile",
         "other": "und {count} weitere Zeilen"
+      },
+      "after": "Danach",
+      "nowAfter": "Jetzt {now}, danach {after}",
+      "newAfter": "Neues Teil, danach {after}",
+      "earlier": {
+        "one": "{count} von {of} Teilen dieser Liste kam schon mit derselben Menge: {when}, {source}.",
+        "other": "{count} von {of} Teilen dieser Liste kamen schon mit denselben Mengen: {when}, {source}."
       }
     },
     "why": {
@@ -725,7 +732,8 @@
       "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
       "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite.",
       "codeTooLong": "Der Code ist zu lang: höchstens {max} Zeichen. Kürzen Sie ihn oder lassen Sie die Zeile weg.",
-      "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile."
+      "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile.",
+      "addsNothing": "0 Stück: Zu Ihrem Teil kommt nichts hinzu."
     },
     "mode": {
       "label": "Wie anwenden",
@@ -739,7 +747,7 @@
       },
       "replace": {
         "title": "Alles ersetzen",
-        "body": "Der Bestand entspricht danach genau dieser Datei. Teile, die nicht darin stehen, werden entfernt."
+        "body": "Der Bestand wird zu dieser Liste: Teile, die nicht darin stehen, werden entfernt. Felder ohne Spalte in der Liste bleiben, wie sie sind."
       }
     },
     "backupNote": "Vor dem Schreiben wird gesichert, und Sie können den Import danach rückgängig machen.",
@@ -749,8 +757,8 @@
     },
     "replaceTitle": "Den ganzen Bestand ersetzen?",
     "replaceBody": {
-      "one": "Ihr {count} Teil wird durch die Zeilen dieser Datei ersetzt.",
-      "other": "Ihre {count} Teile werden durch die Zeilen dieser Datei ersetzt."
+      "one": "{count} Teil wird entfernt: {codes}. Die übrigen bekommen die Mengen dieser Liste.",
+      "other": "{count} Teile werden entfernt: {codes}. Die übrigen bekommen die Mengen dieser Liste."
     },
     "replaceConfirm": "Ersetzen",
     "doneTitle": "Importiert",
@@ -764,17 +772,12 @@
     "another": "Weitere Datei importieren",
     "undo": "Import rückgängig machen",
     "undoTitle": "Diesen Import rückgängig machen?",
-    "undoBody": "{source}: von ihm angelegte Teile werden entfernt und geänderte Mengen zurückgesetzt. Spätere Änderungen von Ihnen bleiben soweit möglich erhalten.",
-    "undone": {
-      "one": "Import rückgängig gemacht, {count} Teil zurückgesetzt.",
-      "other": "Import rückgängig gemacht, {count} Teile zurückgesetzt."
-    },
     "undoNote": {
-      "deleted_since": "{code} wurde nach dem Import gelöscht.",
-      "edited_since": "{code} wurde nach dem Import bearbeitet; Ihre Änderung blieb erhalten.",
-      "used_in_project": "{code} steht auf einer Projektliste und wurde behalten.",
-      "stock_below": "{code} hat weniger Stück, als der Import hinzufügte; es steht jetzt auf 0.",
-      "code_taken": "{code} gehört jetzt einem anderen Teil."
+      "deleted_since": "Schon gelöscht: {codes}",
+      "edited_since": "Seitdem von Ihnen geändert, Ihre Änderung bleibt: {codes}",
+      "used_in_project": "Auf einer Projektliste, daher bleibt das Teil: {codes}",
+      "stock_below": "Weniger Stück übrig, als der Import hinzufügte, die Menge wird 0: {codes}",
+      "code_taken": "Der Code gehört jetzt einem anderen Teil: {codes}"
     },
     "history": {
       "title": "Frühere Importe",
@@ -784,7 +787,9 @@
       "mode": "Wie",
       "result": "Ergebnis",
       "counts": "{created} neu, {updated} aktualisiert, {pieces}",
-      "undone": "Rückgängig gemacht"
+      "undone": "Rückgängig gemacht",
+      "failed": "Die früheren Importe konnten nicht geladen werden.",
+      "countsSet": "{created} neu, {updated} aktualisiert"
     },
     "linkQueued": "Eine weitere Liste aus der Erweiterung wartet. Sie öffnet sich, wenn Sie diese Prüfung abschließen.",
     "quoted": "„{name}“",
@@ -793,7 +798,57 @@
       "body": "Nur angekreuzte Blätter werden gelesen.",
       "hidden": "in der Datei ausgeblendet",
       "repeats": "Gelesen wurde das Blatt „{sheet}“. Nicht gelesen, weil dort dieselben Teile noch einmal nach Kategorie stehen: {others}."
-    }
+    },
+    "waiting": {
+      "one": "{count} weitere Liste wartet. Sie öffnet sich nach dieser.",
+      "other": "{count} weitere Listen warten. Sie öffnen sich nacheinander."
+    },
+    "linkOpen": "Diese Liste ist schon geöffnet. Hier können Sie sie prüfen.",
+    "codesAndMore": {
+      "one": "{codes} und {count} weitere",
+      "other": "{codes} und {count} weitere"
+    },
+    "replaceKeepsAll": "Kein Teil wird entfernt. Jedes Teil bekommt die Menge dieser Liste.",
+    "removed": {
+      "title": {
+        "one": "{count} Teil wird entfernt",
+        "other": "{count} Teile werden entfernt"
+      },
+      "more": {
+        "one": "und {count} weiteres Teil",
+        "other": "und {count} weitere Teile"
+      },
+      "no-count": "die Zeile ist nicht importierbar",
+      "left-out": "Sie haben die Zeile ausgelassen",
+      "absent": "nicht in dieser Liste"
+    },
+    "writing": {
+      "one": "{count} Zeile wird geschrieben",
+      "other": "{count} Zeilen werden geschrieben"
+    },
+    "discardTitle": "Ihre Korrekturen verwerfen?",
+    "discardBody": {
+      "one": "Sie haben {count} Zeile dieser Liste geändert. Wenn Sie die Prüfung jetzt schließen, geht die Änderung verloren.",
+      "other": "Sie haben {count} Zeilen dieser Liste geändert. Wenn Sie die Prüfung jetzt schließen, gehen die Änderungen verloren."
+    },
+    "discardConfirm": "Prüfung schließen",
+    "discardKeep": "Weiter prüfen",
+    "undoCount": {
+      "deleted": "Neue Teile entfernt: {n}",
+      "reverted": "Teile zurückgesetzt: {n}",
+      "restored": "Entfernte Teile zurückgeholt: {n}"
+    },
+    "undoneOf": "Import rückgängig gemacht: {source}",
+    "finished": "Importiert: {source}",
+    "doneUnchanged": {
+      "one": "{count} Teil hatte diese Menge schon.",
+      "other": "{count} Teile hatten diese Menge schon."
+    },
+    "doneRemoved": {
+      "one": "{count} Teil wurde entfernt.",
+      "other": "{count} Teile wurden entfernt."
+    },
+    "undoIntro": "Vorher wird gesichert. Das ändert sich:"
   },
   "settings": {
     "range": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
