@@ -1134,7 +1134,8 @@
       "ownBarHint": "Off: the title bar of Windows stands above the toolbar.",
       "fill": "Fill the screen at the start",
       "fillHint": "Off: the size and place it had last."
-    }
+    },
+    "kept": "{label}: what you typed cannot be used, so {value} stays."
   },
   "field": {
     "part_code": "Part code",

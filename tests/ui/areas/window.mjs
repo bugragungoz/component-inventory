@@ -306,4 +306,30 @@ await scenario('"Close and update" asks before the installer starts', { locale: 
   check('the closing that follows does not ask again', h.state.closed === true && await question(h).count() === 0);
 });
 
+await scenario('a settings field keeps what was typed, or says that it did not', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openSettings(h, 'parts');
+  const low = page.getByLabel('Low stock', { exact: false }).first();
+  h.delay.set('update_settings', 500);
+  await low.fill('77');
+  await h.emit('tauri://close-requested', null);
+  await page.waitForTimeout(200);
+  check('the window waits for the number', !h.state.closed);
+  await page.waitForTimeout(700);
+  check('and closes when it is stored', h.state.closed === true && (await h.call('get_settings', {})).low_stock_threshold === 77);
+  h.delay.clear();
+  await low.fill('9999999');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('closed with a number out of range, a notice says what stayed', /77 stays/.test(await toastText(h)) && (await h.call('get_settings', {})).low_stock_threshold === 77, await toastText(h));
+  await openSettings(h, 'drive');
+  const name = page.getByLabel('File name', { exact: false }).first();
+  const stored = (await h.call('get_settings', {})).drive_base_name;
+  await name.fill('');
+  await page.locator('[data-section=parts]').click();
+  await page.waitForTimeout(200);
+  check('so does the empty file name when the section changes', (await toastText(h)).includes(`${stored} stays`), await toastText(h));
+});
+
 finish('window');

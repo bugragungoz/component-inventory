@@ -1134,7 +1134,8 @@
       "ownBarHint": "Kapalıyken araç çubuğunun üstünde Windows başlık çubuğu durur.",
       "fill": "Açılışta ekranı kapla",
       "fillHint": "Kapalıyken son boyutu ve yeriyle açılır."
-    }
+    },
+    "kept": "{label}: yazdığınız değer kullanılamıyor, {value} olarak kaldı."
   },
   "field": {
     "part_code": "Parça kodu",

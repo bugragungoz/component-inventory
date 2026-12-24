@@ -1041,7 +1041,8 @@
       "ownBarHint": "关闭时：工具栏上方显示 Windows 标题栏。",
       "fill": "启动时铺满屏幕",
       "fillHint": "关闭时：使用上次的大小和位置。"
-    }
+    },
+    "kept": "{label}：你输入的内容无法使用，仍为 {value}。"
   },
   "field": {
     "part_code": "型号",

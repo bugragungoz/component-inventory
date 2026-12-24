@@ -1134,7 +1134,8 @@
       "ownBarHint": "Aus: Die Titelleiste von Windows steht über der Werkzeugleiste.",
       "fill": "Beim Start den Bildschirm füllen",
       "fillHint": "Aus: zuletzt verwendete Größe und Position."
-    }
+    },
+    "kept": "{label}: Ihre Eingabe ist nicht gültig, es bleibt bei {value}."
   },
   "field": {
     "part_code": "Teilecode",
