@@ -816,7 +816,9 @@
         "one": "Bu listedeki {of} parçanın {count} tanesi aynı adetlerle zaten içe aktarılmış: {when}, {source}.",
         "other": "Bu listedeki {of} parçanın {count} tanesi aynı adetlerle zaten içe aktarılmış: {when}, {source}."
       },
-      "scanned": "Bu PDF bir görüntü; metnini Windows tanıdı. Eksik satır olabilir, 0 ile O veya 1 ile I karışmış olabilir. Her satırı kâğıtla karşılaştırın."
+      "scanned": "Bu PDF bir görüntü; metnini Windows tanıdı. Eksik satır olabilir, 0 ile O veya 1 ile I karışmış olabilir. Her satırı kâğıtla karşılaştırın.",
+      "scannedPages": "Görüntü olan sayfalar: {pages}. Metinlerini Windows tanıdı; eksik satır olabilir, 0 ile O veya 1 ile I karışmış olabilir. Bu sayfaları kâğıtla karşılaştırın.",
+      "unreadPages": "Okunamayan sayfalar: {pages}. Bunlar görüntü ve içlerinde metin tanınamadı; üzerlerindeki parçalar bu listede yok."
     },
     "why": {
       "plain": {
@@ -856,6 +858,7 @@
       "onSheets": "Bu kod {sheets} sayfalarında var; adetler toplanır. Aynı parçalarsa sayfalardan birinin işaretini kaldırın.",
       "otherCount": "“{sheet}” sayfasında farklı bir adet var: “{count}”.",
       "noNumber": "{field}: “{raw}” bir sayı değil; boş bırakıldı.",
+      "givenBack": "Listede bu satır için “{status}” yazıyor: parçalar gelmediyse satırı dışarıda bırakın.",
       "unsure": "Bu satır zor okundu: sayfayla karşılaştırın.",
       "codeTooLong": "Kod çok uzun: en çok {max} karakter olabilir. Kısaltın ya da satırı dışarıda bırakın.",
       "tooMany": "Adet çok yüksek: bir satırda en çok {max} adet olabilir.",

@@ -8,10 +8,11 @@ import type { ImportMode, Json, LibraryPart } from '../../api/types';
 import { heuristicClassify } from '../../domain/bulk';
 import { lookupCanonical, lookupComponent } from '../../domain/classify/datasheetDb';
 import { categorizeByDescription } from '../../domain/classify/words';
-import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
+import { applyColumnMap, columnsOf, countColumns, isOwnColumn, lineText, ownKey, type ColumnMap, type ImportField, type RawNumbers, type RawRow } from '../../domain/importCore';
 import { extractMpnFromText, resolvePartCode } from '../../domain/importFixup';
 import { parseLocaleNumber, parseQuantity } from '../../domain/number';
 import { kindFromLink } from '../../domain/shopLink';
+import { fold } from '../../domain/search';
 import { normalizeCategory } from '../../domain/taxonomy';
 import { storedCategory, storedSubcategory } from '../inventory/labels';
 
@@ -47,7 +48,9 @@ export type Issue =
   /** The app's own export has the part on a second sheet, with another count. */
   | { code: 'other-count'; sheet: string; count: string }
   /** The reader is not sure of the line (a PDF whose columns run into each other). */
-  | { code: 'unsure' };
+  | { code: 'unsure' }
+  /** The list has the line as cancelled, sent back or refunded. */
+  | { code: 'given-back'; status: string };
 
 /** What the owner changed on a line. Kept apart from the line, so another column mapping keeps it. */
 export interface Edit {
@@ -138,6 +141,8 @@ export interface Draft {
   skippedCount?: number;
   /** The text was recognized from a picture: lines may be missing and characters mixed up. */
   scanned?: boolean;
+  /** Pages of a PDF that are pictures: those between pages with text whose text was recognized, and those where none was. */
+  pictures?: { read: number[]; unread: number[] };
   site?: string | undefined;
 }
 
@@ -161,7 +166,7 @@ export function pieces(r: DraftRow): number | null {
   return r.units === null ? null : r.units * r.pack;
 }
 
-const LOOK = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code', 'on-sheets', 'other-count', 'unsure']);
+const LOOK = new Set<Issue['code']>(['assumed-count', 'empty-count', 'no-quantity', 'not-whole', 'no-code', 'name-as-code', 'code-from-name', 'shop-code', 'on-sheets', 'other-count', 'unsure', 'given-back']);
 
 /** The limits of the database (imports.rs). One line over them would stop the whole import. */
 export const MAX_CODE = 128;
@@ -202,6 +207,10 @@ function amount(text: string): number | null {
 /** Columns that only this app or a database writes; nobody misses them. */
 const BOOKKEEPING = new Set(['id', 'created_at', 'updated_at', 'created at', 'updated at', 'image_path']);
 
+/** A cell that says nothing but that the line was cancelled or sent back, folded. */
+const GIVEN_BACK = /^(?:(?:(?:siparis |urun )?(?:iptal|iade)(?: edildi| edilmis)?)|cancell?ed|refunded|returned|storniert|erstattet|retourniert|zuruckgegeben|отмен[её]н[оа]?|возвращ[её]н[оа]?|возврат|已取消|已退款|已退货|ملغى|ملغي|مسترد)$/;
+const isGivenBack = (cell: string) => cell.length > 2 && cell.length < 24 && !/\d/.test(cell) && GIVEN_BACK.test(fold(cell));
+
 /** The lines of the tables that are on, through the column map. */
 function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: string[]): Draft {
   const rows: DraftRow[] = [];
@@ -240,7 +249,7 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
       r.resistance = m.resistance ?? '';
       r.tolerance = m.tolerance ?? '';
       r.attributes = t.attributes[index] ?? {};
-      for (const [f, v] of Object.entries(m)) if (v && isOwnColumn(f)) r.custom_fields[f] = v;
+      for (const [f, v] of Object.entries(m)) if (v && isOwnColumn(f)) r.custom_fields[ownKey(f)] = v;
       for (const f of ['unit_price', 'voltage_max', 'current_max', 'power_rating'] as const) {
         r[f] = n[f] ?? (m[f] ? amount(m[f]) : null);
         if (m[f] && r[f] === null) r.issues.push({ code: 'no-number', field: f, raw: m[f] });
@@ -279,6 +288,8 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
         r.part_code = nameAsCode(rule?.base || r.name);
         r.issues.push({ code: 'name-as-code' });
       } else r.issues.push({ code: 'no-code' });
+      const status = Object.values(t.rows[index]!).find((c) => isGivenBack(c.trim()));
+      if (status) r.issues.push({ code: 'given-back', status: status.trim() });
       const remark = t.remarks.get(index);
       if (remark) r.issues.push(remark);
       const edit = d.edits[r.key];
@@ -293,7 +304,7 @@ function readTables(d: Draft, tables: SourceTable[], map: ColumnMap, repeats: st
 }
 
 /** The draft of a file with one table or several sheets. */
-export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; scanned?: boolean; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
+export function draftFromTables(source: { label: string; kind: SourceKind; site?: string | undefined; scanned?: boolean; pictures?: { read: number[]; unread: number[] }; repeats?: string[] }, tables: SourceTable[], map: ColumnMap): Draft {
   const { repeats = [], ...rest } = source;
   return readTables({ id: ++seq, ...rest, rows: [], mode: 'add', edits: {}, skipped: [] }, tables, map, repeats);
 }
@@ -465,6 +476,8 @@ export function enrich(rows: DraftRow[], library: Array<LibraryPart | null>): Dr
       for (const f of FROM_CODE) {
         const v = f === 'category' && hint.category ? normalizeCategory(hint.category) : hint[f];
         if (v === undefined || v === null || v === '' || (out[f] !== '' && out[f] !== null)) continue;
+        // A kind of transistor is none of the kinds of the category that the list says.
+        if (f === 'subcategory' && normalizeCategory(hint.category) !== normalizeCategory(out.category)) continue;
         (out as Record<typeof f, string | number | null>)[f] = v;
         out.suggested.push(f);
       }

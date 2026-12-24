@@ -340,6 +340,15 @@ describe("the app's own exports", () => {
     expect(toImportRows(d.rows)[0]).toMatchObject({ custom_fields: { rohs: 'evet', raf_no: 'B2' } });
   });
 
+  it('come back with an own column of the old app that has the key of a field', async () => {
+    customColumns.value = [own('tolerance', 'Tolerance')];
+    const expected = { tolerance: '1%', custom_fields: { tolerance: 'loose' } };
+    const json = await readFile('export.json', new TextEncoder().encode(JSON.stringify([{ part_code: 'R1', quantity: 5, tolerance: '1%', custom_fields: { tolerance: 'loose' } }])));
+    expect(toImportRows(json.rows)[0]).toMatchObject(expected);
+    const text = await csv('Part Code,Quantity,Tolerance,Tolerance\nR1,5,1%,loose\n');
+    expect(toImportRows(text.rows)[0]).toMatchObject(expected);
+  });
+
   it('and other lists give the stored category for the name of any language', async () => {
     const d = await csv('Parça kodu;Adet;Kategori\nVida M3;5;Mekanik\nU1;2;Микросхемы\nR1;3;Widerstände\nX1;1;Kutular\n');
     expect(d.rows.map((r) => r.category)).toEqual(['Mechanical', 'ICs', 'Resistors', 'Kutular']);

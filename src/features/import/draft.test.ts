@@ -167,3 +167,12 @@ describe('a printed order', () => {
     expect(needsLook(r!)).toBe(true);
   });
 });
+
+it('a line that the list has as cancelled or sent back is to be checked', () => {
+  const says = ['Teslim edildi', 'İptal edildi', 'İADE', 'Storniert', 'Cancelled', 'Отменён', '已取消', 'İade süresi doldu', 'Cancel button', ''];
+  const rows = says.map((Durum, i) => ({ 'Ürün Kodu': `A-${i}`, Adet: '5', Durum }));
+  const d = draftFromTable(rows, guessColumnMap(rows), 'csv', 'x');
+  expect(d.rows.filter(needsLook).map((r) => r.part_code)).toEqual(['A-1', 'A-2', 'A-3', 'A-4', 'A-5', 'A-6']);
+  expect(d.rows[1]!.issues).toEqual([{ code: 'given-back', status: 'İptal edildi' }]);
+  expect(d.rows.every((r) => r.include && r.units === 5)).toBe(true);
+});

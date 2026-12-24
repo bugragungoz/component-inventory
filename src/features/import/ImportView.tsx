@@ -2,25 +2,23 @@
  * Import: pick or drop files (or arrive from the extension), review every line, choose how to
  * apply them, then write them in one step that can be undone. Past imports are listed with Undo.
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Component } from '../../api/types';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button } from '../../components/Button';
 import { Select } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { Badge, Note, Spinner, Tabs } from '../../components/Misc';
 import { Checkbox } from '../../components/Switch';
-import { chooseField, IMPORT_FIELDS, type ColumnTarget } from '../../domain/importCore';
+import { chooseField, IMPORT_FIELDS, ownTarget, type ColumnTarget } from '../../domain/importCore';
 import { parseUserQuantity } from '../../domain/number';
-import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, customColumns } from '../../state/inventory';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
 import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierImport } from './apply';
 import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
-import { partLookup, planImport, type RemovedPart, type Stock } from './plan';
+import { categoryAfter, partLookup, planImport, type RemovedPart, type Stock } from './plan';
 import { Done, DoneStrip, History, UndoDialog } from './Result';
-import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, switchSheet, waitingCount } from './sources';
+import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, stopReading, switchSheet, waitingCount } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
@@ -69,6 +67,7 @@ function issueText(i: Issue): string {
     case 'other-count': return t('import.issue.otherCount', { sheet: i.sheet, count: i.count });
     case 'no-number': return t('import.issue.noNumber', { field: fieldLabel(i.field), raw: i.raw });
     case 'unsure': return t('import.issue.unsure');
+    case 'given-back': return t('import.issue.givenBack', { status: i.status });
   }
 }
 
@@ -123,7 +122,7 @@ function SourcePicker() {
         <Button variant="primary" icon="folder" onClick={() => input.current?.click()} disabled={!!importBusy.value}>{t('import.choose')}</Button>
         <input ref={input} type="file" multiple accept={ACCEPT} class="sr-only" tabIndex={-1} aria-hidden="true"
           onChange={(e) => { const el = e.currentTarget as HTMLInputElement; open(el.files); el.value = ''; }} />
-        {importBusy.value ? <p class="muted"><Spinner label={t('common.loading')} /> {t('import.reading', { name: importBusy.value })}</p> : null}
+        {importBusy.value ? <p class="muted"><Spinner label={t('common.loading')} /> {t('import.reading', { name: importBusy.value })} <Button size="sm" variant="quiet" onClick={stopReading}>{t('common.cancel')}</Button></p> : null}
         <ReadErrors />
       </div>
       <div class="source-grid">
@@ -203,7 +202,7 @@ function ColumnMapper({ draft }: { draft: Draft }) {
             </div>
             <Select label={t('import.mapping.fieldFor', { column: columnLabel(c) })} hideLabel value={map[c] ?? ''}
               onValue={(v) => void remap(chooseField(raw, map, c, (v || null) as ColumnTarget | null))}
-              options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) })), ...customColumns.value.map((f) => ({ value: f.col_key, label: f.col_label }))]} />
+              options={[{ value: '', label: t('import.mapping.ignore') }, ...IMPORT_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) })), ...customColumns.value.map((f) => ({ value: ownTarget(f.col_key), label: f.col_label }))]} />
           </div>
         ))}
       </div>
@@ -229,17 +228,11 @@ function SkippedLines({ draft }: { draft: Draft }) {
   );
 }
 
-/** The category that the part has after the import: its own, unless the list says another one. */
-function shownCategory(r: DraftRow, part: Component | null, adding: boolean): string {
-  const own = part?.category ?? '';
-  return (own && own !== UNCATEGORIZED && (adding || !r.category || r.suggested.includes('category')) ? own : r.category) || UNCATEGORIZED;
-}
-
 function ReviewRow({ r, stock, idle, category }: { r: DraftRow; stock: Stock | undefined; idle: boolean; category: string }) {
   const [unitsText, setUnitsText] = useState(r.units === null ? '' : String(r.units));
   const [packText, setPackText] = useState(String(r.pack));
-  useEffect(() => setUnitsText(r.units === null ? '' : String(r.units)), [r.units]);
-  useEffect(() => setPackText(String(r.pack)), [r.pack]);
+  useLayoutEffect(() => setUnitsText(r.units === null ? '' : String(r.units)), [r.units]);
+  useLayoutEffect(() => setPackText(String(r.pack)), [r.pack]);
   const look = needsLook(r);
   const p = pieces(r);
   const said = idle ? [t('import.issue.addsNothing'), ...remarks(r)] : remarks(r);
@@ -380,6 +373,8 @@ function Review({ draft }: { draft: Draft }) {
       {waitingCount.value ? <p class="muted">{t('import.waiting', { count: waitingCount.value })}</p> : null}
       <ReadErrors />
       {draft.scanned ? <Note tone="warn" icon="alert">{t('import.review.scanned')}</Note> : null}
+      {draft.pictures?.read.length ? <Note tone="warn" icon="alert">{t('import.review.scannedPages', { pages: formatList(draft.pictures.read.map((n) => formatNumber(n))) })}</Note> : null}
+      {draft.pictures?.unread.length ? <Note tone="warn" icon="alert">{t('import.review.unreadPages', { pages: formatList(draft.pictures.unread.map((n) => formatNumber(n))) })}</Note> : null}
       <Earlier draft={draft} />
       <Sheets draft={draft} />
       <ColumnNotes draft={draft} />
@@ -403,7 +398,7 @@ function Review({ draft }: { draft: Draft }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => <ReviewRow key={r.key} r={r} stock={plan.stock.get(r.key)} idle={plan.idle.has(r.key)} category={shownCategory(r, partOf(r.part_code), mode === 'add')} />)}
+            {visible.map((r) => <ReviewRow key={r.key} r={r} stock={plan.stock.get(r.key)} idle={plan.idle.has(r.key)} category={categoryAfter(r, partOf(r.part_code), mode === 'add')} />)}
             {hasMore ? (
               <tr ref={moreRef} class="review-more">
                 <td colSpan={10} class="muted small">{t('import.review.showing', { shown: visible.length, total: shown.length })}</td>

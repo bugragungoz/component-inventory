@@ -229,8 +229,8 @@ await scenario('import: undo says what it will do, and names every part it kept'
   check('and it is what happened', Object.keys(await counts(h)).sort().join() === codes.join(), JSON.stringify(await counts(h)));
 });
 
-/** A PDF of one picture without a text layer, as a scanner makes it. */
-async function scan(h) {
+/** A PDF of one picture without a text layer, as a scanner makes it, or of some HTML around the picture. */
+async function scan(h, html = (picture) => picture) {
   const paper = await h.page.context().newPage();
   await paper.setContent('<canvas width="600" height="800"></canvas>');
   const picture = await paper.evaluate(() => {
@@ -239,7 +239,7 @@ async function scan(h) {
     g.fillText('LM358DR', 40, 120);
     return c.toDataURL('image/png');
   });
-  await paper.setContent(`<img src="${picture}">`);
+  await paper.setContent(html(`<img src="${picture}">`));
   const f = path.join(h.state.outDir, 'scan.pdf');
   await paper.pdf({ path: f });
   await paper.close();
@@ -265,6 +265,64 @@ await scenario('import: a scanned page is read by the system, and every line has
   const said = await page.locator('.review').innerText();
   check('the review says that lines may be missing', said.includes('Lines may be missing'));
   check('every line is to be checked', (await page.getByRole('tab', { name: /check/i }).innerText()).includes('2'), await page.getByRole('tab', { name: /check/i }).innerText());
+});
+
+await scenario('import: a count typed right after another one is not lost', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const f = path.join(h.state.outDir, 'quick.csv');
+  fs.writeFileSync(f, 'Part Code,Quantity\nLM358,9\n');
+  await review(h, f);
+  for (const field of ['units', 'pack']) {
+    await page.locator(`.col-${field} input`).evaluate(async (el) => {
+      for (const v of ['3', '4']) {
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        // Only the drawing of the new line lies between this and the next key.
+        await new Promise((done) => { setTimeout(done, 0); });
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await new Promise((done) => { setTimeout(done, 0); });
+      }
+    });
+  }
+  await page.waitForTimeout(200);
+  check('the last count and pack stand', (await summary(h)).startsWith('1 line · 16 pieces'), await summary(h));
+});
+
+await scenario('import: reading a scan can be stopped, and the next file opens', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const f = await scan(h);
+  h.state.recognized = new Promise(() => {});
+  const next = path.join(h.state.outDir, 'next.csv');
+  fs.writeFileSync(next, 'Part Code,Quantity\nLM358,9\n');
+  await page.locator('.nav-item', { hasText: 'Import' }).click();
+  await page.setInputFiles('input[type=file]', [f, next]);
+  await page.getByText('Reading scan.pdf').waitFor();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('heading', { name: 'Review: next.csv' }).waitFor();
+  check('a stopped file is no error', !(await page.locator('.review').innerText()).includes('scan.pdf'));
+});
+
+await scenario('import: a page that is a picture between pages of text is read or named', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const table = '<table width="600"><tr><th>Part Code</th><th>Quantity</th></tr><tr><td>LM358DR</td><td>5</td></tr><tr><td>BC547B</td><td>7</td></tr></table>';
+  const f = await scan(h, (picture) => `${table}<div style="break-before: page">${picture}</div><div style="break-before: page; height: 10px"></div>`);
+  await review(h, f);
+  const notes = async () => (await page.locator('.review').innerText()).split('\n').filter((l) => /^Pages/.test(l)).join(' ');
+  const checks = async () => (await page.getByRole('tab', { name: /check/i }).innerText()).replace(/\D/g, '');
+  check('without text recognition the page is named, and the empty one is not', /could not be read.*: 2\./.test(await notes()), await notes());
+  check('the lines of the other page are there', (await summary(h)).startsWith('2 lines · 12 pieces') && await checks() === '0', await summary(h));
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  const word = (text, x, y) => [{ text, x, y, w: text.length * 24, h: 34 }];
+  h.state.recognized = {
+    width: 2480, height: 3500, angle: 0,
+    lines: [word('Part Code', 100, 400), word('Quantity', 1200, 400), word('NE555P', 100, 500), word('12', 1200, 500)],
+  };
+  await review(h, f);
+  check('with it the lines of the picture are there and only they are to be checked', (await summary(h)).startsWith('3 lines · 24 pieces') && await checks() === '1', await summary(h));
+  check('the review says which page was a picture', /pictures: 2\. Their text/.test(await notes()), await notes());
 });
 
 await scenario('import: a history that cannot be loaded says so', { locale: 'en-US' }, async (h) => {

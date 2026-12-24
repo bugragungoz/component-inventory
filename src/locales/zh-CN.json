@@ -740,7 +740,9 @@
       "earlier": {
         "other": "此清单的 {of} 种元件中，有 {count} 种已以相同数量导入过（{when}，{source}）。"
       },
-      "scanned": "此 PDF 是图片，文字由 Windows 识别。可能缺少某些行，0 与 O、1 与 I 也可能混淆。请逐行与纸质单据核对。"
+      "scanned": "此 PDF 是图片，文字由 Windows 识别。可能缺少某些行，0 与 O、1 与 I 也可能混淆。请逐行与纸质单据核对。",
+      "scannedPages": "图片页面：{pages}。其文字由 Windows 识别：可能缺少某些行，0 与 O、1 与 I 也可能混淆。请与纸质文件核对。",
+      "unreadPages": "未能读取的页面：{pages}。这些页面是图片，且未识别到文字，其中的元件不在此列表中。"
     },
     "why": {
       "plain": {
@@ -777,6 +779,7 @@
       "onSheets": "此型号同时出现在工作表{sheets}中；数量将相加。如果是同一批元件，请取消勾选其中一个。",
       "otherCount": "工作表“{sheet}”中的数量不同：“{count}”。",
       "noNumber": "{field}：“{raw}”不是数字，已留空。",
+      "givenBack": "列表中此行标注为“{status}”：如果元件没有收到，请将其排除。",
       "unsure": "此行难以识别：请与原页面核对。",
       "codeTooLong": "型号过长：最多 {max} 个字符。请缩短或排除此行。",
       "tooMany": "数量过大：每行最多 {max} 件。",

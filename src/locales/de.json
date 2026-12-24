@@ -816,7 +816,9 @@
         "one": "{count} von {of} Teilen dieser Liste kam schon mit derselben Menge: {when}, {source}.",
         "other": "{count} von {of} Teilen dieser Liste kamen schon mit denselben Mengen: {when}, {source}."
       },
-      "scanned": "Dieses PDF ist ein Bild, sein Text wurde von Windows erkannt. Zeilen können fehlen, und 0 und O oder 1 und I können vertauscht sein. Vergleichen Sie jede Zeile mit dem Papier."
+      "scanned": "Dieses PDF ist ein Bild, sein Text wurde von Windows erkannt. Zeilen können fehlen, und 0 und O oder 1 und I können vertauscht sein. Vergleichen Sie jede Zeile mit dem Papier.",
+      "scannedPages": "Seiten, die Bilder sind: {pages}. Ihr Text wurde von Windows erkannt: Zeilen können fehlen, und 0 und O oder 1 und I können vertauscht sein. Vergleichen Sie sie mit dem Papier.",
+      "unreadPages": "Nicht gelesene Seiten: {pages}. Sie sind Bilder, in denen kein Text erkannt wurde. Teile darauf fehlen hier."
     },
     "why": {
       "plain": {
@@ -856,6 +858,7 @@
       "onSheets": "Dieser Code steht auf den Blättern {sheets}; die Mengen werden addiert. Sind es dieselben Teile, nehmen Sie bei einem Blatt den Haken weg.",
       "otherCount": "Auf dem Blatt „{sheet}“ steht eine andere Menge: „{count}“.",
       "noNumber": "{field}: „{raw}“ ist keine Zahl und bleibt leer.",
+      "givenBack": "In der Liste steht für diese Zeile „{status}“: Lassen Sie sie weg, wenn die Teile nicht gekommen sind.",
       "unsure": "Diese Zeile war schwer zu lesen: vergleichen Sie sie mit der Seite.",
       "codeTooLong": "Der Code ist zu lang: höchstens {max} Zeichen. Kürzen Sie ihn oder lassen Sie die Zeile weg.",
       "tooMany": "Die Menge ist zu groß: höchstens {max} Stück je Zeile.",

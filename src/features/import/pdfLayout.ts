@@ -504,6 +504,10 @@ function withUnitsBelow(lines: Line[]): Line[] {
   return counts.size ? kept.map((l) => ({ ...l, cells: l.cells.map((c) => (counts.has(c) ? { ...c, text: counts.get(c)! } : c)) })) : lines;
 }
 
+/** A code too long for its column goes on below; one that was broken at a hyphen has no space there. */
+const HYPHEN_END = /[^\s][-/_]$/;
+const wrappedCode = (texts: string[]) => texts.reduce((code, s) => code + (HYPHEN_END.test(code) ? '' : ' ') + s);
+
 const COUNT_OR_NUMBER = (t: string) => NUMBER.test(t) || COUNT.test(t);
 
 function tableRows(table: Table): Read | null {
@@ -563,12 +567,16 @@ function tableRows(table: Table): Read | null {
       unsure.add(before);
     } else if (l.cells.some((c) => c.cell.url && isName(c.cell.text)) || (l.cols.size > 1 && l.cells.some((c) => MONEY.test(c.cell.text)) && l.cells.some((c) => isName(c.cell.text)))) skipped.push(lineText(l.line));
   });
+  const codeColumns = t.columns.map((c) => ['part_code', 'mpn'].includes(normalizeHeader(c.name) ?? ''));
   const letters = texts.filter((row) => row.some((c, k) => k !== t.count && c.some((s) => isName(s)))).length;
   if (letters * 2 < own.length) return null; // counts and prices only: the names stand elsewhere
   const rows = texts.map((row, r) => {
     const out: RawRow = {};
     row.forEach((c, k) => {
-      if (c.length) out[t.columns[k]!.name] = k === t.count ? c.map(countText).join(' ') : c.join(' ');
+      if (!c.length) return;
+      out[t.columns[k]!.name] = k === t.count ? c.map(countText).join(' ') : codeColumns[k] ? wrappedCode(c) : c.join(' ');
+      // Whether the code has a space where it was broken cannot be seen.
+      if (codeColumns[k] && c.some((_, i) => i > 0 && !HYPHEN_END.test(c[i - 1]!))) unsure.add(r);
     });
     if (urls[r]) out.Link = urls[r]!;
     if (codeColumn !== -1 && often[codeColumn]! > 0.8 && !row[codeColumn]!.length) unsure.add(r);

@@ -77,8 +77,13 @@ export function fromDataLayer(dataLayer: unknown, site: string, skuIsStockCode: 
   let lines = new Map<string, { product: Obj; changed: boolean }>();
   for (const entry of dataLayer) {
     const found = products(entry);
-    if (!found?.list.length) continue;
+    if (!found) continue;
     const event = eventName(entry) || found.key;
+    if (!found.list.length) {
+      // The cart as it is now: empty.
+      if (kind === 'cart' && CART_EVENTS.includes(event)) kind = null;
+      continue;
+    }
     const isOrder = ORDER_EVENTS.includes(event);
     if (isOrder || (kind !== 'order' && CART_EVENTS.includes(event))) {
       kind = isOrder ? 'order' : 'cart';
@@ -119,13 +124,16 @@ function flatten(node: unknown, out: Obj[] = []): Obj[] {
 
 const types = (n: Obj) => ([] as unknown[]).concat(n['@type']).map((x) => String(x ?? '').toLowerCase());
 
+/** An order that was cancelled or sent back; its status is a word, an address or a node. */
+const isGivenBack = (order: Obj) => /Order(?:Cancelled|Returned)\b/i.test(JSON.stringify(order.orderStatus ?? ''));
+
 /** schema.org Order (with quantities) or a single Product (quantity typed by the owner). */
 export function fromJsonLd(objects: unknown[], site: string, skuIsStockCode: boolean): Extracted | null {
   const nodes = flatten(objects);
   const items: CinvItem[] = [];
   const skipped: string[] = [];
   for (const n of nodes) {
-    if (!types(n).includes('order')) continue;
+    if (!types(n).includes('order') || isGivenBack(n)) continue;
     for (const oi of ([] as Obj[]).concat((n.orderedItem as Obj[] | Obj | undefined) ?? [])) {
       const prod = ((oi.orderedItem as Obj | undefined) ?? oi) as Obj;
       const name = text(prod.name);

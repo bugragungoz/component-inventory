@@ -3,7 +3,8 @@
  * afterwards, the parts that "Replace everything" removes, and the rows for the Rust side.
  */
 import type { Component, ImportMode, ImportRow } from '../../api/types';
-import type { ColumnTarget } from '../../domain/importCore';
+import { columnsOf, ownTarget, type ColumnTarget } from '../../domain/importCore';
+import { UNCATEGORIZED } from '../../domain/taxonomy';
 import { isAssumed, isReady, pieces, type Draft, type DraftRow } from './draft';
 
 type Part = Pick<Component, 'id' | 'part_code' | 'quantity'>;
@@ -113,8 +114,38 @@ export function toImportRows(rows: DraftRow[], plan = planImport(rows, 'add', []
   });
 }
 
+/** The category that a part has after the import: its own, unless the list says another one. */
+export function categoryAfter(r: Pick<DraftRow, 'category' | 'suggested'>, part: Component | null, adding: boolean): string {
+  const own = part?.category ?? '';
+  return (own && own !== UNCATEGORIZED && (adding || !r.category || r.suggested.includes('category')) ? own : r.category) || UNCATEGORIZED;
+}
+
+/** What the lines of a part can say: the fields that have a column on the sheet of one of them. */
+interface Read {
+  fields: Set<ColumnTarget>;
+  attributes: boolean;
+}
+
 /** Fields that a list from the extension has. */
 const CINV_FIELDS: ColumnTarget[] = ['part_code', 'description', 'quantity', 'category', 'notes'];
+
+function readPerPart(d: Draft, lines: DraftRow[]): Map<string, Read> {
+  const { tables = [], map = {} } = d.table ?? {};
+  const sheets = tables.map((t) => ({ fields: columnsOf(t.rows).flatMap((c) => map[c] ?? []), attributes: t.attributes.length > 0 }));
+  const out = new Map<string, Read>();
+  for (const r of lines) {
+    const sheet = d.table ? sheets[Number(r.key.split('.')[0])]! : { fields: CINV_FIELDS, attributes: false };
+    const code = r.part_code.trim().toUpperCase();
+    const read = out.get(code);
+    if (!read) out.set(code, { fields: new Set(sheet.fields), attributes: sheet.attributes });
+    else {
+      for (const f of sheet.fields) read.fields.add(f);
+      read.attributes ||= sheet.attributes;
+    }
+  }
+  return out;
+}
+
 const KEPT_FIELDS = ['category', 'subcategory', 'package', 'manufacturer', 'mpn', 'location', 'preferred_supplier', 'description', 'datasheet_url', 'notes',
   'resistance', 'tolerance', 'voltage_max', 'current_max', 'power_rating', 'unit_price'] as const;
 
@@ -122,27 +153,30 @@ const KEPT_FIELDS = ['category', 'subcategory', 'package', 'manufacturer', 'mpn'
  * "Replace everything" writes every part anew. A list without a column for the storage place knows
  * nothing about it, so the part keeps its own; the same goes for the owner's columns and the parameters.
  */
-function keepUnread(row: ImportRow, part: Component, read: ReadonlySet<ColumnTarget>, hasAttributes: boolean): ImportRow {
+function keepUnread(row: ImportRow, part: Component, read: Read): ImportRow {
   const out = { ...row, custom_fields: { ...row.custom_fields }, suggested: row.suggested?.slice() ?? [] };
   for (const f of KEPT_FIELDS) {
-    if (read.has(f) || part[f] === '' || part[f] === null) continue;
+    if (read.fields.has(f) || part[f] === '' || part[f] === null || (f === 'category' && part[f] === UNCATEGORIZED)) continue;
     (out as Record<typeof f, string | number | null>)[f] = part[f];
     out.suggested = out.suggested.filter((x) => x !== f);
   }
-  for (const [k, v] of Object.entries(part.custom_fields)) if (!read.has(k as ColumnTarget)) out.custom_fields[k] = v;
-  if (!hasAttributes) out.attributes = part.attributes;
+  for (const [k, v] of Object.entries(part.custom_fields)) if (!read.fields.has(ownTarget(k))) out.custom_fields[k] = v;
+  if (!read.attributes) out.attributes = part.attributes;
   return out;
 }
 
 /** What is sent for the draft as it stands. */
 export function importRows(d: Draft, parts: readonly Component[], plan = planImport(d.rows, d.mode, parts)): ImportRow[] {
-  const rows = toImportRows(d.rows, plan);
-  if (d.mode !== 'replace') return rows;
+  const lines = d.rows.filter((r) => plan.lines.has(r.key));
   const find = partLookup(parts);
-  const read = new Set<ColumnTarget>(d.table ? Object.values(d.table.map).filter((f) => f !== null) : CINV_FIELDS);
-  const hasAttributes = !!d.table?.tables.some((t) => t.on && t.attributes.length);
-  return rows.map((r) => {
-    const part = find(r.part_code);
-    return part ? keepUnread(r, part, read, hasAttributes) : r;
+  const read = readPerPart(d, lines);
+  return toImportRows(lines, plan).map((row, i) => {
+    const line = lines[i]!;
+    const part = find(row.part_code);
+    if (!part) return row;
+    // The kind that was suggested belongs to the category of the line, not to another one that the part keeps.
+    const fits = !line.suggested.includes('subcategory') || categoryAfter(line, part, d.mode === 'add') === (line.category || UNCATEGORIZED);
+    const fitting = fits ? row : { ...row, subcategory: '', suggested: line.suggested.filter((f) => f !== 'subcategory') };
+    return d.mode === 'replace' ? keepUnread(fitting, part, read.get(row.part_code.toUpperCase())!) : fitting;
   });
 }

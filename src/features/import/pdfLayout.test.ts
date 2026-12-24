@@ -63,6 +63,19 @@ describe('what cannot be read is said', () => {
     expect(r.unsure).toEqual([2]);
   });
 
+  it('joins a code that was broken at a hyphen, and marks one that was broken elsewhere', () => {
+    const r = rowsFromPages([page(
+      [100, [[30, 'Artikel-Nr.'], [150, 'Bezeichnung'], [320, 'Menge'], [420, 'Einzelpreis']]],
+      [120, [[30, 'RC0805FR-'], [150, 'Widerstand'], [320, '100 Stk'], [420, '0,01 €']]],
+      [131, [[30, '0710KL']]],
+      [160, [[30, 'GRM188R71H'], [150, 'Kondensator'], [320, '5 Stk'], [420, '0,02 €']]],
+      [171, [[30, '104KA93D']]],
+      [200, [[30, 'NE555P'], [150, 'Timer'], [320, '2 Stk'], [420, '0,30 €']]],
+    )]);
+    expect(r.rows.map((x) => [x['Artikel-Nr.'], x.Menge])).toEqual([['RC0805FR-0710KL', '100 Stk'], ['GRM188R71H 104KA93D', '5 Stk'], ['NE555P', '2 Stk']]);
+    expect(r.unsure).toEqual([1]);
+  });
+
   it('never takes a total for a part', () => {
     const r = rowsFromPages([page(
       [100, [[30, 'Ürün Kodu'], [250, 'Adet'], [320, 'Tutar']]],

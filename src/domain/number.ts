@@ -53,9 +53,9 @@ export function parseLocaleNumber(v: unknown): number | null {
   return number(s.slice(0, at), other(last), s.slice(at + 1));
 }
 
-/** Counts from shop data. "3 Adet", "x3", "10 pcs", "1.000" (a thousand), "1.250,50". */
+/** Counts from shop data. "3 Adet", "x3", "10 pcs", "10 Stk", "1.000" (a thousand), "1.250,50". */
 export function parseQuantity(v: unknown): number | null {
-  const s = clean(v).replace(/(adet|pcs|pieces|piece|ad\.?|x)$/i, '').replace(/^x/i, '');
+  const s = clean(v).replace(/(adet|pcs\.?|pc\.?|pieces|piece|ad\.?|stk\.?|stück|stueck|шт\.?|x)$/iu, '').replace(/^x/i, '');
   if (!/^\d[\d.,]*$/.test(s)) return null;
   const mark: Mark = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
   if (!(s.includes('.') && s.includes(','))) {
