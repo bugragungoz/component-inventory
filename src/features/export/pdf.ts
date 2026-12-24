@@ -6,12 +6,17 @@ import type { Component } from '../../api/types';
 import { formatDateTime, formatNumber, t } from '../../i18n';
 import { categoryOf } from '../../state/inventory';
 import { categoryLabel, fieldLabel, subcategoryLabel } from '../inventory/labels';
+import { directionOf, wrapText } from '../print/text';
 
 const PX_PER_MM = 6;
 const PAGE_W = 210;
 const PAGE_H = 297;
 const MARGIN = 12;
-const ROW_MM = 6.2;
+export const LINE_MM = 3.6;
+/** Space above and below the lines of a row together. */
+const PAD_MM = 2.6;
+const TITLE_MM = 18;
+const LETTER_MM = 2.8;
 const INK = 'black';
 const PAPER = 'white';
 
@@ -31,74 +36,99 @@ export function pdfColumns(withPlace: boolean): Col[] {
   return cols;
 }
 
-/** Rows per page after the header; pure, unit-tested. */
-export function rowsPerPage(first: boolean): number {
-  const top = first ? 24 : 12;
-  return Math.floor((PAGE_H - MARGIN * 2 - top - 6) / ROW_MM);
+/** One part: the lines of every column. */
+export type Row = string[][];
+const lineCount = (row: Row) => Math.max(1, ...row.map((c) => c.length));
+const rowHeight = (row: Row) => lineCount(row) * LINE_MM + PAD_MM;
+
+/** Rows to pages of `firstRoom` and then `room` mm. A row that is longer than a page goes on on the next one. */
+export function paginate(rows: Row[], firstRoom: number, room: number): Row[][] {
+  const pages: Row[][] = [[]];
+  let left = firstRoom;
+  const most = Math.floor((room - PAD_MM) / LINE_MM);
+  for (const row of rows) {
+    for (let from = 0; from < lineCount(row); from += most) {
+      const piece = lineCount(row) > most ? row.map((c) => c.slice(from, from + most)) : row;
+      if (rowHeight(piece) > left) {
+        pages.push([]);
+        left = room;
+      }
+      pages.at(-1)!.push(piece);
+      left -= rowHeight(piece);
+    }
+  }
+  return pages;
 }
 
-function clip(ctx: CanvasRenderingContext2D, text: string, maxW: number): string {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let s = text;
-  while (s.length > 1 && ctx.measureText(`${s}…`).width > maxW) s = s.slice(0, -1);
-  return `${s}…`;
-}
+const mm = (v: number) => v * PX_PER_MM;
 
-function drawPage(parts: Component[], cols: Col[], page: number, pages: number, title: string): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = PAGE_W * PX_PER_MM;
-  canvas.height = PAGE_H * PX_PER_MM;
-  const ctx = canvas.getContext('2d')!;
-  const mm = (v: number) => v * PX_PER_MM;
+function fonts() {
   const css = getComputedStyle(document.documentElement);
   const ui = css.getPropertyValue('--font-ui') || 'sans-serif';
   const mono = css.getPropertyValue('--font-mono') || 'monospace';
+  return { ui, cell: (c: Col) => `400 ${mm(LETTER_MM)}px ${c.mono ? mono : ui}`, head: `600 ${mm(LETTER_MM)}px ${ui}` };
+}
+
+function wrapper(font: (c: Col) => string): (c: Col, text: string) => string[] {
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  return (c, text) => {
+    ctx.font = font(c);
+    return wrapText(text, mm(c.width - 2), (s) => ctx.measureText(s).width);
+  };
+}
+
+function drawPage(rows: Row[], head: Row, cols: Col[], page: number, pages: number, title: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = mm(PAGE_W);
+  canvas.height = mm(PAGE_H);
+  const ctx = canvas.getContext('2d')!;
+  const font = fonts();
   const rtl = document.documentElement.dir === 'rtl';
+  /** Text at `x` mm from the side where reading starts; the whole page is mirrored for Arabic. */
+  const put = (text: string, x: number, y: number, end = false) => {
+    // The start is left on a page read from the left, and right on a mirrored one.
+    ctx.textAlign = end === rtl ? 'left' : 'right';
+    ctx.direction = directionOf(text);
+    ctx.fillText(text, mm(rtl ? PAGE_W - x : x), mm(y));
+  };
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = INK;
   ctx.textBaseline = 'middle';
   let y = MARGIN;
   if (page === 0) {
-    ctx.font = `600 ${mm(6)}px ${ui}`;
-    ctx.fillText(title, mm(MARGIN), mm(y + 4));
-    ctx.font = `400 ${mm(3)}px ${ui}`;
+    ctx.font = `600 ${mm(6)}px ${font.ui}`;
+    put(title, MARGIN, y + 4);
+    ctx.font = `400 ${mm(3)}px ${font.ui}`;
     ctx.globalAlpha = 0.7;
-    ctx.fillText(formatDateTime(new Date()), mm(MARGIN), mm(y + 11));
+    put(formatDateTime(new Date()), MARGIN, y + 11);
     ctx.globalAlpha = 1;
-    y += 18;
+    y += TITLE_MM;
   }
-  ctx.font = `600 ${mm(2.8)}px ${ui}`;
-  let x = MARGIN;
-  for (const c of cols) {
-    ctx.textAlign = c.end ? 'right' : 'left';
-    ctx.fillText(clip(ctx, fieldLabel(c.key), mm(c.width - 2)), mm(c.end ? x + c.width - 2 : x), mm(y + ROW_MM / 2));
-    x += c.width;
-  }
-  y += ROW_MM;
+  const cells = (row: Row, fontOf: (c: Col) => string) => {
+    let x = MARGIN;
+    cols.forEach((c, i) => {
+      ctx.font = fontOf(c);
+      // Numbers end at their right edge in every language, so that ones stand under ones.
+      const end = !!c.end && !rtl;
+      row[i]!.forEach((line, n) => put(line, end ? x + c.width - 2 : x, y + (PAD_MM + LINE_MM) / 2 + n * LINE_MM, end));
+      x += c.width;
+    });
+    y += rowHeight(row);
+  };
+  cells(head, () => font.head);
   ctx.fillRect(mm(MARGIN), mm(y), mm(PAGE_W - MARGIN * 2), Math.max(1, mm(0.3)));
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i]!;
+  rows.forEach((row, i) => {
     if (i % 2 === 1) {
       ctx.globalAlpha = 0.06;
-      ctx.fillRect(mm(MARGIN), mm(y), mm(PAGE_W - MARGIN * 2), mm(ROW_MM));
+      ctx.fillRect(mm(MARGIN), mm(y), mm(PAGE_W - MARGIN * 2), mm(rowHeight(row)));
       ctx.globalAlpha = 1;
     }
-    x = MARGIN;
-    for (const c of cols) {
-      ctx.font = `400 ${mm(2.8)}px ${c.mono ? mono : ui}`;
-      ctx.textAlign = c.end ? 'right' : 'left';
-      ctx.direction = rtl && !c.mono ? 'rtl' : 'ltr';
-      ctx.fillText(clip(ctx, c.get(p) || '', mm(c.width - 2)), mm(c.end ? x + c.width - 2 : x), mm(y + ROW_MM / 2));
-      x += c.width;
-    }
-    y += ROW_MM;
-  }
-  ctx.direction = 'ltr';
-  ctx.textAlign = 'right';
-  ctx.font = `400 ${mm(2.6)}px ${ui}`;
+    cells(row, font.cell);
+  });
+  ctx.font = `400 ${mm(2.6)}px ${font.ui}`;
   ctx.globalAlpha = 0.7;
-  ctx.fillText(t('export.pdfPage', { page: page + 1, pages }), mm(PAGE_W - MARGIN), mm(PAGE_H - MARGIN / 2));
+  put(t('export.pdfPage', { page: page + 1, pages }), PAGE_W - MARGIN, PAGE_H - MARGIN / 2, true);
   ctx.globalAlpha = 1;
   return canvas;
 }
@@ -108,21 +138,17 @@ export async function buildInventoryPdf(parts: Component[], withPlace: boolean, 
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const cols = pdfColumns(withPlace);
-  const chunks: Component[][] = [];
-  let rest = parts;
-  let first = true;
-  while (rest.length || first) {
-    const n = rowsPerPage(first);
-    chunks.push(rest.slice(0, n));
-    rest = rest.slice(n);
-    first = false;
-  }
+  const font = fonts();
+  const cell = wrapper(font.cell);
+  const head = cols.map((c) => wrapper(() => font.head)(c, fieldLabel(c.key)));
+  const room = PAGE_H - MARGIN * 2 - rowHeight(head);
+  const pages = paginate(parts.map((p) => cols.map((c) => cell(c, c.get(p) || ''))), room - TITLE_MM, room);
   const title = t('export.pdfTitle', { count: parts.length });
-  for (let i = 0; i < chunks.length; i++) {
+  for (let i = 0; i < pages.length; i++) {
     if (i) doc.addPage('a4');
-    const canvas = drawPage(chunks[i]!, cols, i, chunks.length, title);
+    const canvas = drawPage(pages[i]!, head, cols, i, pages.length, title);
     doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, PAGE_W, PAGE_H, undefined, 'FAST');
-    onProgress?.(i + 1, chunks.length);
+    onProgress?.(i + 1, pages.length);
     await new Promise((r) => setTimeout(r, 0));
   }
   return new Uint8Array(doc.output('arraybuffer'));

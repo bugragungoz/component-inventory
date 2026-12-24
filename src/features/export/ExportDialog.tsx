@@ -12,6 +12,7 @@ import { settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { exportOpen } from '../../state/ui';
 import { errorMessage } from '../inventory/labels';
+import { localDay } from '../print/text';
 import { buildInventoryPdf } from './pdf';
 
 type Format = 'xlsx' | 'csv' | 'json' | 'pdf';
@@ -39,7 +40,7 @@ export function ExportDialog() {
         setProgress(0);
         const list = onlyShown ? filtered.value : components.value;
         const bytes = await buildInventoryPdf(list, showStoragePlace.value, (d, n) => setProgress(Math.round((d / n) * 100)));
-        path = await api.saveGeneratedFile(bytes, `inventory-${new Date().toISOString().slice(0, 10)}.pdf`, 'pdf');
+        path = await api.saveGeneratedFile(bytes, `inventory-${localDay()}.pdf`, 'pdf');
       } else {
         path = await api.exportInventory(format);
       }
