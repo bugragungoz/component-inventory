@@ -150,6 +150,11 @@ pub fn detect(conn: &Connection) -> Result<DbState> {
     if v == 0 && !table_exists(conn, "components")? {
         return Ok(DbState::Empty);
     }
+    // Builds between two releases wrote version 2 before it kept what a line of an import said, and
+    // without the values of the owner's columns. The step from 1 to 2 adds only what is missing.
+    if v == 2 && !has_column(conn, "import_batch_items", "line_json")? {
+        return Ok(DbState::Version(1));
+    }
     Ok(DbState::Version(v))
 }
 
