@@ -213,7 +213,7 @@ function Suggestions({ code, onUse }: { code: string; onUse: (hint: Partial<Part
     <div class="suggest" aria-live="polite">
       {rule ? (
         <div class="suggest-row">
-          <Icon name="wand" size={16} />
+          <Icon name="library" size={16} />
           <div class="suggest-text">
             <strong>{t('edit.rulesKnow')}</strong>
             <span class="muted">{[rule.category && categoryLabel(normalizeCategory(rule.category)), rule.subcategory && subcategoryLabel(rule.subcategory), rule.package, rule.description].filter(Boolean).join(' · ')}</span>

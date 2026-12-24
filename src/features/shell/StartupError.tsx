@@ -63,7 +63,7 @@ export function StartupError({ status: first }: { status: StartupStatus }) {
                 <li key={b.file_name}>
                   <span class="num">{formatDateTime(parseLocalDate(b.created_at))}</span>
                   <span class="muted">{t(`backups.kinds.${b.kind}`)}</span>
-                  <Button size="sm" icon="undo" disabled={busy} onClick={() => void attempt(() => api.restoreAtStartup(b.file_name))}>
+                  <Button size="sm" icon="history" disabled={busy} onClick={() => void attempt(() => api.restoreAtStartup(b.file_name))}>
                     {t('backups.restore')}
                   </Button>
                 </li>
