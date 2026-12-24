@@ -54,6 +54,13 @@ describe('dataLayer', () => {
     expect(lines(list('purchase', ['LM358', 5]), list('remove_from_cart', ['LM358', 5]))).toBe('LM358 x5');
   });
 
+  it('offers nothing of a cart that was emptied afterwards', () => {
+    const cart = list('view_cart', ['LM358', 5]);
+    expect(read(cart, list('view_cart'))).toBeNull();
+    expect(lines(cart, list('view_cart'), list('view_cart', ['TL072', 2]))).toBe('TL072 x2');
+    expect(lines(list('purchase', ['LM358', 5]), list('view_cart'))).toBe('LM358 x5');
+  });
+
   it("applies only the shop's own pack rule", () => {
     const items = [{ item_name: "10K Direnç 1/4W 10'lu Paket", quantity: 2 }, { item_name: '91K 603 SMD Direnç - 10 Adet', quantity: 3 }];
     expect(fromDataLayer([{ event: 'view_cart', ecommerce: { items } }], 'robotistan', true)!.items.map((i) => i.packSize)).toEqual([undefined, undefined]);
@@ -66,6 +73,13 @@ describe('JSON-LD', () => {
     expect(fromJsonLd([{ '@graph': [{ '@type': 'Product', name: 'ATmega328P-PU', mpn: 'ATMEGA328P-PU' }] }], 'x', false)).toMatchObject({ kind: 'product', items: [{ code: 'ATMEGA328P-PU', qty: 1 }] });
     const r = fromJsonLd([{ '@type': 'Order', orderedItem: [{ '@type': 'OrderItem', orderQuantity: 5, orderedItem: { '@type': 'Product', name: '1N4007 Diyot' } }] }], 'x', false)!;
     expect(r).toMatchObject({ kind: 'order', items: [{ qty: 5 }] });
+  });
+
+  it('leaves out an order that was cancelled or sent back', () => {
+    const order = (orderStatus: unknown, name: string) => ({ '@type': 'Order', orderStatus, orderedItem: [{ orderQuantity: 5, orderedItem: { name } }] });
+    const r = fromJsonLd([order('https://schema.org/OrderCancelled', 'A1'), order('http://schema.org/OrderReturned', 'A2'), order({ '@id': 'schema:OrderCancelled' }, 'A3'), order('https://schema.org/OrderDelivered', 'A4'), order(undefined, 'A5')], 'x', false)!;
+    expect(r.items.map((i) => i.name)).toEqual(['A4', 'A5']);
+    expect(fromJsonLd([order('OrderCancelled', 'A1')], 'x', false)).toBeNull();
   });
 
   it('an order whose counts cannot be read is not a product', () => {
