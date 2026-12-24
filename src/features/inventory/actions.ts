@@ -15,17 +15,16 @@ import { codesOf, errorMessage } from './labels';
 /** Deletes and offers Undo (the same ids and BOM lines come back). */
 export async function askDelete(list: Component[]): Promise<boolean> {
   if (!list.length) return false;
-  // Several parts always come from the selection.
-  const hidden = list.length > 1 ? selectedElsewhere.value : [];
   // Deleting is taken back with Undo, so it asks only when parts would go that are not on the screen.
+  const hidden = selectedElsewhere.value.filter((c) => list.some((x) => x.id === c.id));
   if (hidden.length) {
     const used = list.filter((c) => usage.value.has(c.id)).length;
     const ok = await confirm({
       title: t('delete.title', { count: list.length }),
       body: [
-        t('delete.bodyMany', { codes: codesOf(list, 5) }),
-        t('selection.hiddenCodes', { count: hidden.length, codes: codesOf(hidden, 5) }),
-        used ? t('delete.bodyUsed', { count: used }) : '',
+        ...(list.length > 1
+          ? [t('delete.bodyMany', { codes: codesOf(list, 5) }), t('selection.hiddenCodes', { count: hidden.length, codes: codesOf(hidden, 5) }), used ? t('delete.bodyUsed', { count: used }) : '']
+          : [t('delete.bodyOne', { code: codesOf(list) }), t('delete.bodyHiddenOne'), used ? t('delete.bodyUsedOne') : '']),
         t('delete.bodyUndo'),
       ].filter(Boolean).join(' '),
       confirmLabel: t('delete.confirm'),

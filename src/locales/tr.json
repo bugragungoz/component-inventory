@@ -199,7 +199,9 @@
     "restoredSkipped": {
       "one": "{count} parça geri getirilemedi: kodu artık başka bir parçada.",
       "other": "{count} parça geri getirilemedi: kodu artık başka bir parçada."
-    }
+    },
+    "bodyUsedOne": "Bu parça bir projenin parça listesinde; oradan da silinir.",
+    "bodyHiddenOne": "Şu anki listede değil."
   },
   "detail": {
     "label": "{code} ayrıntıları",

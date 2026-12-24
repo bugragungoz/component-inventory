@@ -182,7 +182,9 @@
     },
     "restoredSkipped": {
       "other": "{count} 种元件无法恢复：型号已被其他元件使用。"
-    }
+    },
+    "bodyUsedOne": "该元件在项目清单中，也会从那里删除。",
+    "bodyHiddenOne": "它不在当前列表中。"
   },
   "detail": {
     "label": "{code} 详情",

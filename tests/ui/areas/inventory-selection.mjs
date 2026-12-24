@@ -59,4 +59,26 @@ await scenario('parts that were ticked under another search are named before any
   check('Undo brings all of them back', (await list(h)).split(', ').length === 8, await list(h));
 });
 
+await scenario('one ticked part that is not in the list is asked about', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  for (const code of ['LM358', 'NE555', 'TL072']) await h.call('save_component', { component: part(code) });
+  const lm = (await h.call('list_components', {})).find((c) => c.part_code === 'LM358');
+  const project = await h.call('create_project', { name: 'Mixer' });
+  await h.call('upsert_bom_line', { line: { project_id: project.id, component_id: lm.id, required_qty: 1, note: '', add_to_existing: false } });
+  await h.open();
+  await tick(h, 'LM358');
+  await page.fill('#inventory-search', 'NE555');
+  await page.waitForTimeout(200);
+  await page.locator('.selection-bar').getByRole('button', { name: 'Delete' }).click();
+  const asked = await confirmDialog(h).waitFor({ timeout: 2000 }).then(() => true, () => false);
+  const question = asked ? (await confirmDialog(h).innerText()).replace(/\s+/g, ' ') : '';
+  check('the question names it and its project', question.includes('LM358 and its stock history will be removed. It is not in the current list.') && question.includes('It is on a project parts list; that goes too.'), question);
+  await page.keyboard.press('Escape');
+  check('nothing was deleted', (await list(h)) === 'LM358, NE555, TL072', await list(h));
+  await rowFor(h, 'NE555').locator('.code-cell').click();
+  await rowFor(h, 'NE555').press('Delete');
+  await page.waitForTimeout(400);
+  check('a row in the list goes without a question about the ticked part', await confirmDialog(h).count() === 0 && (await list(h)) === 'LM358, TL072', await list(h));
+});
+
 finish('inventory-selection');
