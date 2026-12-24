@@ -15,6 +15,7 @@ use rusqlite::{params, Connection, OptionalExtension, Params, Transaction};
 use serde_json::Value;
 
 use crate::components::{self, bom_links_for, code_taken, delete_in, join_line, restore_in, update};
+use crate::custom_columns;
 use crate::db::{int, now, text};
 use crate::diff::{blank, changes, field, same, set_field};
 use crate::error::{CoreError, Result};
@@ -127,6 +128,20 @@ fn record(state: &mut Option<Value>, name: &str, value: &Value) {
     }
 }
 
+/// A part as a record says it was. A record that knows a few fields or none has the others from `part`.
+fn state_on(part: &Component, state: &Option<Value>) -> Result<Component> {
+    let mut out = serde_json::to_value(part)?;
+    for (name, value) in state.iter().filter_map(Value::as_object).flatten() {
+        match value {
+            Value::Object(values) if state.as_ref().is_some_and(|s| s.get("part_code").is_none()) => {
+                values.iter().for_each(|(key, v)| set_field(&mut out, &format!("{name}.{key}"), v.clone()));
+            }
+            _ => out[name] = value.clone(),
+        }
+    }
+    Ok(serde_json::from_value(out)?)
+}
+
 /// What an import did to one part.
 struct Effect {
     /// Pieces it added; less than 0 when it set a lower count.
@@ -234,6 +249,9 @@ struct Undo<'a> {
     wanted: HashSet<String>,
     /// The parts that a "Replace everything" made, by batch and code.
     heirs: HashMap<i64, HashMap<String, i64>>,
+    /// The owner's columns that were deleted, as names of fields. Their values went away in every part,
+    /// which is not a change to the part.
+    gone: Vec<String>,
     res: UndoResult,
 }
 
@@ -247,7 +265,8 @@ fn undo_in(tx: &Transaction, batch: i64, backup_file: &str) -> Result<UndoResult
     let next_replace = "SELECT MIN(id) FROM import_batches WHERE id > ?1 AND mode = 'replace' AND status = 'applied'";
     let replaced_by = tx.query_row(next_replace, [batch], |r| r.get(0))?;
     let res = UndoResult { batch_id: batch, backup_file: backup_file.to_string(), ..Default::default() };
-    let mut undo = Undo { tx, batch, replaced_by, wanted: HashSet::new(), heirs: HashMap::new(), res };
+    let gone = custom_columns::deleted_keys(tx)?.iter().map(|key| format!("custom_fields.{key}")).collect();
+    let mut undo = Undo { tx, batch, replaced_by, wanted: HashSet::new(), heirs: HashMap::new(), gone, res };
 
     let (removals, mut lines): (Vec<Item>, Vec<Item>) =
         items(tx, "i.batch_id = ?1", [batch])?.into_iter().partition(|it| it.action == "removed");
@@ -297,6 +316,11 @@ impl Undo<'_> {
         let there = self.tx.prepare_cached("SELECT 1 FROM components WHERE part_code = ?1")?.exists([code])?;
         self.note(code, if there { "counted_since" } else { "deleted_since" }, None);
         Ok(())
+    }
+
+    /// Whether something was done to a part, other than to its count.
+    fn is_edited(&self, before: &Component, after: &Component) -> bool {
+        changes(before, after).iter().any(|f| f.field != "quantity" && !self.gone.contains(&f.field))
     }
 
     /// Finds what stands in the place of the removed parts: a part the import made with the same code,
@@ -365,12 +389,15 @@ impl Undo<'_> {
     fn take_away(&mut self, it: Item) -> Result<()> {
         let mut effect = Effect { pieces: it.qty_after, fields: Vec::new() };
         let later = self.take_out_of_later(it.component_id, &mut effect, None)?;
+        if later.touched {
+            self.hand_on(&it)?;
+        }
         let Some(today) = self.today(it.component_id)? else {
             self.note(&it.part_code, "deleted_since", None);
             return Ok(());
         };
         let code = today.part.part_code.clone();
-        let edited = changes(&it.made()?, &today.part).iter().any(|f| f.field != "quantity");
+        let edited = self.is_edited(&it.made()?, &today.part);
         let left = if later.counted { today.part.quantity } else { effect.off(today.part.quantity) };
         let goes = left == 0 && !later.touched && !edited && today.lines.is_empty();
         if today.found_by.is_some() {
@@ -403,6 +430,26 @@ impl Undo<'_> {
         Ok(())
     }
 
+    /// The part `made` stays because a later import has it too: without this import, that one would have
+    /// made it. Its record says so from now on, so that undoing it as well takes the part away. Not when
+    /// the part was changed by hand, or had pieces from elsewhere, before that import.
+    fn hand_on(&self, made: &Item) -> Result<()> {
+        let condition = "i.component_id = ?1 AND i.batch_id > ?2 AND b.status = 'applied'";
+        let Some(mut it) = items(self.tx, condition, [made.component_id, self.batch])?.into_iter().next() else { return Ok(()) };
+        let new = made.made()?;
+        let found = state_on(&new, &it.before)?;
+        let pieces = if it.mode == "add" { it.qty_after - it.qty_before } else { it.qty_after };
+        let from_elsewhere = it.mode != "add" && it.qty_before != 0;
+        if !matches!(it.action.as_str(), "updated" | "unchanged") || from_elsewhere || self.is_edited(&new, &found) {
+            return Ok(());
+        }
+        let left = Component { quantity: pieces, ..state_on(&found, &it.after)? };
+        it.action = "created".into();
+        (it.qty_before, it.qty_after) = (0, pieces);
+        (it.before, it.after) = (None, Some(serde_json::to_value(left)?));
+        save_item(self.tx, &it)
+    }
+
     /// A part that was there before the import: its count and fields go back, the part stays.
     fn take_back(&mut self, it: Item) -> Result<()> {
         let mut effect = Effect { pieces: it.qty_after - it.qty_before, fields: Vec::new() };
@@ -425,8 +472,9 @@ impl Undo<'_> {
     /// The part as it is today, without what is left of the effect. The notes go to `code`.
     fn without(&mut self, today: &Today, effect: &Effect, later: &Later, code: &str) -> Result<Component> {
         let mut edited = later.edited.clone();
+        edited.retain(|name| !self.gone.contains(name));
         let mut next = serde_json::to_value(&today.part)?;
-        for f in &effect.fields {
+        for f in effect.fields.iter().filter(|f| !self.gone.contains(&f.field)) {
             let value = field(&next, &f.field);
             if same(&f.field, value, &f.after) {
                 set_field(&mut next, &f.field, f.before.clone());

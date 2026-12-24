@@ -214,14 +214,18 @@ pub fn reorder(conn: &mut Connection, ids: &[i64]) -> Result<()> {
 }
 
 pub fn bom(conn: &Connection, project_id: i64) -> Result<Vec<BomRow>> {
-    let mut stmt = conn.prepare(
+    bom_rows(conn, "pc.project_id = ?1", project_id)
+}
+
+fn bom_rows(conn: &Connection, condition: &str, id: i64) -> Result<Vec<BomRow>> {
+    let mut stmt = conn.prepare_cached(&format!(
         "SELECT pc.id, pc.project_id, pc.component_id, c.part_code, c.description, c.category, c.subcategory,
                 c.quantity, pc.required_qty, pc.note, p.boards
            FROM project_components pc JOIN components c ON c.id = pc.component_id JOIN projects p ON p.id = pc.project_id
-          WHERE pc.project_id = ?1 ORDER BY c.part_code COLLATE NOCASE",
-    )?;
+          WHERE {condition} ORDER BY c.part_code COLLATE NOCASE"
+    ))?;
     let rows = stmt
-        .query_map([project_id], |r| {
+        .query_map([id], |r| {
             let stock = int(r, 7).max(0);
             let required = int(r, 8).max(0);
             let needed = required.saturating_mul(int(r, 10).max(1));
@@ -245,11 +249,7 @@ pub fn bom(conn: &Connection, project_id: i64) -> Result<Vec<BomRow>> {
 }
 
 fn bom_row(conn: &Connection, id: i64) -> Result<BomRow> {
-    let project_id: i64 = conn
-        .query_row("SELECT project_id FROM project_components WHERE id = ?1", [id], |r| r.get(0))
-        .optional()?
-        .ok_or_else(|| CoreError::NotFound(format!("BOM line {id}")))?;
-    bom(conn, project_id)?.into_iter().find(|b| b.id == id).ok_or_else(|| CoreError::NotFound(format!("BOM line {id}")))
+    bom_rows(conn, "pc.id = ?1", id)?.pop().ok_or_else(|| CoreError::NotFound(format!("BOM line {id}")))
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -267,7 +267,10 @@ pub fn upsert_line(conn: &Connection, input: &BomLineInput) -> Result<BomRow> {
     if !(0..=MAX_QUANTITY).contains(&input.required_qty) {
         return Err(invalid("required quantity is out of range"));
     }
-    get(conn, input.project_id)?;
+    // Not with `get`, which adds up the whole list: a list may come in with thousands of lines.
+    if !conn.prepare_cached("SELECT 1 FROM projects WHERE id = ?1")?.exists([input.project_id])? {
+        return Err(CoreError::NotFound(format!("project {}", input.project_id)));
+    }
     crate::components::get(conn, input.component_id)?;
     let existing: Option<(i64, i64)> = conn
         .query_row(

@@ -391,6 +391,16 @@ fn one_line(s: &str) -> String {
     s.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" / ")
 }
 
+/// Whether notes say something already, as whole words: "Box 12" does not say "Box 1".
+fn says(notes: &str, what: &str) -> bool {
+    let goes_on = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    notes.match_indices(what).any(|(at, _)| {
+        let starts = !(goes_on(what.chars().next()) && goes_on(notes[..at].chars().next_back()));
+        let ends = !(goes_on(what.chars().next_back()) && goes_on(notes[at + what.len()..].chars().next()));
+        starts && ends
+    })
+}
+
 /// What `kept` cannot take over from a part that goes into it, as a line for its notes: code and
 /// count, then place, price and so on where the two differ. No words, the app has six languages.
 fn left_over(kept: &ComponentInput, o: &Component, own_columns: &[CustomColumn]) -> Option<String> {
@@ -421,7 +431,7 @@ fn left_over(kept: &ComponentInput, o: &Component, own_columns: &[CustomColumn])
     }
     let notes = o.notes.trim();
     let taken_over = lost.is_empty() && kept.notes.trim().is_empty();
-    if !taken_over && !kept.notes.contains(notes) {
+    if !taken_over && !says(&kept.notes, notes) {
         lost.push(one_line(notes));
     }
     (!lost.is_empty()).then(|| format!("{} x{} \u{b7} {}", o.part_code, o.quantity, lost.join(" \u{b7} ")))

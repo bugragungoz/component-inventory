@@ -134,7 +134,7 @@ fn a_part_that_was_there_before_the_import_is_never_deleted() {
     assert_eq!(notes(&undo(&core, first)), [("NE555", "imported_since")]);
     assert_eq!(find(&core, "NE555").quantity, 5);
     let r = undo(&core, second);
-    assert_eq!((r.deleted, notes(&r)), (0, vec![]));
+    assert_eq!((r.deleted, notes(&r)), (0, vec![("NE555", "edited_since")]));
     let c = find(&core, "NE555");
     assert_eq!((c.quantity, c.location.as_str()), (0, "Box 3"));
 }
@@ -354,6 +354,35 @@ fn a_part_that_was_merged_since_is_named() {
     let r = undo(&core, id);
     assert_eq!(notes(&r), [("LM358N", "deleted_since")]);
     assert_eq!(counts(&core), [("LM358".into(), 10)], "the pieces that went into another part stay there");
+}
+
+#[test]
+fn a_part_that_only_imports_brought_goes_with_the_last_of_them() {
+    let (_d, core) = common::fresh();
+    for later in [ImportMode::Add, ImportMode::Sync] {
+        let first = import(&core, ImportMode::Add, vec![row("NE555", 10)]);
+        let second = import(&core, later, vec![row("NE555", 5)]);
+        undo(&core, first);
+        assert_eq!(counts(&core), [("NE555".into(), 5)]);
+        assert_eq!(undo(&core, second).deleted, 1);
+        assert_eq!(counts(&core), []);
+    }
+}
+
+#[test]
+fn a_deleted_column_is_not_a_change_to_a_part() {
+    let (_d, core) = common::fresh();
+    let column = json!({ "column": { "col_label": "Raf", "col_type": "text", "is_visible": true } });
+    let column = api::save_custom_column(&core, serde_json::from_value(column).unwrap()).unwrap();
+    let raf = |value: &str| json!({ "cc_raf": value }).as_object().unwrap().clone();
+    save(&core, ComponentInput { custom_fields: raf("1"), ..part("OLD", 1) });
+    let rows = ["OLD", "NEW"].map(|code| ImportRow { custom_fields: raf("2"), ..row(code, 5) });
+    let id = import(&core, ImportMode::Sync, rows.into());
+    api::delete_custom_column(&core, IdArgs { id: column.id }).unwrap();
+    let r = undo(&core, id);
+    assert_eq!(notes(&r), []);
+    assert_eq!(counts(&core), [("OLD".into(), 1)]);
+    assert!(find(&core, "OLD").custom_fields.is_empty());
 }
 
 /// Every line looks for its part under the later import; that must not take a walk through all of them.

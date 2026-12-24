@@ -228,3 +228,27 @@ fn values_of_the_owners_columns_are_repaired_in_a_database_of_version_1() {
     assert_eq!(field("IRF9540N", "rohs"), Some(json!("yes")));
     assert_eq!((field("EDITED", "rohs"), field("EDITED", "raf_no")), (Some(json!("new")), Some(json!("3"))), "never over a value");
 }
+
+#[test]
+fn a_version_2_from_before_its_last_column_is_completed() {
+    let (dir, core) = common::fresh();
+    let import = |core: &Core| {
+        let rows = vec![ImportRow { part_code: "NE555".into(), quantity: 5, ..Default::default() }];
+        let request = ImportRequest { source_label: "t".into(), source_kind: "csv".into(), mode: ImportMode::Add, rows };
+        api::apply_import(core, api::ApplyImportArgs { request })
+    };
+    let first = import(&core).unwrap();
+    drop(core);
+    let conn = rusqlite::Connection::open(dir.path().join("component_inventory.db")).unwrap();
+    conn.execute_batch("ALTER TABLE import_batch_items DROP COLUMN line_json;").unwrap();
+    assert_eq!(db::user_version(&conn).unwrap(), 2);
+    drop(conn);
+
+    let core = Core::open(dir.path(), None).unwrap();
+    assert!(core.migration.as_ref().unwrap().backup_path.is_some());
+    import(&core).unwrap();
+    api::undo_import(&core, IdArgs { id: first.batch_id }).unwrap();
+    assert_eq!(api::list_components(&core, NoArgs {}).unwrap()[0].quantity, 5);
+    drop(core);
+    assert!(Core::open(dir.path(), None).unwrap().migration.is_none());
+}

@@ -546,3 +546,16 @@ fn a_new_column_never_shows_the_values_of_an_earlier_one() {
     api::delete_custom_column(&core, IdArgs { id: next.id }).unwrap();
     assert_ne!(add("Bin").col_key, next.col_key);
 }
+
+#[test]
+fn a_merge_keeps_a_note_that_is_the_start_of_another_one() {
+    let (_d, core) = common::fresh();
+    let save = |code: &str, notes: &str| {
+        let component = ComponentInput { part_code: code.into(), quantity: 5, notes: notes.into(), ..Default::default() };
+        api::save_component(&core, SaveComponentArgs { component }).unwrap().id
+    };
+    let (keep_id, same, other) = (save("LM358", "Kutu 12, sağlam"), save("LM358N", "Kutu 12"), save("LM358P", "Kutu 1"));
+    let merges = vec![MergeGroup { keep_id, merge_ids: vec![same, other], part_code: None }];
+    api::apply_bulk(&core, BulkArgs { merges, ..Default::default() }).unwrap();
+    assert_eq!(api::list_components(&core, NoArgs {}).unwrap()[0].notes, "Kutu 12, sağlam\nLM358P x5 \u{b7} Kutu 1");
+}
