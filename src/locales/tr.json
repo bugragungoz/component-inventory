@@ -1535,5 +1535,15 @@
     "import": "Siparişi (PDF, Excel, CSV) İçe aktar sayfasına bırakın; eklenmeden önce siz gözden geçirirsiniz.",
     "undo": "Ctrl+Z sildiğinizi geri getirir.",
     "done": "Anladım"
+  },
+  "unsaved": {
+    "title": "Kapatılsın ve değişiklikler kaybolsun mu?",
+    "form": "Parça formuna yazdıklarınız kaydedilmedi.",
+    "review": {
+      "one": "İçe aktarma incelemesinde {count} satırı değiştirdiniz; bunlar henüz içe aktarılmadı.",
+      "other": "İçe aktarma incelemesinde {count} satırı değiştirdiniz; bunlar henüz içe aktarılmadı."
+    },
+    "confirm": "Yine de kapat",
+    "keep": "Çalışmaya devam et"
   }
 }

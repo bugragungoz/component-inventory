@@ -13,6 +13,7 @@ import { has, t } from '../../i18n';
 import { settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { settingsOpen } from '../../state/ui';
+import { mayLeave } from '../../state/unsaved';
 import { appVersion } from './StatusBar';
 
 export type UpdateStep = 'none' | 'asking' | 'current' | 'available' | 'loading' | 'ready' | 'installing' | 'error';
@@ -73,6 +74,7 @@ export const cancelUpdate = () => api.cancelUpdate().catch(() => null);
 
 /** The app closes, and the new version opens in its place. What is being typed is saved first. */
 export async function installUpdate(): Promise<void> {
+  if (!(await mayLeave())) return;
   set({ step: 'installing', problem: null });
   try {
     await flushAll();

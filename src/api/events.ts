@@ -19,10 +19,10 @@ export const onBackupFailed = (cb: (e: AppError) => void) => safeListen<unknown>
 export const onWindowState = (cb: (s: WindowState) => void) => safeListen<WindowState>('window-state', cb);
 export const onUpdateProgress = (cb: (p: UpdateProgress) => void) => safeListen<UpdateProgress>('update-progress', cb);
 
-/** Runs `before` when the owner closes the window; the window closes when it is done. */
-export async function onWindowClosing(before: () => Promise<void>): Promise<UnlistenFn> {
+/** Runs `before` when the owner closes the window; the window closes unless it answers no. An error in it does not hold the window. */
+export async function onWindowClosing(before: () => Promise<boolean>): Promise<UnlistenFn> {
   try {
-    return await getCurrentWindow().onCloseRequested(() => before());
+    return await getCurrentWindow().onCloseRequested(async (e) => { if (!(await before().catch(() => true))) e.preventDefault(); });
   } catch {
     return () => {};
   }

@@ -10,6 +10,15 @@ export interface Autosave<T> {
 }
 
 const waiting = new Set<() => Promise<void>>();
+const running = new Set<Promise<unknown>>();
+
+/** Something being written that `flushAll` waits for as well. */
+export function holdOpen<T>(work: Promise<T>): Promise<T> {
+  running.add(work);
+  const done = () => void running.delete(work);
+  work.then(done, done);
+  return work;
+}
 
 /**
  * `save` runs one at a time, so an older text can never land after a newer one. When it fails,
@@ -50,6 +59,6 @@ export function autosave<T>(save: (value: T) => Promise<unknown>, onError: (e: u
 export async function flushAll(limit = 4000): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<void>((resolve) => { timer = setTimeout(resolve, limit); });
-  await Promise.race([Promise.all([...waiting].map((flush) => flush())), late]);
+  await Promise.race([Promise.allSettled([...running, ...[...waiting].map((flush) => flush())]), late]);
   clearTimeout(timer);
 }

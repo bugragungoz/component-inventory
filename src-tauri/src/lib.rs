@@ -132,6 +132,7 @@ pub fn run() {
             } else if let tauri::RunEvent::WindowEvent { event, .. } = event {
                 let Some(w) = app.get_webview_window("main") else { return };
                 match event {
+                    tauri::WindowEvent::CloseRequested { .. } => window::closing(w),
                     tauri::WindowEvent::ThemeChanged(_) => frame::repaint(&w),
                     tauri::WindowEvent::Focused(on) => {
                         if on {

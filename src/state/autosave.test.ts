@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { autosave, flushAll } from './autosave';
+import { autosave, flushAll, holdOpen } from './autosave';
 
 describe('text that saves itself', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -65,6 +65,25 @@ describe('text that saves itself', () => {
     await vi.advanceTimersByTimeAsync(1999);
     expect(closed).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
+    expect(closed).toBe(true);
+  });
+});
+
+describe('something that is being written when the window closes', () => {
+  it('is waited for, also when it fails', async () => {
+    let done!: () => void;
+    let fail!: (e: Error) => void;
+    const first = holdOpen(new Promise<void>((resolve) => { done = resolve; }));
+    const second = holdOpen(new Promise<void>((_, reject) => { fail = reject; }));
+    second.catch(() => {});
+    let closed = false;
+    const closing = flushAll().then(() => { closed = true; });
+    done();
+    await first;
+    await Promise.resolve();
+    expect(closed).toBe(false);
+    fail(new Error('disk'));
+    await closing;
     expect(closed).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { api } from '../api/commands';
 import type { AppSettings } from '../api/types';
 import { shownTheme, SYSTEM } from '../domain/themes';
 import { setLocale, systemLocale } from '../i18n';
+import { holdOpen } from './autosave';
 
 export const settings = signal<AppSettings | null>(null);
 
@@ -41,7 +42,7 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSett
   const before = settings.value;
   if (before) settings.value = { ...before, ...patch };
   try {
-    const s = await api.updateSettings(patch);
+    const s = await holdOpen(api.updateSettings(patch));
     settings.value = s;
     return s;
   } catch (e) {

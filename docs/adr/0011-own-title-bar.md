@@ -30,7 +30,9 @@ navigation took a whole column of its own.
 
 - A warning stays until it is closed, beside the one notice that goes by itself: it can say that something
   was not saved.
-- There is no save command (everything is stored as it is typed) and no redo.
+- There is no save command (everything is stored as it is typed) and no redo. Two things wait for a button
+  instead: the part form and the corrections of an import review. Closing the window or updating asks once
+  before it loses them.
 - A chosen line has text in the color `ink`, not `accent-ink`: in several themes the accent on that ground
   is below a contrast of 4.5.
 

@@ -225,4 +225,85 @@ await scenario('the tips are shown once, on the empty inventory', { locale: 'en-
   check('closed, they do not come back', await page.locator('.tips').count() === 0);
 });
 
+/** Asks the window to close, as its X, Quit, Alt+F4 and the taskbar all do. */
+const askToClose = async (h) => {
+  h.state.closed = false;
+  await h.emit('tauri://close-requested', null);
+  await h.page.waitForTimeout(400);
+};
+const question = (h) => h.page.locator('.bg-dialog-question');
+const LIST = 'Part,Qty\nNE555,10\nLM358,5\n';
+const openReview = async (h) => {
+  await h.page.keyboard.press('Control+i');
+  await h.page.locator('input[type=file]').first().setInputFiles({ name: 'order.csv', mimeType: 'text/csv', buffer: Buffer.from(LIST) });
+  await h.page.locator('.review').waitFor();
+};
+
+await scenario('closing with a half-filled part form asks once', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.keyboard.press('Control+n');
+  await askToClose(h);
+  check('an empty form does not hold the window', h.state.closed && h.state.asksBeforeClosing === false && await question(h).count() === 0);
+  await page.locator('#edit-part-code').fill('LM317');
+  await askToClose(h);
+  check('a typed one asks first, and the shell brings the window to the front', !h.state.closed && h.state.asksBeforeClosing === true && (await question(h).innerText()).includes('part form'));
+  await askToClose(h);
+  check('a second X does not ask twice', !h.state.closed && await question(h).count() === 1);
+  await page.locator('[data-cancel]').click();
+  await page.waitForTimeout(100);
+  check('no keeps the window, the text and the focus', !h.state.closed && await question(h).count() === 0
+    && await page.locator('#edit-part-code').evaluate((el) => el.value === 'LM317' && el === document.activeElement));
+  await page.keyboard.press('Escape');
+  await askToClose(h);
+  check('it takes the place of the question of the form', await question(h).count() === 1 && (await question(h).innerText()).includes('Close and lose'));
+  await page.locator('[data-confirm]').click();
+  await page.waitForTimeout(200);
+  check('yes closes', h.state.closed === true);
+});
+
+await scenario('closing with a corrected import review asks, from any page', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await openReview(h);
+  await askToClose(h);
+  check('a review without corrections does not hold the window', h.state.closed === true);
+  await page.locator('.col-pack input').first().fill('4');
+  await askToClose(h);
+  check('a number still being typed counts', !h.state.closed && (await question(h).innerText()).includes('1 line in the import review'));
+  await page.locator('[data-cancel]').click();
+  await page.locator('.nav-item').first().click();
+  await askToClose(h);
+  check('another page does not hide it', !h.state.closed && await question(h).count() === 1);
+  // A page that cannot show the question must not keep the window.
+  await page.locator('[data-cancel]').click();
+  await page.evaluate(() => { document.getElementById('app').remove(); });
+  await askToClose(h);
+  await page.waitForTimeout(1200);
+  check('a broken page closes', h.state.closed === true);
+});
+
+await scenario('"Close and update" asks before the installer starts', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  await h.open();
+  await openReview(h);
+  await page.locator('.col-pack input').first().fill('4');
+  await page.locator('.status-update').click({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Download the update' }).click();
+  const install = page.getByRole('button', { name: 'Close and update' });
+  await install.click();
+  await question(h).waitFor({ timeout: 3000 });
+  check('the installer waits for the answer', !h.state.installed);
+  await page.locator('[data-cancel]').click();
+  await page.waitForTimeout(200);
+  check('no leaves everything as it was', !h.state.installed && await install.isEnabled());
+  await install.click();
+  await page.locator('[data-confirm]').click();
+  await page.waitForTimeout(200);
+  check('yes starts it', h.state.installed === true);
+  await askToClose(h);
+  check('the closing that follows does not ask again', h.state.closed === true && await question(h).count() === 0);
+});
+
 finish('window');

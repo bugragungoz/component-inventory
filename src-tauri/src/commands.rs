@@ -49,6 +49,7 @@ macro_rules! make_handler {
             crate::window::toggle_fullscreen,
             crate::window::press_window_button,
             crate::window::apply_window_settings,
+            crate::window::closing_heard,
             crate::ocr::recognize_text,
             crate::desktop::startup_status,
             crate::desktop::retry_startup,

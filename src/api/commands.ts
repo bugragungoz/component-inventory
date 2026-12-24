@@ -76,6 +76,8 @@ export const api = {
   windowState: () => callDesktop<T.WindowState>('window_state'),
   toggleFullscreen: () => callDesktop<null>('toggle_fullscreen'),
   pressWindowButton: (button: 'minimize' | 'maximize' | 'close') => callDesktop<null>('press_window_button', { button }),
+  /** The page heard that the window should close; when it asks something first, the window comes to the front. */
+  closingHeard: (asks: boolean) => callDesktop<null>('closing_heard', { asks }),
   /** Shows the stored size of the interface and choice of title bar. */
   applyWindowSettings: () => callDesktop<null>('apply_window_settings'),
   takeDeepLinks: () => callDesktop<string[]>('take_deep_links'),

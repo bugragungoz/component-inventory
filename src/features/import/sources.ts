@@ -13,6 +13,7 @@ import { errorMessage } from '../inventory/labels';
 import { saveSettings, settings } from '../../state/settings';
 import { dismissToast, toast, toasts } from '../../state/toasts';
 import { view } from '../../state/ui';
+import { watchUnsaved } from '../../state/unsaved';
 import { draftFromCinv, draftFromTables, editRows, enrich, redraft, sourceTable, type Draft, type DraftRow, type Edit, type SourceTable } from './draft';
 import { decodeText, MAX_FILE_BYTES, ownExport, tableFromCsv, tableFromJson, tablesFromXlsx } from './parsers';
 import { PdfTimeout, readPdf } from './pdf';
@@ -22,6 +23,12 @@ import { PdfTimeout, readPdf } from './pdf';
  * another page is open, and goes when it is written or cancelled.
  */
 export const pendingDraft = signal<Draft | null>(null);
+/** The lines of it that the owner changed. */
+export const editedLines = (d: Draft): number => Object.keys(d.edits).length;
+watchUnsaved(() => {
+  const count = pendingDraft.value ? editedLines(pendingDraft.value) : 0;
+  return count ? t('unsaved.review', { count }) : null;
+});
 /** The file that is being read. */
 export const importBusy = signal<string | null>(null);
 /** Files that could not be read. */

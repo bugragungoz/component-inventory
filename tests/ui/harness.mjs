@@ -105,6 +105,7 @@ const DESKTOP = {
     s.window.push(`size ${size}, own bar ${own}`);
     return null;
   },
+  closing_heard: (a, s) => { s.asksBeforeClosing = a.asks; return null; },
   download_update: (a, s) => s.download(a),
   take_update_failure: (_a, s) => { const f = s.updateFailure ?? null; s.updateFailure = null; return f; },
   cancel_update: (_a, s) => { s.cancelled = true; return null; },

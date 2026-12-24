@@ -1535,5 +1535,15 @@
     "import": "Ziehen Sie eine Bestellung (PDF, Excel, CSV) auf die Importseite; Sie prüfen sie, bevor etwas hinzukommt.",
     "undo": "Ctrl+Z holt Gelöschtes zurück.",
     "done": "Verstanden"
+  },
+  "unsaved": {
+    "title": "Schließen und Änderungen verlieren?",
+    "form": "Was Sie in das Formular des Teils eingegeben haben, ist nicht gespeichert.",
+    "review": {
+      "one": "Sie haben in der Importprüfung {count} Zeile geändert, sie ist noch nicht importiert.",
+      "other": "Sie haben in der Importprüfung {count} Zeilen geändert, sie sind noch nicht importiert."
+    },
+    "confirm": "Trotzdem schließen",
+    "keep": "Weiterarbeiten"
   }
 }
