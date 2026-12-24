@@ -23,7 +23,7 @@ import { categoryTree, components, customColumns, showStoragePlace, storagePlace
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { editing, newPartDraft, openPart } from '../../state/ui';
-import { adjustQuantity, blankInput, findByCode, savePart, toInput } from './actions';
+import { adjustQuantity, blankInput, findByCode, MAX_QUANTITY, savePart, toInput } from './actions';
 import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, storedSubcategory, optionLabel, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
 
@@ -154,7 +154,7 @@ function validate(f: Form, before: Form, source: ComponentInput, isNew: boolean,
   if (!f.part_code.trim()) errors.part_code = t('edit.errCodeRequired');
   if (newCategory && !f.category.trim()) errors.category = t('edit.errCategoryName');
   let quantity: number | null = !isNew && f.quantity === before.quantity ? source.quantity : f.quantity.trim() ? parseUserQuantity(f.quantity, locale.value) : isNew ? defaultQty : null;
-  if (quantity === null || quantity < 0 || quantity > 999_999_999) {
+  if (quantity === null || quantity < 0 || quantity > MAX_QUANTITY) {
     errors.quantity = t('edit.errQuantity');
     quantity = 0;
   }
@@ -325,7 +325,7 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
   const addToExisting = async () => {
     if (!existing) return;
     const n = form.quantity.trim() ? parseUserQuantity(form.quantity, locale.value) : defaultQty;
-    if (n === null || n <= 0) {
+    if (n === null || n <= 0 || existing.quantity + n > MAX_QUANTITY) {
       setErrors({ quantity: t('edit.errQuantity') });
       return;
     }

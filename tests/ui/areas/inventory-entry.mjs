@@ -311,4 +311,23 @@ await scenario('an old datasheet link without http does not block the form', { l
   check('a new one still has to be a link', await refusal(h));
 });
 
+await scenario('a count that is too large is refused and not cut', { locale: 'tr-TR' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { quantity: 5 }) });
+  await h.open();
+  await rowFor(h, 'LM358').click();
+  await page.fill('#detail-set-qty', '99999999999');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  check('the count stays as it was', (await all(h)).LM358.quantity === 5, String((await all(h)).LM358.quantity));
+  check('the message names the largest count', (await page.locator('.stepper-msg').allInnerTexts()).join('').includes('999.999.999'), (await page.locator('.stepper-msg').allInnerTexts()).join(''));
+  await page.keyboard.press('Control+n');
+  await page.fill('#edit-part-code', 'LM358');
+  await page.locator('#edit-form').getByLabel('Adet', { exact: true }).fill('999999999');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  await page.locator('#edit-form .inline-actions .bg-btn-primary').click();
+  await page.waitForTimeout(300);
+  check('nor when it is added to an existing part', (await all(h)).LM358.quantity === 5 && (await refusal(h)), String((await all(h)).LM358.quantity));
+});
+
 finish('inventory-entry');

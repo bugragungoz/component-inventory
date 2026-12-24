@@ -19,7 +19,7 @@ import { categoryOf, components, customColumns, isLowStock } from '../../state/i
 import { toast } from '../../state/toasts';
 import { assignTo, detailId, editing, labelsFor, view } from '../../state/ui';
 import { selectedProject } from '../projects/state';
-import { adjustQuantity, askDelete, duplicatePart } from './actions';
+import { adjustQuantity, askDelete, duplicatePart, MAX_QUANTITY } from './actions';
 import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, optionLabel, reasonLabel, subcategoryLabel, valueText } from './labels';
 import { useImage } from './useImage';
 
@@ -44,7 +44,7 @@ function Stepper({ c }: { c: Component }) {
   };
   const setTo = async () => {
     const n = parseUserQuantity(text, locale.value);
-    if (n === null) {
+    if (n === null || n > MAX_QUANTITY) {
       setRefused(true);
       return;
     }
@@ -65,7 +65,7 @@ function Stepper({ c }: { c: Component }) {
           aria-invalid={refused ? true : undefined} aria-describedby={refused ? 'detail-set-msg' : undefined} />
         <Button size="sm" type="submit" disabled={!text.trim() || busy}>{t('detail.set')}</Button>
       </form>
-      {refused ? <p class="bg-field-msg bg-field-msg-error stepper-msg" id="detail-set-msg" role="alert"><strong>{t('common.errorPrefix')}</strong> {t('detail.qtyInvalid')}</p> : null}
+      {refused ? <p class="bg-field-msg bg-field-msg-error stepper-msg" id="detail-set-msg" role="alert"><strong>{t('common.errorPrefix')}</strong> {t('edit.errQuantity')}</p> : null}
     </div>
   );
 }

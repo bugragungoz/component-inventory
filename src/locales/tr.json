@@ -183,7 +183,6 @@
     "addOne": "Bir tane ekle",
     "setTo": "Yeni adet",
     "set": "Ayarla",
-    "qtyInvalid": "0 veya daha büyük bir tam sayı yazın.",
     "edit": "Düzenle",
     "duplicate": "Çoğalt",
     "printLabel": "Etiket",

@@ -183,7 +183,6 @@
     "addOne": "Add one",
     "setTo": "Set to",
     "set": "Set",
-    "qtyInvalid": "Type a whole number of pieces, 0 or more.",
     "edit": "Edit",
     "duplicate": "Duplicate",
     "printLabel": "Label",
