@@ -129,7 +129,7 @@ async function recognize(png: Uint8Array): Promise<RecognizedPage> {
 }
 
 /** Reads a file into a draft. Throws ImportReadError with a message key the UI translates. */
-export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> {
+export async function readFile(name: string, bytes: Uint8Array, stop?: AbortSignal): Promise<Draft> {
   if (bytes.length > MAX_FILE_BYTES) throw new ImportReadError('import.errors.tooLarge', { mb: 30 });
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
   if (name.toLowerCase().endsWith('.cinv.json') || ext === 'json') {
@@ -159,7 +159,7 @@ export async function readFile(name: string, bytes: Uint8Array): Promise<Draft> 
     return fromTables({ label: name, kind: 'xlsx', repeats: own?.repeats ?? [] }, own?.tables ?? sheets);
   }
   if (ext === 'pdf') {
-    const { rows, hasText, scanned, pictures, shop, skipped, unsure } = await readPdf(bytes, recognize).catch((e: unknown) => {
+    const { rows, hasText, scanned, pictures, shop, skipped, unsure } = await readPdf(bytes, recognize, stop).catch((e: unknown) => {
       throw e instanceof PdfTimeout ? new ImportReadError('import.errors.pdfTimeout', { seconds: e.seconds }) : e;
     });
     if (!hasText) throw new ImportReadError('import.errors.pdfNoText');
@@ -227,12 +227,18 @@ async function openNext(): Promise<void> {
   }
 }
 
+let reading = new AbortController();
+/** Gives up the file that is being read; a scan of many pages takes minutes. */
+export const stopReading = (): void => reading.abort();
+
 async function openFile(file: File): Promise<void> {
   importBusy.value = file.name;
+  const { signal } = reading = new AbortController();
   try {
-    pendingDraft.value = await readFile(file.name, new Uint8Array(await file.arrayBuffer()));
+    const draft = await readFile(file.name, new Uint8Array(await file.arrayBuffer()), signal);
+    if (!signal.aborted) pendingDraft.value = draft;
   } catch (error) {
-    readErrors.value = [...readErrors.value, { name: file.name, error }];
+    if (!signal.aborted) readErrors.value = [...readErrors.value, { name: file.name, error }];
   } finally {
     importBusy.value = null;
   }

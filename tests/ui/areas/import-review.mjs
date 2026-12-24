@@ -267,6 +267,21 @@ await scenario('import: a scanned page is read by the system, and every line has
   check('every line is to be checked', (await page.getByRole('tab', { name: /check/i }).innerText()).includes('2'), await page.getByRole('tab', { name: /check/i }).innerText());
 });
 
+await scenario('import: reading a scan can be stopped, and the next file opens', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const f = await scan(h);
+  h.state.recognized = new Promise(() => {});
+  const next = path.join(h.state.outDir, 'next.csv');
+  fs.writeFileSync(next, 'Part Code,Quantity\nLM358,9\n');
+  await page.locator('.nav-item', { hasText: 'Import' }).click();
+  await page.setInputFiles('input[type=file]', [f, next]);
+  await page.getByText('Reading scan.pdf').waitFor();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('heading', { name: 'Review: next.csv' }).waitFor();
+  check('a stopped file is no error', !(await page.locator('.review').innerText()).includes('scan.pdf'));
+});
+
 await scenario('import: a page that is a picture between pages of text is read or named', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   await h.open();

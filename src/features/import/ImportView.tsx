@@ -18,7 +18,7 @@ import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierI
 import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
 import { categoryAfter, partLookup, planImport, type RemovedPart, type Stock } from './plan';
 import { Done, DoneStrip, History, UndoDialog } from './Result';
-import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, switchSheet, waitingCount } from './sources';
+import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, stopReading, switchSheet, waitingCount } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
@@ -121,7 +121,7 @@ function SourcePicker() {
         <Button variant="primary" icon="folder" onClick={() => input.current?.click()} disabled={!!importBusy.value}>{t('import.choose')}</Button>
         <input ref={input} type="file" multiple accept={ACCEPT} class="sr-only" tabIndex={-1} aria-hidden="true"
           onChange={(e) => { const el = e.currentTarget as HTMLInputElement; open(el.files); el.value = ''; }} />
-        {importBusy.value ? <p class="muted"><Spinner label={t('common.loading')} /> {t('import.reading', { name: importBusy.value })}</p> : null}
+        {importBusy.value ? <p class="muted"><Spinner label={t('common.loading')} /> {t('import.reading', { name: importBusy.value })} <Button size="sm" variant="quiet" onClick={stopReading}>{t('common.cancel')}</Button></p> : null}
         <ReadErrors />
       </div>
       <div class="source-grid">

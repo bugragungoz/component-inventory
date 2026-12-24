@@ -33,15 +33,21 @@ export class PdfTimeout extends Error {
   }
 }
 
-/** Runs `work` with a signal that aborts after `ms`; then rejects with PdfTimeout. The time starts anew when `work` says it got on. */
-export function withinTime<T>(work: (signal: AbortSignal, gotOn: () => void) => Promise<T>, ms: number): Promise<T> {
+/** Runs `work` with a signal that aborts after `ms`; then rejects with PdfTimeout. The time starts anew when `work` says it got on; `stop` ends it at once. */
+export function withinTime<T>(work: (signal: AbortSignal, gotOn: () => void) => Promise<T>, ms: number, stop?: AbortSignal): Promise<T> {
   const ctrl = new AbortController();
   return new Promise<T>((resolve, reject) => {
+    if (stop?.aborted) throw stop.reason;
     const start = () => setTimeout(() => {
       ctrl.abort();
       reject(new PdfTimeout(Math.round(ms / 1000)));
     }, ms);
     let timer = start();
+    stop?.addEventListener('abort', () => {
+      clearTimeout(timer);
+      ctrl.abort();
+      reject(stop.reason);
+    }, { signal: ctrl.signal });
     const gotOn = () => {
       clearTimeout(timer);
       if (!ctrl.signal.aborted) timer = start();
@@ -167,8 +173,8 @@ export function rowsOfMixed(text: PdfPage[], recognized: ReadonlyMap<number, Pdf
 }
 
 /** The parts of a PDF and the shop it was printed from. Pages that are pictures are read with `recognize`, when there is one. */
-export async function readPdf(bytes: Uint8Array, recognize?: Recognize): Promise<ReadPdf> {
-  const text = await withinTime((signal) => pagesOf(bytes, signal), PDF_READ_MS);
+export async function readPdf(bytes: Uint8Array, recognize?: Recognize, stop?: AbortSignal): Promise<ReadPdf> {
+  const text = await withinTime((signal) => pagesOf(bytes, signal), PDF_READ_MS, stop);
   const places = text.flatMap((p, i) => (hasItems(p) ? [] : [i]));
   const mixed = places.length < text.length;
   const seen = new Map<number, PdfPage | null>();
@@ -183,9 +189,9 @@ export async function readPdf(bytes: Uint8Array, recognize?: Recognize): Promise
       await withinTime((signal, gotOn) => readPictures(bytes, places, readOne, (at, page) => {
         seen.set(at, page);
         gotOn();
-      }, signal), SCAN_PAGE_MS);
+      }, signal), SCAN_PAGE_MS, stop);
     } catch (e) {
-      if (!mixed) throw e;
+      if (!mixed || stop?.aborted) throw e;
     }
   }
   const recognized = new Map([...seen].flatMap(([at, page]) => (page && hasItems(page) ? [[at, page] as const] : [])));

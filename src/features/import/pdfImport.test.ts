@@ -78,6 +78,15 @@ describe('a PDF read that never finishes (B17)', () => {
     }
   });
 
+  it('ends at once when the owner stops it', async () => {
+    const stop = new AbortController();
+    let inner: AbortSignal | undefined;
+    const read = withinTime((signal) => { inner = signal; return new Promise(() => {}); }, 60_000, stop.signal);
+    stop.abort();
+    await expect(read).rejects.toMatchObject({ name: 'AbortError' });
+    expect(inner!.aborted).toBe(true);
+  });
+
   it('passes a result or an error through unchanged', async () => {
     await expect(withinTime(async () => 7, 1000)).resolves.toBe(7);
     await expect(withinTime(async () => { throw new Error('bad file'); }, 1000)).rejects.toThrow('bad file');
