@@ -3,6 +3,7 @@
 
 use std::borrow::Cow;
 
+use chrono::{DateTime, Local, NaiveDateTime, Utc};
 use rust_xlsxwriter::{Format, FormatAlign, Workbook, Worksheet};
 use serde_json::{Map, Value};
 
@@ -146,8 +147,17 @@ fn label_for(key: &str) -> &'static str {
     COLUMNS.iter().find(|c| c.key == key).map(|c| c.label).unwrap_or("")
 }
 
-fn row_value(c: &Component) -> Value {
-    serde_json::to_value(c).unwrap_or(Value::Null)
+/// A part with its time written by `time`; the database keeps UTC.
+fn row_value(c: &Component, time: fn(DateTime<Utc>) -> String) -> Value {
+    let mut v = serde_json::to_value(c).unwrap_or(Value::Null);
+    if let Ok(at) = NaiveDateTime::parse_from_str(&c.updated_at, "%Y-%m-%d %H:%M:%S") {
+        v["updated_at"] = Value::String(time(at.and_utc()));
+    }
+    v
+}
+
+fn local(at: DateTime<Utc>) -> String {
+    at.with_timezone(&Local).format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
 fn field(v: &Value, key: &str) -> Value {
@@ -182,7 +192,7 @@ pub fn csv(components: &[Component], custom: &[CustomColumn]) -> Vec<u8> {
     out.push_str(&header.iter().map(|h| csv_escape(h)).collect::<Vec<_>>().join(","));
     out.push_str("\r\n");
     for c in components {
-        let v = row_value(c);
+        let v = row_value(c, local);
         let mut cells: Vec<String> = COLUMNS.iter().map(|col| csv_escape(&cell_text(&field(&v, col.key)))).collect();
         cells.extend(custom.iter().map(|cc| csv_escape(&cell_text(c.custom_fields.get(&cc.col_key).unwrap_or(&Value::Null)))));
         out.push_str(&cells.join(","));
@@ -199,7 +209,7 @@ pub fn json(components: &[Component]) -> Result<Vec<u8>> {
         .iter()
         .map(|c| {
             let mut m = Map::new();
-            let v = row_value(c);
+            let v = row_value(c, |at| at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
             for col in COLUMNS {
                 m.insert(col.key.to_string(), field(&v, col.key));
             }
@@ -249,7 +259,7 @@ fn write_sheet(ws: &mut Worksheet, rows: &[&Component], keys: &[&str], custom: &
     }
     for (r, c) in rows.iter().enumerate() {
         let row = (r + 1) as u32;
-        let rv = row_value(c);
+        let rv = row_value(c, local);
         for (col, key) in keys.iter().enumerate() {
             let v = field(&rv, key);
             match &v {
@@ -341,6 +351,18 @@ mod tests {
         let line = out.lines().nth(1).unwrap();
         assert!(line.starts_with("\"'=HYPERLINK(\"\"x\"\")\""), "{line}");
         assert!(line.contains("\"a, b\""));
+    }
+
+    #[test]
+    fn times_are_local_for_people_and_marked_as_utc_for_programs() {
+        let part = |at: &str| Component { part_code: "A".into(), updated_at: at.into(), ..Default::default() };
+        let line = |at: &str| String::from_utf8(csv(&[part(at)], &[])).unwrap().lines().nth(1).unwrap().to_string();
+        let utc = chrono::DateTime::parse_from_rfc3339("2026-07-23T22:45:04Z").unwrap();
+        let here = utc.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M:%S").to_string();
+        assert!(line("2026-07-23 22:45:04").ends_with(&format!(",{here}")), "{here}");
+        assert!(line("last week").ends_with(",last week"), "what is no time stays as it is");
+        let rows: Vec<Value> = serde_json::from_slice(&json(&[part("2026-07-23 22:45:04"), part("")]).unwrap()).unwrap();
+        assert_eq!((&rows[0]["updated_at"], &rows[1]["updated_at"]), (&Value::from("2026-07-23T22:45:04Z"), &Value::from("")));
     }
 
     #[test]
