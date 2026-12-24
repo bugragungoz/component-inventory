@@ -86,24 +86,27 @@
     "download": "Güncellemeyi indir",
     "current": "Bu en yeni sürüm (sorulduğu saat: {time}).",
     "look": "Yeni sürüm var mı bak",
-    "availableFrom": "Component Inventory {version} sürümü var, tarihi {date}.",
-    "page": "Sayfası",
+    "availableFrom": "{date} tarihli Component Inventory {version} sürümü var.",
+    "page": "Sürüm sayfası",
     "allVersions": "Tüm sürümler",
     "loading": "{version} iniyor: {total} MB içinden {done} MB",
     "loadingLabel": "İndirme",
     "ready": "{version} sürümü indi ve denetlendi.",
     "readyBody": "Uygulama kapanır, Windows izin sorabilir ve yeni sürüm kendiliğinden açılır. Bu sırada uygulamayı siz açmayın. Parçalarınız ve ayarlarınız durur.",
     "install": "Kapat ve güncelle",
-    "onlyPage": "Bu kopya bir kurulumla gelmemiş, bu yüzden kendini yenileyemez. Yeni sürümü sayfasından indirin.",
+    "onlyPage": "Bu kopya bir kurulum dosyasıyla kurulmamış, bu yüzden kendini güncelleyemez. Yeni sürümü sayfasından indirin.",
     "errors": {
       "network": "Yeni sürüme ulaşılamadı. İnternet bağlantısına bakıp yeniden deneyin.",
       "checksum": "Dosya eksik ya da bozuk indi ve kullanılmadı. Yeniden indirin.",
       "disk": "Dosya kaydedilemedi. Diskte yer açıp yeniden deneyin.",
-      "other": "Güncelleme olmadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin.",
+      "other": "Güncelleme yapılamadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin.",
       "cancelled": "Kurulum iptal edildi.",
-      "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin."
+      "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin.",
+      "not_found": "Kurulum dosyası artık yerinde değil. Yeniden aramak için tekrar deneyin.",
+      "not_started": "Kurulum başlatılamadı. Bir virüs tarayıcısı engelliyor olabilir. Yeniden deneyin ya da yeni sürümü sayfasından indirin."
     },
-    "notInstalled": "{version} sürümü kurulmadı. {reason}"
+    "notInstalled": "{version} sürümü kurulmadı. {reason}",
+    "noInstaller": "Uygulama bu sürümde bu kopyaya uygun bir kurulum dosyası bulamadı. Sürümün sayfasına bakın."
   },
   "table": {
     "label": "Parçalar",
@@ -1047,7 +1050,7 @@
     "export": {
       "title": "Dışa aktarma klasörü",
       "none": "Seçilmedi: kaydetme penceresi her seferinde sorar.",
-      "signature": "PDF listesinde yapanın imzası",
+      "signature": "PDF listesinde geliştiricinin imzası",
       "signatureHint": "Her sayfanın altında \"bugra, github.com/bugragungoz\" yazar. Uygulamanın adı ve dosya bilgileri her zaman kalır."
     },
     "drive": {
@@ -1530,7 +1533,7 @@
   },
   "tips": {
     "title": "Bilmekte fayda var",
-    "commands": "Ctrl+K her komutu ve her ayarı bulur.",
+    "commands": "Ctrl+K komutları ve ayarları adıyla bulur.",
     "import": "Siparişi (PDF, Excel, CSV) İçe aktar sayfasına bırakın; eklenmeden önce siz gözden geçirirsiniz.",
     "undo": "Ctrl+Z sildiğinizi geri getirir.",
     "done": "Anladım"

@@ -4,8 +4,9 @@ import { check, finish, openSettings, part, rowFor, scenario, toastText } from '
 const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-section') ?? document.activeElement?.className);
 const NEW = {
   status: 'available', current: '1.0.0-beta.1', latest: '1.0.0-beta.2', url: 'https://github.com/bugragungoz/component-inventory/releases/tag/v1.0.0-beta.2',
-  published_at: '2026-12-20T10:00:00Z', notes: '### Added\n\n- **Themes**\n', file: { name: 'setup.exe', size: 4_000_000 }, error: null,
+  published_at: '2026-12-20T10:00:00Z', notes: '### Added\n\n- **Themes**\n', file: { name: 'setup.exe', size: 4_000_000 }, no_file: null, error: null,
 };
+const asked = (h, cmd) => h.state.calls.filter((c) => c === cmd).length;
 
 await scenario('the title bar moves, sizes and closes the window', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -222,6 +223,117 @@ await scenario('a copy without an installer is sent to the page, a silent failur
   await box.getByRole('button', { name: 'Its page' }).click();
   await page.waitForTimeout(100);
   check('there is no download, only the page', await box.getByRole('button', { name: 'Download the update' }).count() === 0 && h.state.opened.some((u) => u.includes('v1.0.0-beta.2')));
+});
+
+await scenario('an installed copy is not told that it was not installed', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  let reason = 'no_installer';
+  h.state.update = () => ({ ...NEW, file: null, no_file: reason });
+  await h.open();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  const box = page.locator('.update');
+  check('the version has no installer for it', (await box.innerText()).includes('found no installer for this copy') && !(await box.innerText()).includes('not set up by an installer'), await box.innerText());
+  reason = 'not_installed';
+  await page.reload();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  check('a copy that no installer made is told so', (await box.innerText()).includes('not set up by an installer'), await box.innerText());
+});
+
+await scenario('"Try again" repeats the step that failed', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  await h.open();
+  await page.locator('.status-update').waitFor({ timeout: 8000 });
+  const box = page.locator('.update');
+  const again = box.getByRole('button', { name: 'Try again' });
+  const look = async () => {
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox', { name: 'Search commands' }).fill('look for a new version');
+    await page.keyboard.press('Enter');
+  };
+
+  h.fail.set('check_update', { code: 'network', detail: '' });
+  await look();
+  await box.getByRole('alert').waitFor();
+  h.fail.delete('check_update');
+  await again.click();
+  await box.getByRole('button', { name: 'Download the update' }).waitFor({ timeout: 3000 }).catch(() => null);
+  check('a failed question is asked again, and nothing is downloaded', asked(h, 'check_update') === 3 && asked(h, 'download_update') === 0, h.state.calls.filter((c) => /update$/.test(c)).join());
+
+});
+
+await scenario('an installer that is gone from GitHub is looked up anew', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  h.fail.set('download_update', { code: 'not_found', detail: '' });
+  await h.open();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  const box = page.locator('.update');
+  await box.getByRole('button', { name: 'Download the update' }).click();
+  await box.getByRole('alert').waitFor();
+  check('a missing installer is named, with the way to its page', (await box.innerText()).includes('no longer there') && await box.getByRole('button', { name: 'Its page' }).isVisible(), await box.innerText());
+  h.fail.delete('download_update');
+  await box.getByRole('button', { name: 'Try again' }).click();
+  await box.getByRole('button', { name: 'Close and update' }).waitFor({ timeout: 3000 });
+  check('the same address is not tried for ever', asked(h, 'check_update') === 2 && asked(h, 'download_update') === 2, `${asked(h, 'check_update')}, ${asked(h, 'download_update')}`);
+
+});
+
+await scenario('an installation that did not start is started again', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  h.fail.set('install_update', { code: 'not_started', detail: '' });
+  await h.open();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  const box = page.locator('.update');
+  await box.getByRole('button', { name: 'Download the update' }).click();
+  await box.getByRole('button', { name: 'Close and update' }).click();
+  await box.getByRole('alert').waitFor();
+  check('the reason is not the disk', (await box.innerText()).includes('could not start') && !(await box.innerText()).includes('disk'), await box.innerText());
+  h.fail.delete('install_update');
+  await box.getByRole('button', { name: 'Try again' }).click();
+  await page.waitForTimeout(200);
+  check('the second try needs no second download', h.state.installed === true && asked(h, 'download_update') === 1, `${asked(h, 'install_update')}, ${asked(h, 'download_update')}`);
+});
+
+await scenario('a downloaded file that is gone is downloaded again', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  await h.open();
+  await page.locator('.status-update').click({ timeout: 8000 });
+  const box = page.locator('.update');
+  await box.getByRole('button', { name: 'Download the update' }).click();
+  h.fail.set('install_update', { code: 'not_found', detail: '' });
+  await box.getByRole('button', { name: 'Close and update' }).click();
+  await box.getByRole('alert').waitFor();
+  await box.getByRole('button', { name: 'Try again' }).click();
+  await box.getByRole('button', { name: 'Close and update' }).waitFor({ timeout: 3000 }).catch(() => null);
+  check('it is ready once more', asked(h, 'download_update') === 2 && asked(h, 'install_update') === 1, `${asked(h, 'download_update')}, ${asked(h, 'install_update')}`);
+});
+
+await scenario('a click during the question of the start gets its answer', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.fail.set('check_update', { code: 'network', detail: '' });
+  h.delay.set('check_update', 2500);
+  await h.open();
+  while (asked(h, 'check_update') === 0) await page.waitForTimeout(100);
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Search commands' }).fill('look for a new version');
+  await page.keyboard.press('Enter');
+  const said = await page.locator('.update').getByRole('alert').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check('it says that it failed, and asked only once', said && asked(h, 'check_update') === 1, String(asked(h, 'check_update')));
+});
+
+await scenario('an answer from before the question of the start stays', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  h.state.update = () => NEW;
+  await h.open();
+  await openSettings(h, 'about');
+  await page.locator('.update').getByRole('button', { name: 'Look for a new version' }).click();
+  await page.locator('.update').getByRole('button', { name: 'Download the update' }).waitFor();
+  const early = asked(h, 'check_update');
+  await page.waitForTimeout(5000);
+  check('it is not asked a second time', early === 1 && asked(h, 'check_update') === 1, `${early}, ${asked(h, 'check_update')}`);
 });
 
 await scenario('the tips are shown once, on the empty inventory', { locale: 'en-US' }, async (h) => {

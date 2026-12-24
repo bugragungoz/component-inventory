@@ -23,7 +23,7 @@ before it is added. The data stays on your computer: no account, no telemetry.
 - **Projects:** a parts list that shows what is missing, with the schematic beside it (PDF, picture or KiCad).
 - **Labels and export:** QR labels; Excel, CSV, JSON and a PDF list.
 - **Backups:** before every bulk change; a copy in a Google Drive folder if you want one, to look at from a phone.
-- **33 themes:** the whole window follows the theme, title bar included; Ctrl+K finds every command and setting.
+- **33 themes:** the whole window follows the theme, title bar included; Ctrl+K finds commands and settings by name.
 - **Updates:** from inside the app, when you ask for them.
 
 ![Changing the theme with Ctrl+K and taking back a deleted part](docs/demo-themes.gif)

@@ -94,16 +94,19 @@
     "ready": "Version {version} is downloaded and checked.",
     "readyBody": "The app closes, Windows may ask for permission, and the new version opens by itself. Do not open the app in the meantime. Your parts and settings stay.",
     "install": "Close and update",
-    "onlyPage": "This copy was not set up by an installer, so it cannot replace itself. Load the new version from its page.",
+    "onlyPage": "This copy was not set up by an installer, so it cannot replace itself. Download the new version from its page.",
     "errors": {
       "network": "The new version could not be reached. Check the internet connection and try again.",
       "checksum": "The file did not arrive whole and was not used. Download it again.",
       "disk": "The file could not be saved. Make room on the disk and try again.",
-      "other": "The update did not work. This version stays as it is; load the new one from its page.",
+      "other": "The update did not work. This version stays as it is; download the new one from its page.",
       "cancelled": "The installation was cancelled.",
-      "busy": "An update is already on its way. Wait a moment and try again."
+      "busy": "An update is already on its way. Wait a moment and try again.",
+      "not_found": "The installer is no longer there. Try again to look for it once more.",
+      "not_started": "The installation could not start. A virus scanner may be blocking it. Try again, or download the new version from its page."
     },
-    "notInstalled": "Version {version} was not installed. {reason}"
+    "notInstalled": "Version {version} was not installed. {reason}",
+    "noInstaller": "The app found no installer for this copy in this version. Look on its page."
   },
   "table": {
     "label": "Parts",
@@ -1530,7 +1533,7 @@
   },
   "tips": {
     "title": "Good to know",
-    "commands": "Ctrl+K finds every command and every setting.",
+    "commands": "Ctrl+K finds commands and settings by name.",
     "import": "Drop an order (PDF, Excel, CSV) on the Import page; you review it before anything is added.",
     "undo": "Ctrl+Z takes back what you delete.",
     "done": "Got it"

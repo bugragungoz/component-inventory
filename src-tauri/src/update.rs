@@ -31,6 +31,8 @@ const RELEASES_API: &str = "https://api.github.com/repos/bugragungoz/component-i
 const RAW_FILES: &str = "https://raw.githubusercontent.com/bugragungoz/component-inventory";
 /// The path of every file of a release, on github.com.
 const ASSET_PATH: &str = "/bugragungoz/component-inventory/releases/download/";
+/// All that GitHub is told about the app: no version, nothing about the computer.
+const USER_AGENT: &str = "ComponentInventory";
 const PROGRESS_EVENT: &str = "update-progress";
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 /// The installers have 10 to 15 MB. A release that names far more is not ours to download.
@@ -51,6 +53,14 @@ fn network(e: impl std::fmt::Display) -> ApiError {
 
 fn disk(e: impl std::fmt::Display) -> ApiError {
     ApiError::new("disk", e.to_string())
+}
+
+/// The installation could not begin, for example because a virus scanner holds a file. A full disk is still "disk".
+fn not_started(e: std::io::Error) -> ApiError {
+    if e.kind() == std::io::ErrorKind::StorageFull {
+        return disk(e);
+    }
+    ApiError::new("not_started", e.to_string())
 }
 
 /// How the running copy was installed; decides which installer fits.
@@ -90,6 +100,9 @@ pub struct UpdateCheck {
     pub notes: Option<String>,
     /// The installer for this copy. `None`: only the page of the release can be offered.
     pub file: Option<UpdateFile>,
+    /// Why a newer version comes without `file`: "not_installed" (no installer set this copy up) or
+    /// "no_installer" (the release has none that fits this copy and can be checked).
+    pub no_file: Option<&'static str>,
     pub error: Option<String>,
 }
 
@@ -108,7 +121,7 @@ struct Progress {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UpdateFailure {
     pub version: String,
-    /// "cancelled", "checksum", "disk" or "failed"
+    /// "cancelled", "checksum", "disk", "not_started" or "failed"
     pub code: String,
     pub detail: String,
 }
@@ -170,6 +183,25 @@ impl Inner {
         }
         self.helper.is_some()
     }
+
+    /// The downloaded installer, checked once more. It is kept when it only cannot be opened now, so that the
+    /// next try needs no second download; one that is gone or was changed is forgotten.
+    fn checked(&mut self) -> Result<Ready, ApiError> {
+        let gone = |detail: &str| ApiError::new("not_found", detail);
+        let ready = self.ready.clone().ok_or_else(|| gone("no update was downloaded"))?;
+        match File::open(&ready.path).and_then(|mut f| hash_file(&mut f)) {
+            Ok(sha256) if sha256 == ready.offer.sha256 => Ok(ready),
+            Ok(_) => {
+                self.ready = None;
+                Err(ApiError::new("checksum", "the file changed after it was downloaded"))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                self.ready = None;
+                Err(gone("the downloaded file is gone"))
+            }
+            Err(e) => Err(not_started(e)),
+        }
+    }
 }
 
 fn updates_dir(app: &AppHandle) -> Result<PathBuf, ApiError> {
@@ -212,11 +244,7 @@ pub async fn check_update(app: AppHandle, state: State<'_, AppState>, manual: Op
 }
 
 fn ask_github(current: &Version, product: &str, install: Option<Install>) -> reqwest::Result<(UpdateCheck, Option<Offer>)> {
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(format!("ComponentInventory/{current}"))
-        .timeout(Duration::from_secs(15))
-        .https_only(true)
-        .build()?;
+    let client = reqwest::blocking::Client::builder().user_agent(USER_AGENT).timeout(Duration::from_secs(15)).https_only(true).build()?;
     let releases: Vec<Value> =
         client.get(RELEASES_API).header("Accept", "application/vnd.github+json").send()?.error_for_status()?.json()?;
     let (mut check, release) = pick_update(current, &releases);
@@ -225,9 +253,22 @@ fn ask_github(current: &Version, product: &str, install: Option<Install>) -> req
     let changelog = tag_of(release).and_then(|tag| read_changelog(&client, tag));
     check.notes = changelog.and_then(|text| changelog_after(&text, current, &version)).or_else(|| text_of(release, "body"));
 
-    let offer = install.and_then(|install| choose_file(release, product, &version, install));
-    check.file = offer.as_ref().map(|o| UpdateFile { name: o.name.clone(), size: o.size });
+    let offer = offer_file(&mut check, release, product, &version, install);
     Ok((check, offer))
+}
+
+/// Puts the installer for this copy into the answer, or the reason why there is none.
+fn offer_file(check: &mut UpdateCheck, release: &Value, product: &str, version: &Version, install: Option<Install>) -> Option<Offer> {
+    let Some(install) = install else {
+        check.no_file = Some("not_installed");
+        return None;
+    };
+    let offer = choose_file(release, product, version, install);
+    match &offer {
+        Some(o) => check.file = Some(UpdateFile { name: o.name.clone(), size: o.size }),
+        None => check.no_file = Some("no_installer"),
+    }
+    offer
 }
 
 fn read_changelog(client: &reqwest::blocking::Client, tag: &str) -> Option<String> {
@@ -441,8 +482,7 @@ pub async fn download_update(app: AppHandle, state: State<'_, UpdateState>) -> R
         offer
     };
     let _running = Running(&state);
-    let agent = format!("ComponentInventory/{}", app.package_info().version);
-    let path = fetch(&offer, &dir, &agent, GITHUB, &cancel, |progress| {
+    let path = fetch(&offer, &dir, GITHUB, &cancel, |progress| {
         let _ = app.emit(PROGRESS_EVENT, progress);
     })
     .await?;
@@ -485,7 +525,6 @@ async fn or_cancel<T>(cancel: &AtomicBool, work: impl std::future::Future<Output
 async fn fetch(
     offer: &Offer,
     dir: &Path,
-    agent: &str,
     allowed: Allowed,
     cancel: &AtomicBool,
     progress: impl FnMut(Progress) + Send,
@@ -497,7 +536,7 @@ async fn fetch(
     remove_files(&files_in(dir));
     let part = dir.join(format!("{}.part", offer.name));
     let whole = dir.join(&offer.name);
-    let result = match fetch_part(offer, url, &part, agent, allowed, cancel, progress).await {
+    let result = match fetch_part(offer, url, &part, allowed, cancel, progress).await {
         Ok(()) => std::fs::rename(&part, &whole).map_err(disk),
         Err(e) => Err(e),
     };
@@ -511,7 +550,6 @@ async fn fetch_part(
     offer: &Offer,
     url: Url,
     part: &Path,
-    agent: &str,
     allowed: Allowed,
     cancel: &AtomicBool,
     mut progress: impl FnMut(Progress) + Send,
@@ -526,7 +564,7 @@ async fn fetch_part(
         }
     });
     let client = reqwest::Client::builder()
-        .user_agent(agent)
+        .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(30))
         .redirect(redirects)
@@ -593,13 +631,9 @@ pub async fn install_update(app: AppHandle, state: State<'_, UpdateState>) -> Re
             return Err(ApiError::new("busy", "an update is being downloaded"));
         }
         if !inner.helper_waits() {
-            let ready = inner.ready.clone().ok_or_else(|| ApiError::new("not_found", "no update was downloaded"))?;
             // The helper checks again right before it runs the file. A mistake found now can still be shown.
-            if File::open(&ready.path).and_then(|mut f| hash_file(&mut f)).map_err(disk)? != ready.offer.sha256 {
-                inner.ready = None;
-                return Err(ApiError::new("checksum", "the file changed after it was downloaded"));
-            }
-            inner.helper = Some(start_helper(&ready).map_err(disk)?);
+            let ready = inner.checked()?;
+            inner.helper = Some(start_helper(&ready).map_err(not_started)?);
         }
     }
     match app.get_webview_window("main") {
@@ -701,12 +735,12 @@ fn silent(program: &Path) -> Command {
 
 fn run_installer(job: &Job) -> Result<(), ApiError> {
     // Held open until the installer is done: nobody can write to the file or swap it after the check.
-    let mut file = open_locked(&job.installer).map_err(disk)?;
-    if hash_file(&mut file).map_err(disk)? != job.sha256 {
+    let mut file = open_locked(&job.installer).map_err(not_started)?;
+    if hash_file(&mut file).map_err(not_started)? != job.sha256 {
         return Err(ApiError::new("checksum", "the file changed after it was downloaded"));
     }
     let (program, args) = installer_command(job);
-    let status = silent(&program).args(args).status().map_err(|e| ApiError::new("failed", e.to_string()))?;
+    let status = silent(&program).args(args).status().map_err(not_started)?;
     installer_result(job.msi, status.code())
 }
 

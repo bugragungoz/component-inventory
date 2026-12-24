@@ -23,8 +23,8 @@ navigation took a whole column of its own.
   two Bugra themes.
 - The settings are a window over the page, not a page. The categories stand only beside the inventory.
 - What can be taken back happens at once and offers Undo, also with Ctrl+Z after the notice is gone. A
-  question comes only when parts would go that are not on the screen, and before anything that replaces the
-  whole inventory.
+  question comes when parts would go that are not on the screen, when a custom column goes with its values,
+  when typed input would be thrown away, and before anything that replaces the whole inventory.
 
 ## Where the app differs from the rules
 

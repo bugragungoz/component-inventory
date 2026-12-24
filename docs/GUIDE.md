@@ -6,7 +6,7 @@
 
 - **Add part** (Ctrl+N) adds one part. **Import** (Ctrl+I) reads an order or a list: Excel, CSV, PDF or the file
   that the browser extension saves. Every line can be changed on the review screen before it is added.
-- Ctrl+K finds every command and every setting by its name. F1 lists the keys.
+- Ctrl+K finds commands and settings by name. F1 lists the keys.
 - What was deleted comes back with **Undo** or Ctrl+Z. Imports are undone from the import page, whole
   inventories from the page **Backups**.
 
@@ -34,17 +34,21 @@ such as 0 and O: compare every line with the paper on the review screen.
 ## Updates
 
 The app asks GitHub at its start whether there is a new version; a switch in **Settings** > **About** turns that
-off. The version then stands in the status bar. It is downloaded and installed only when you say so, and the file is
-compared with the checksum that GitHub gives for it.
+off. A newer version is named in the status bar. It is downloaded and installed only when you say so, and the file is
+compared with the checksum that GitHub gives for it. A copy that no installer set up cannot update itself; the app
+then shows the way to the page of the version.
 
 ## Data and privacy
 
-Everything is in `%APPDATA%\com.bugragungoz.component-inventory` (also shown in **Settings** > **About**). The
-app goes online only to ask for a new version and to download it. If you turn on the Drive copy, it writes files
-into a folder that the Google Drive program on your computer syncs. The extension reads only product names and
-counts from the page and sends them only to the app on this computer.
+Your parts, projects, settings and backups are in `%APPDATA%\com.bugragungoz.component-inventory` (also shown in
+**Settings** > **About**). The folder of the same name in `%LOCALAPPDATA%` holds only the place of the window, a
+downloaded update and the files of the page view. The app goes online only to ask GitHub for a new version and to
+download it; it tells GitHub its name, not its version. If you turn on the Drive copy, it writes files
+into a folder that the Google Drive program on your computer syncs. The extension reads product names, codes and
+counts from the page and sends them, with the name of the shop and the address of the page, only to the app on this
+computer.
 
 ## Languages
 
 Turkish and English are complete. German, Russian, Simplified Chinese and Arabic are translated but not yet read
-by a native speaker; the app marks them "not reviewed". How to correct one: [CONTRIBUTING.md](../CONTRIBUTING.md#translations).
+by a native speaker; the app marks them "not reviewed yet". How to correct one: [CONTRIBUTING.md](../CONTRIBUTING.md#translations).

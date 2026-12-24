@@ -126,6 +126,20 @@ fn a_file_that_cannot_be_checked_is_not_offered() {
 }
 
 #[test]
+fn a_copy_without_a_file_is_told_which_reason_applies() {
+    let offered = |release: &Value, install| {
+        let mut check = UpdateCheck::default();
+        let offer = offer_file(&mut check, release, "Component Inventory", &v("1.0.0-beta.8"), install);
+        assert_eq!(offer.is_some(), check.file.is_some());
+        (check.file.is_some(), check.no_file)
+    };
+    assert_eq!(offered(&release(), Some(Install::Nsis)), (true, None));
+    assert_eq!(offered(&release(), None), (false, Some("not_installed")));
+    // Installed, but the release has nothing for it: not a word about how the copy came here.
+    assert_eq!(offered(&json!({"assets": []}), Some(Install::Nsis)), (false, Some("no_installer")));
+}
+
+#[test]
 fn only_addresses_of_this_project_and_of_github_are_used() {
     let own = |s: &str| is_own_file(&Url::parse(s).unwrap());
     let base = "github.com/bugragungoz/component-inventory/releases/download";
@@ -202,7 +216,7 @@ fn offer(base: &str, promised: &[u8]) -> Offer {
 }
 
 fn get(offer: &Offer, dir: &Path, cancel: &AtomicBool, progress: impl FnMut(Progress) + Send) -> Result<PathBuf, ApiError> {
-    tauri::async_runtime::block_on(fetch(offer, dir, "ComponentInventory/test", LOCAL, cancel, progress))
+    tauri::async_runtime::block_on(fetch(offer, dir, LOCAL, cancel, progress))
 }
 
 /// Downloads what the server sends and expects a refusal that leaves the folder empty.
@@ -239,6 +253,24 @@ fn a_good_file_is_downloaded_and_old_ones_go() {
     let total = bytes.len() as u64;
     assert_eq!(steps.first(), Some(&Progress { done: 0, total }));
     assert_eq!(steps.last(), Some(&Progress { done: total, total }));
+}
+
+#[test]
+fn github_is_told_the_name_of_the_app_only() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let asked = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let lines = BufReader::new(stream.try_clone().unwrap()).lines().map_while(Result::ok);
+        let head: Vec<String> = lines.take_while(|l| !l.is_empty()).collect();
+        send(&mut stream, "200 OK", "", b"abc");
+        head
+    });
+    let dir = tempfile::tempdir().unwrap();
+    get(&offer(&base, b"abc"), dir.path(), &AtomicBool::new(false), |_| {}).unwrap();
+    let head = asked.join().unwrap();
+    let agent = head.iter().find_map(|l| l.to_ascii_lowercase().strip_prefix("user-agent:").map(|v| v.trim().to_string()));
+    assert_eq!(agent.as_deref(), Some("componentinventory"));
 }
 
 #[test]
@@ -325,7 +357,7 @@ fn an_address_of_somebody_else_is_never_asked() {
     let dir = tempfile::tempdir().unwrap();
     let offer = Offer { url: "https://example.com/setup.exe".into(), ..offer("", b"abc") };
     let cancel = AtomicBool::new(false);
-    let work = fetch(&offer, dir.path(), "ComponentInventory/test", GITHUB, &cancel, |_| {});
+    let work = fetch(&offer, dir.path(), GITHUB, &cancel, |_| {});
     assert_eq!(tauri::async_runtime::block_on(work).unwrap_err().code, "network");
 }
 
@@ -427,10 +459,45 @@ fn a_swapped_installer_is_not_run() {
     let dir = tempfile::tempdir().unwrap();
     let installer = dir.path().join("setup.exe");
     std::fs::write(&installer, "swapped").unwrap();
-    // Would be "failed" if it had been started: it is no program.
+    // Would be "not_started" if it had been tried: it is no program.
     let error = run_installer(&Job { sha256: sha(b"checked"), ..job(false, &installer) }).unwrap_err();
     assert_eq!(error.code, "checksum");
-    assert_eq!(run_installer(&Job { sha256: sha(b"swapped"), ..job(false, &installer) }).unwrap_err().code, "failed");
+    assert_eq!(run_installer(&Job { sha256: sha(b"swapped"), ..job(false, &installer) }).unwrap_err().code, "not_started");
+}
+
+#[test]
+fn an_installer_that_cannot_be_opened_is_not_blamed_on_the_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run_installer(&job(false, &dir.path().join("setup.exe"))).unwrap_err().code, "not_started");
+    let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+    assert_eq!(not_started(full).code, "disk");
+}
+
+#[test]
+fn a_downloaded_file_is_kept_for_the_next_try_while_it_is_the_checked_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let ready = Ready { offer: offer("", b"abc"), path: dir.path().join("setup.exe") };
+    let mut inner = Inner { ready: Some(ready.clone()), ..Default::default() };
+    std::fs::write(&ready.path, "abc").unwrap();
+    assert!(inner.checked().is_ok());
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let scanner = std::fs::OpenOptions::new().read(true).share_mode(0).open(&ready.path).unwrap();
+        assert_eq!(inner.checked().unwrap_err().code, "not_started");
+        drop(scanner);
+        assert!(inner.checked().is_ok());
+    }
+
+    std::fs::write(&ready.path, "swapped").unwrap();
+    assert_eq!(inner.checked().unwrap_err().code, "checksum");
+    assert!(inner.ready.is_none());
+
+    inner.ready = Some(ready.clone());
+    std::fs::remove_file(&ready.path).unwrap();
+    assert_eq!(inner.checked().unwrap_err().code, "not_found");
+    assert!(inner.ready.is_none());
 }
 
 /// The copy of the test program does not know the flag of the helper and ends at once, like a helper that
@@ -439,7 +506,7 @@ fn a_swapped_installer_is_not_run() {
 fn a_helper_that_does_not_wait_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     let ready = Ready { offer: offer("", b"abc"), path: dir.path().join("setup.exe") };
-    assert!(start_helper(&ready).is_err());
+    assert_eq!(start_helper(&ready).map_err(not_started).unwrap_err().code, "not_started");
 }
 
 #[test]
