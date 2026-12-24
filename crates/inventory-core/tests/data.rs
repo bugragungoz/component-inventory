@@ -424,3 +424,13 @@ fn an_old_datasheet_link_without_http_blocks_nothing_and_stays() {
     api::apply_bulk(&core, BulkArgs { merges, ..Default::default() }).unwrap();
     assert_eq!((get(ids[0]).quantity, get(ids[0]).datasheet_url.as_str()), (7, "www.ti.com/lm358.pdf"));
 }
+
+#[test]
+fn a_count_never_leaves_its_range() {
+    use inventory_core::model::MAX_QUANTITY;
+    let (_d, core) = common::fresh();
+    let component = ComponentInput { part_code: "A".into(), quantity: 10, ..Default::default() };
+    let id = api::save_component(&core, SaveComponentArgs { component }).unwrap().id;
+    let after = |delta| api::adjust_quantity(&core, AdjustArgs { id, delta }).unwrap().quantity;
+    assert_eq!([after(i64::MAX), after(1), after(i64::MIN), after(-1)], [MAX_QUANTITY, MAX_QUANTITY, 0, 0]);
+}

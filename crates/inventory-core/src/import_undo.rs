@@ -205,7 +205,8 @@ fn lines_since(is: &[BomLink], was: &[BomLink], today: &[BomLink]) -> Vec<BomLin
         match (on(was, line.project_id), on(today, line.project_id)) {
             (Some(_), None) => continue, // taken off the list since
             (Some(w), Some(t)) => {
-                line.required_qty = (line.required_qty + t.required_qty - w.required_qty).max(1);
+                let since = t.required_qty.saturating_sub(w.required_qty);
+                line.required_qty = line.required_qty.saturating_add(since).clamp(t.required_qty.clamp(0, 1), MAX_QUANTITY);
                 if t.note != w.note {
                     line.note = t.note.clone();
                 }

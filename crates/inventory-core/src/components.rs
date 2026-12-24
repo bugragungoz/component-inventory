@@ -358,7 +358,7 @@ pub fn restore_in(tx: &Transaction, snapshot: &DeletedSnapshot, reason: &str, ba
 pub fn adjust_quantity(conn: &mut Connection, id: i64, delta: i64) -> Result<Component> {
     let tx = conn.transaction()?;
     let c = get(&tx, id)?;
-    let after = (c.quantity + delta).clamp(0, MAX_QUANTITY);
+    let after = c.quantity.saturating_add(delta).clamp(0, MAX_QUANTITY);
     if after != c.quantity {
         tx.execute("UPDATE components SET quantity = ?1, updated_at = ?2 WHERE id = ?3", params![after, now(), id])?;
         record_movement(&tx, id, &c.part_code, after - c.quantity, after, "adjust", None)?;
@@ -483,7 +483,7 @@ pub fn merge_in(tx: &Transaction, keep_id: i64, merge_ids: &[i64], part_code: Op
             Some(line) => merged.notes = format!("{}\n{line}", merged.notes.trim_end()),
             None => fill(&mut merged.notes, &o.notes, false),
         }
-        merged.quantity = (merged.quantity + o.quantity).min(MAX_QUANTITY);
+        merged.quantity = merged.quantity.saturating_add(o.quantity).min(MAX_QUANTITY);
         fill(&mut merged.category, &o.category, true);
         fill(&mut merged.subcategory, &o.subcategory, false);
         fill(&mut merged.package, &o.package, false);

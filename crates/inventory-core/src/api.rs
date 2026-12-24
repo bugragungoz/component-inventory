@@ -347,7 +347,7 @@ pub fn import_legacy_settings(core: &Core, a: LegacySettingsArgs) -> Result<AppS
 }
 
 pub fn apply_import(core: &Core, a: ApplyImportArgs) -> Result<ImportResult> {
-    // Checked before the backup, so a bad request does not leave a backup behind.
+    // Checked before the backup is written: a bad line is the usual reason to refuse an import.
     imports::consolidate(&a.request.rows)?;
     core.write_with_backup("pre-import", |c, b| imports::apply(c, &a.request, &b.file_name)).map(|done| done.value)
 }

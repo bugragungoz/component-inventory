@@ -222,7 +222,7 @@ pub fn bom(conn: &Connection, project_id: i64) -> Result<Vec<BomRow>> {
         .query_map([project_id], |r| {
             let stock = int(r, 7).max(0);
             let required = int(r, 8).max(0);
-            let needed = required * int(r, 10).max(1);
+            let needed = required.saturating_mul(int(r, 10).max(1));
             Ok(BomRow {
                 id: r.get(0)?,
                 project_id: r.get(1)?,
@@ -277,7 +277,7 @@ pub fn upsert_line(conn: &Connection, input: &BomLineInput) -> Result<BomRow> {
     let note = clean(&input.note, 1000);
     let id = match existing {
         Some((id, req)) => {
-            let qty = if input.add_to_existing { (req + input.required_qty).min(MAX_QUANTITY) } else { input.required_qty };
+            let qty = if input.add_to_existing { req.saturating_add(input.required_qty).min(MAX_QUANTITY) } else { input.required_qty };
             conn.execute(
                 "UPDATE project_components SET required_qty = ?1, note = CASE WHEN ?2 = '' THEN note ELSE ?2 END, updated_at = ?3 WHERE id = ?4",
                 params![qty, note, now(), id],

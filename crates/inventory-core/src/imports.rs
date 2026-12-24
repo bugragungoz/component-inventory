@@ -280,7 +280,7 @@ fn merge_into(existing: &Component, row: &ImportRow, mode: ImportMode) -> Compon
     let mut next = ComponentInput::from(existing);
     let overwrite = |field: &str| mode == ImportMode::Sync && !row.is_suggested(field);
     next.quantity = match mode {
-        ImportMode::Add => (existing.quantity + row.quantity).min(MAX_QUANTITY),
+        ImportMode::Add => existing.quantity.saturating_add(row.quantity).min(MAX_QUANTITY),
         _ => row.quantity,
     };
     let incoming = row_to_input(row);
