@@ -10,7 +10,8 @@ import {
 } from '../../state/inventory';
 import { saveSettings, settings, theme } from '../../state/settings';
 import { placeTarget, renameTarget, view, type View } from '../../state/ui';
-import { categoryLabel, subcategoryLabel } from '../inventory/labels';
+import { toast } from '../../state/toasts';
+import { categoryLabel, errorMessage, subcategoryLabel } from '../inventory/labels';
 import { api } from '../../api/commands';
 
 const NAV: Array<{ view: View; icon: string; key: string }> = [
@@ -58,6 +59,7 @@ export function Sidebar() {
     if (chosen !== null && !open.peek().has(chosen)) open.value = new Set(open.peek()).add(chosen);
   });
   const search = (text: string) => batch(() => { query.value = text; shut.value = new Set(); });
+  const failed = (e: unknown) => toast(errorMessage(e), { tone: 'warn' });
   return (
     <aside class="sidebar" aria-label={t('sidebar.label')}>
       <div class="wordmark">
@@ -183,10 +185,10 @@ export function Sidebar() {
           <IconButton
             label={theme.value === 'dark' ? t('settings.theme.switchLight') : t('settings.theme.switchDark')}
             icon={theme.value === 'dark' ? 'sun' : 'moon'}
-            onClick={() => void saveSettings({ theme: theme.value === 'dark' ? 'light' : 'dark' })}
+            onClick={() => void saveSettings({ theme: theme.value === 'dark' ? 'light' : 'dark' }).catch(failed)}
             disabled={!settings.value}
           />
-          <IconButton label={t('about.github')} icon="github" onClick={() => void api.openUrl('https://github.com/bugragungoz/component-inventory').catch(() => {})} />
+          <IconButton label={t('about.github')} icon="github" onClick={() => void api.openUrl('https://github.com/bugragungoz/component-inventory').catch(failed)} />
         </div>
       </div>
     </aside>

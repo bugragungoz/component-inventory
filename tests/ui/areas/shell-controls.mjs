@@ -66,4 +66,14 @@ await scenario('the arrow of the chosen category closes and opens it', { locale:
   check('the arrow closes a found group as well', await subs() === 0, String(await subs()));
 });
 
+await scenario('a theme that cannot be stored is said', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  h.fail.set('update_settings', { code: 'database', detail: 'x' });
+  await page.locator('.sidebar-foot button').first().click();
+  await page.waitForTimeout(200);
+  check('a notice says that it was not saved', /database/i.test(await toastText(h)), await toastText(h));
+  check('the theme goes back', await page.evaluate(() => document.documentElement.dataset.theme) === 'dark');
+});
+
 finish('shell-controls');
