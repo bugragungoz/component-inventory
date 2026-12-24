@@ -113,6 +113,7 @@
 .project-row .badge { grid-column: 1 / -1; justify-self: start; }
 .project-row:hover { background: var(--surface-2); }
 .project-row[aria-current='true'] { background: var(--selected); }
+.project-row[aria-current='true'] > .muted { color: var(--ink); }
 .project-move { display: flex; flex-direction: column; opacity: 0; }
 .project-item:hover .project-move, .project-move:focus-within { opacity: 1; }
 .project-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-6) var(--space-7); }

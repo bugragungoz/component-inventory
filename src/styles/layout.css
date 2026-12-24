@@ -127,7 +127,10 @@ span.titlebar-app > * { pointer-events: none; }
   display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
   padding: 6px var(--space-5); background: var(--accent-quiet); border-bottom: 1px solid var(--line);
 }
-.selection-bar strong { color: var(--accent-ink); margin-inline-end: 8px; }
+.selection-bar strong { margin-inline-end: 8px; }
+/* Red on the tinted ground is too faint. */
+.selection-bar .bg-btn-danger { background: var(--bg); }
+.selection-bar .bg-btn-danger:hover { background: color-mix(in srgb, var(--warn) 12%, var(--bg)); }
 .selection-hidden { font-size: 13px; margin-inline-end: 8px; }
 
 .inventory-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
