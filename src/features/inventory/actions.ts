@@ -4,7 +4,7 @@
  */
 import { api } from '../../api/commands';
 import { toAppError } from '../../api/invoke';
-import type { Component, ComponentInput, CountResult } from '../../api/types';
+import type { BackedChange, Component, ComponentInput } from '../../api/types';
 import { t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
 import { components, loadInventory, refreshUsage, removeLocal, selectedElsewhere, upsertLocal, usage } from '../../state/inventory';
@@ -38,15 +38,10 @@ export async function askDelete(list: Component[]): Promise<boolean> {
     removeLocal(list.map((c) => c.id));
     if (detailId.value !== null && list.some((c) => c.id === detailId.value)) detailId.value = null;
     if (snapshot.bom_rows.length) void refreshUsage().catch(() => {});
-    toastWithUndo(t('delete.done', { count: list.length, codes: codesOf(list) }), t('common.undo'), async () => {
-      try {
-        const report = await api.restoreComponents(snapshot);
-        await loadInventory();
-        toast(report.skipped.length ? t('delete.restoredSkipped', { count: report.skipped.length }) : t('delete.restored', { count: list.length, codes: codesOf(list) }),
-          { tone: report.skipped.length ? 'warn' : 'ok' });
-      } catch (e) {
-        toast(errorMessage(e), { tone: 'warn' });
-      }
+    offerUndo(t('delete.done', { count: list.length, codes: codesOf(list) }), () => api.restoreComponents(snapshot), async (report) => {
+      await loadInventory();
+      toast(report.skipped.length ? t('delete.restoredSkipped', { count: report.skipped.length }) : t('delete.restored', { count: list.length, codes: codesOf(list) }),
+        { tone: report.skipped.length ? 'warn' : 'ok' });
     });
     return true;
   } catch (e) {
@@ -55,22 +50,42 @@ export async function askDelete(list: Component[]): Promise<boolean> {
   }
 }
 
+/** Errors that may be gone at the next try: a locked or full disk, a file another program holds. */
+const MAY_PASS = new Set(['database', 'file', 'internal']);
+
 /**
- * Says what a bulk change did and offers Undo, which goes back to the backup made right before it.
- * The core refuses once something else was written since; the owner is then sent to the backups.
- * `undone` puts back what the screen changed along with it.
+ * Says what was done and offers Undo: `takeBack` writes it, `undone` shows it. When the write fails for
+ * a reason that may pass, the step stays and can be tried again. The core refuses to go back to a backup
+ * once something else was written since; the owner is then sent to the backups.
  */
-export function bulkDone(message: string, done: CountResult, undone?: () => void): void {
+export function offerUndo<T>(message: string, takeBack: () => Promise<T>, undone: (result: T) => void | Promise<void>): void {
   toastWithUndo(message, t('common.undo'), async () => {
+    let result: T;
     try {
-      await api.undoBulk(done);
-      await loadInventory();
-      undone?.();
-      toast(t('undo.done'), { tone: 'ok' });
+      result = await takeBack();
     } catch (e) {
-      if (toAppError(e).code !== 'conflict') toast(errorMessage(e), { tone: 'warn' });
+      const { code } = toAppError(e);
+      const failed = t('projects.undoFailed', { error: errorMessage(e) });
+      if (MAY_PASS.has(code)) return { message: failed, actionLabel: t('common.retry') };
+      if (code !== 'conflict') toast(failed, { tone: 'warn' });
       else toast(t('undo.changedSince'), { tone: 'warn', actionLabel: t('nav.backups'), onAction: () => { view.value = 'backups'; } });
+      return undefined;
     }
+    try {
+      await undone(result);
+    } catch (e) {
+      toast(errorMessage(e), { tone: 'warn' });
+    }
+    return undefined;
+  });
+}
+
+/** Says what a bulk change did and offers Undo. `undone` puts back what the screen changed along with it. */
+export function bulkDone(message: string, done: BackedChange, undone?: () => void): void {
+  offerUndo(message, () => api.undoBulk(done), async () => {
+    await loadInventory();
+    undone?.();
+    toast(t('undo.done'), { tone: 'ok' });
   });
 }
 

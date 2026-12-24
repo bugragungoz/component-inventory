@@ -13,12 +13,13 @@ import { Badge, EmptyState, Spinner, Tabs } from '../../components/Misc';
 import { formatNumber, t } from '../../i18n';
 import { components, refreshUsage } from '../../state/inventory';
 import { toast } from '../../state/toasts';
+import { offerUndo } from '../inventory/actions';
 import { errorMessage } from '../inventory/labels';
 import { LoadFailed } from './LoadFailed';
 import { AddLine, BomTable, CountInput } from './PartsList';
 import { Schematic } from './Schematic';
 import { SchematicBomDialog } from './SchematicBomDialog';
-import { loadProjects, projects, projectsLoaded, selectedProject, toastUndo, upsertProject } from './state';
+import { loadProjects, projects, projectsLoaded, selectedProject, upsertProject } from './state';
 import { TakeStockDialog } from './TakeStockDialog';
 import { useAutosave } from './useAutosave';
 
@@ -131,8 +132,7 @@ function ProjectDetail({ project }: { project: Project }) {
       const snap = await api.deleteProject(project.id);
       await loadProjects();
       void refreshUsage().catch(() => {});
-      toastUndo(t('projects.deleted', { name: project.name }), async () => {
-        const p = await api.restoreProject(snap);
+      offerUndo(t('projects.deleted', { name: project.name }), () => api.restoreProject(snap), async (p) => {
         await loadProjects();
         selectedProject.value = p.id;
         void refreshUsage().catch(() => {});

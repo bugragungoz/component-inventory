@@ -74,4 +74,40 @@ describe('undo after the notice is gone', () => {
     expect(nextUndo.value).toBeFalsy();
     expect(messages()).toEqual([]);
   });
+
+  it('keeps every step of the session', async () => {
+    const done: number[] = [];
+    for (let i = 0; i < 60; i += 1) toastWithUndo(`Deleted ${i}`, 'Undo', () => { done.push(i); });
+    while (nextUndo.value) await runUndo();
+    expect(done).toEqual(Array.from({ length: 60 }, (_, i) => 59 - i));
+  });
+
+  it('keeps a step that did not work but may later, in its place', async () => {
+    const done: string[] = [];
+    let locked = true;
+    toastWithUndo('Deleted A', 'Undo', () => { done.push('A'); });
+    toastWithUndo('Deleted B', 'Undo', () => {
+      if (locked) return { message: 'Locked', actionLabel: 'Try again' };
+      done.push('B');
+    });
+    // Two presses in a row: the second one must not go past the step that stayed.
+    void runUndo();
+    await runUndo();
+    expect(done).toEqual([]);
+    expect(nextUndo.value?.label).toBe('Deleted B');
+    expect(messages()).toEqual(['Locked']);
+    locked = false;
+    toastWithUndo('Deleted C', 'Undo', () => { done.push('C'); });
+    await runUndo();
+    await toasts.value.find((x) => x.message === 'Locked')!.onAction!();
+    await runUndo();
+    expect(done).toEqual(['C', 'B', 'A']);
+    expect(messages()).toEqual([]);
+  });
+
+  it('does not keep a step of an inventory that is gone', async () => {
+    toastWithUndo('Deleted A', 'Undo', () => { forgetUndo(); return { message: 'Locked', actionLabel: 'Try again' }; });
+    await runUndo();
+    expect(nextUndo.value).toBeFalsy();
+  });
 });

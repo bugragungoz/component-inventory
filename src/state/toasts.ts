@@ -53,13 +53,21 @@ export function toast(message: string, opts: Partial<Omit<Toast, 'id' | 'message
   return id;
 }
 
+/** What is said when an undo did not work but may later: the step stays, and this notice offers it too. */
+export interface UndoAgain {
+  message: string;
+  actionLabel: string;
+}
+
 /** Says what was done and offers to take it back, here and with Ctrl+Z. */
-export function toastWithUndo(message: string, actionLabel: string, undo: () => void | Promise<void>): number {
-  let id = 0;
-  const step = rememberUndo(message, () => {
+export function toastWithUndo(message: string, actionLabel: string, undo: () => void | UndoAgain | Promise<void | UndoAgain>): number {
+  const onAction = () => runUndo(step);
+  const step = rememberUndo(message, async () => {
     dismissToast(id);
-    return undo();
+    const again = await undo();
+    if (again) id = toast(again.message, { tone: 'warn', actionLabel: again.actionLabel, onAction });
+    return !again;
   });
-  id = toast(message, { tone: 'ok', actionLabel, onAction: () => runUndo(step) });
+  let id = toast(message, { tone: 'ok', actionLabel, onAction });
   return id;
 }
