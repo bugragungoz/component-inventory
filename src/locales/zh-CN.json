@@ -15,7 +15,10 @@
     "undo": "撤销",
     "retry": "重试",
     "loading": "加载中",
-    "errorPrefix": "错误："
+    "errorPrefix": "错误：",
+    "more": {
+      "other": "另外 {count} 种"
+    }
   },
   "nav": {
     "inventory": "库存",
@@ -33,7 +36,8 @@
     "collapse": "收起{name}",
     "expand": "展开{name}",
     "rename": "重命名{name}",
-    "storagePlaces": "存放位置"
+    "storagePlaces": "存放位置",
+    "noMatch": "没有匹配的分类。"
   },
   "about": {
     "github": "GitHub 上的项目"
@@ -111,7 +115,10 @@
     "noMatchTitle": "没有匹配的元件",
     "noMatchSearch": "没有与“{query}”匹配的结果。请检查拼写或减少关键词。",
     "noMatchFilter": "没有元件符合这些筛选条件。",
-    "clearFilters": "清除筛选"
+    "clearFilters": "清除筛选",
+    "didYouMean": {
+      "other": "你是不是要找："
+    }
   },
   "selection": {
     "label": "已选元件",
@@ -123,26 +130,30 @@
     "autoCategorize": "自动分类",
     "delete": "删除",
     "clear": "取消选择",
-    "moveToPlace": "移到存放位置"
+    "moveToPlace": "移到存放位置",
+    "hidden": {
+      "other": "其中 {count} 种不在当前列表中"
+    },
+    "hiddenCodes": {
+      "other": "其中 {count} 种不在当前列表中：{codes}。"
+    }
   },
   "delete": {
     "title": {
       "other": "删除 {count} 种元件？"
     },
     "bodyOne": "{code} 及其库存记录将被删除。",
-    "bodyMany": {
-      "other": "{count} 种元件及其库存记录将被删除。"
-    },
+    "bodyMany": "以下元件及其库存记录将被删除：{codes}。",
     "bodyUsed": {
       "other": "其中 {count} 种在项目清单中；这些行也会删除。"
     },
     "bodyUndo": "删除后可以立即撤销。",
     "confirm": "删除",
     "done": {
-      "other": "已删除 {count} 种元件。"
+      "other": "已删除 {count} 种元件：{codes}。"
     },
     "restored": {
-      "other": "已恢复 {count} 种元件。"
+      "other": "已恢复 {count} 种元件：{codes}。"
     },
     "restoredSkipped": {
       "other": "{count} 种元件无法恢复：型号已被其他元件使用。"
@@ -177,7 +188,8 @@
     },
     "noHistory": "还没有变更记录。",
     "created": "添加于 {time}",
-    "updated": "最后修改 {time}"
+    "updated": "最后修改 {time}",
+    "loadFailed": "无法加载项目和库存记录。"
   },
   "edit": {
     "addTitle": "添加元件",
@@ -227,7 +239,13 @@
     "keepEditing": "继续编辑",
     "added": "已添加 {code}。",
     "saved": "已保存 {code}。",
-    "show": "显示"
+    "show": "显示",
+    "readAs": "将读作 {value}。",
+    "errCategoryName": "请输入新分类的名称，或从列表中选择一个。",
+    "resistor": "电阻",
+    "replaceTitle": "替换描述？",
+    "replaceBody": "“{old}”将改为“{new}”。",
+    "replace": "替换"
   },
   "rename": {
     "title": "重命名{name}",
@@ -535,7 +553,13 @@
     },
     "policyKeepAll": "全部保留。",
     "policyNever": "手动备份和更新前的备份永不删除。",
-    "failed": "无法进行自动备份。{error}"
+    "failed": "无法进行自动备份。{error}",
+    "project": "项目",
+    "noneProjects": "没有项目发生更改。",
+    "boards": "电路板数量",
+    "bomLine": "元件清单中的 {code}",
+    "notInside": "备份中不含图片和原理图文件，只记录它们的位置。",
+    "unreadableTitle": "无法读取备份列表"
   },
   "import": {
     "dropTitle": "将文件拖到这里",
@@ -850,7 +874,8 @@
       },
       "replace": "用本应用的库存替换",
       "replaceTitle": "替换 Drive 文件夹中的副本？",
-      "replaceBody": "本应用的库存将写入该文件夹。另一份副本会以新名称保留在那里，不会丢失任何内容。"
+      "replaceBody": "本应用的库存将写入该文件夹。另一份副本会以新名称保留在那里，不会丢失任何内容。",
+      "errBaseName": "文件需要一个名称。在你输入新名称之前，仍使用 {name}。"
     },
     "columns": {
       "title": "自定义列",

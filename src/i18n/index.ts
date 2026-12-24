@@ -153,6 +153,13 @@ export function formatNumber(n: number, loc = intlLocale.value, opts?: Intl.Numb
   return f.format(n);
 }
 
+const EVERY_DIGIT: Intl.NumberFormatOptions = { maximumSignificantDigits: 15 };
+
+/** A stored value with the digits it has: 0.0625 is not 0.063 and 0.0004 is not 0. */
+export function formatValue(n: number, loc = intlLocale.value): string {
+  return formatNumber(n, loc, EVERY_DIGIT);
+}
+
 /** Dates from the database are "YYYY-MM-DD HH:MM:SS" in UTC. */
 export function parseDbDate(s: string | null | undefined): Date | null {
   if (!s) return null;

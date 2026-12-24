@@ -1,19 +1,33 @@
-/** Translated labels for stored English values (categories, fields, reasons, error codes). */
+/** What the screen shows for stored values: labels for English names and codes, numbers in the notation of the language. */
 import type { AppError } from '../../api/invoke';
 import { ATTRIBUTE_FIELDS } from '../../domain/attributes';
+import { storedNumber } from '../../domain/number';
 import { fold } from '../../domain/search';
 import { allSubcategoryNames, CANONICAL_CATEGORIES, categoryLabelKey, isCanonicalCategory, normalizeCategory, subcategoriesFor, subcategoryLabelKey } from '../../domain/taxonomy';
-import { has, inEveryLanguage, t } from '../../i18n';
+import { formatList, formatValue, has, inEveryLanguage, locale, t } from '../../i18n';
 
-export function categoryLabel(name: string): string {
+/** Looks a label up once per name and language: sorting and searching ask for every part. */
+function remembered(find: (name: string) => string): (name: string) => string {
+  const labels = new Map<string, string>();
+  let language = '';
+  return (name) => {
+    if (language !== locale.value) labels.clear();
+    language = locale.value;
+    let label = labels.get(name);
+    if (label === undefined) labels.set(name, (label = find(name)));
+    return label;
+  };
+}
+
+export const categoryLabel = remembered((name) => {
   const key = categoryLabelKey(name);
   return key ? t(key) : name;
-}
+});
 
-export function subcategoryLabel(name: string): string {
+export const subcategoryLabel = remembered((name) => {
   const key = subcategoryLabelKey(name);
   return key ? t(key) : name;
-}
+});
 
 /** Folded labels of `names` in every language, each with the stored name. The first name wins. */
 function byLabel(names: string[], prefix: string): Map<string, string> {
@@ -59,6 +73,23 @@ export function fieldLabel(key: string): string {
 export function attrLabel(key: string): string {
   if (has(`attr.${key}`)) return t(`attr.${key}`);
   return ATTRIBUTE_FIELDS[key]?.label ?? key;
+}
+
+export function isNumberParameter(key: string): boolean {
+  return ATTRIBUTE_FIELDS[key]?.type === 'number';
+}
+
+/** A parameter or a value in a column of the owner, which are stored as text also when they are numbers. */
+export function valueText(v: unknown, isNumber: boolean): string {
+  const n = isNumber ? storedNumber(v) : null;
+  if (n !== null) return formatValue(n);
+  return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '');
+}
+
+/** The first codes of a list of parts, and how many more there are. */
+export function codesOf(parts: Array<{ part_code: string }>, max = 3): string {
+  const codes = parts.slice(0, parts.length > max + 1 ? max : parts.length).map((c) => c.part_code);
+  return formatList(parts.length > codes.length ? [...codes, t('common.more', { count: parts.length - codes.length })] : codes);
 }
 
 export function reasonLabel(reason: string): string {

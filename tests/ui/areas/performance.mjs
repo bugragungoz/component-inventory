@@ -71,11 +71,26 @@ await scenario('performance with 100,000 parts', { locale: 'en-US' }, async (h) 
   await page.waitForFunction(() => document.querySelectorAll('.tr').length === 1, null, { timeout: 10_000 });
   const search = Date.now() - s0;
   check('a search over 100,000 parts answers in under 1.5 s', search < 1500, `${search} ms`);
+  // A word that no part has is compared with every code, to offer what it may have meant.
+  for (const [what, text] of [['a value', '4,7k'], ['a mistyped code', 'aprt 099999']]) {
+    const v0 = Date.now();
+    await page.fill('#inventory-search', text);
+    await page.waitForFunction(() => document.querySelector('.empty-state') || document.querySelectorAll('.tr').length !== 1, null, { timeout: 10_000 });
+    const took = Date.now() - v0;
+    check(`a search for ${what} over 100,000 parts answers in under 1.5 s`, took < 1500, `${took} ms`);
+  }
   const sortStart = Date.now();
   await page.fill('#inventory-search', '');
   await page.locator('.th-sort', { hasText: 'Quantity' }).click();
   await page.waitForTimeout(50);
   check('sorting 100,000 parts takes under 2 s', Date.now() - sortStart < 2000, `${Date.now() - sortStart} ms`);
+  const box = page.locator('.thead input[type=checkbox]');
+  await box.click();
+  await page.waitForSelector('.selection-bar');
+  const clearStart = Date.now();
+  await box.click({ noWaitAfter: true });
+  const cleared = await page.waitForSelector('.selection-bar', { state: 'detached', timeout: 8000 }).then(() => true, () => false);
+  check('unticking 100,000 parts takes under 2 s', cleared && Date.now() - clearStart < 2000, `${Date.now() - clearStart} ms`);
 });
 
 finish('performance');

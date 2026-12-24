@@ -1,5 +1,5 @@
 /** Which view and which panels are open. */
-import { signal } from '@preact/signals';
+import { batch, signal } from '@preact/signals';
 import type { Component } from '../api/types';
 
 export type View = 'inventory' | 'projects' | 'import' | 'backups' | 'settings';
@@ -21,6 +21,10 @@ export const placeTarget = signal<{ kind: 'move'; parts: Component[] } | { kind:
 export const columnsOpen = signal(false);
 export const shortcutsOpen = signal(false);
 
+/** Shows a part in the inventory, from whatever page. */
 export function openPart(id: number): void {
-  detailId.value = id;
+  batch(() => {
+    detailId.value = id;
+    view.value = 'inventory';
+  });
 }

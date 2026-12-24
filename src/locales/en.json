@@ -15,7 +15,11 @@
     "undo": "Undo",
     "retry": "Try again",
     "loading": "Loading",
-    "errorPrefix": "Error:"
+    "errorPrefix": "Error:",
+    "more": {
+      "one": "{count} more",
+      "other": "{count} more"
+    }
   },
   "nav": {
     "inventory": "Inventory",
@@ -33,7 +37,8 @@
     "collapse": "Collapse {name}",
     "expand": "Expand {name}",
     "rename": "Rename {name}",
-    "storagePlaces": "Storage places"
+    "storagePlaces": "Storage places",
+    "noMatch": "No category matches."
   },
   "about": {
     "github": "Project on GitHub"
@@ -118,7 +123,11 @@
     "noMatchTitle": "No parts match",
     "noMatchSearch": "Nothing matches “{query}”. Check the spelling or search for fewer words.",
     "noMatchFilter": "No part matches these filters.",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "didYouMean": {
+      "one": "Did you mean this?",
+      "other": "Did you mean one of these?"
+    }
   },
   "selection": {
     "label": "Selected parts",
@@ -131,7 +140,15 @@
     "autoCategorize": "Auto-categorize",
     "delete": "Delete",
     "clear": "Clear selection",
-    "moveToPlace": "Move to storage place"
+    "moveToPlace": "Move to storage place",
+    "hidden": {
+      "one": "{count} of them is not in the current list",
+      "other": "{count} of them are not in the current list"
+    },
+    "hiddenCodes": {
+      "one": "{count} of them is not in the current list: {codes}.",
+      "other": "{count} of them are not in the current list: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -139,10 +156,7 @@
       "other": "Delete {count} parts?"
     },
     "bodyOne": "{code} and its stock history will be removed.",
-    "bodyMany": {
-      "one": "{count} part and its stock history will be removed.",
-      "other": "{count} parts and their stock history will be removed."
-    },
+    "bodyMany": "These parts and their stock history will be removed: {codes}.",
     "bodyUsed": {
       "one": "{count} of them is on a project parts list; those lines go too.",
       "other": "{count} of them are on project parts lists; those lines go too."
@@ -150,12 +164,12 @@
     "bodyUndo": "You can undo this right after.",
     "confirm": "Delete",
     "done": {
-      "one": "Part deleted.",
-      "other": "{count} parts deleted."
+      "one": "{codes} deleted.",
+      "other": "{count} parts deleted: {codes}."
     },
     "restored": {
-      "one": "Part restored.",
-      "other": "{count} parts restored."
+      "one": "{codes} restored.",
+      "other": "{count} parts restored: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} part could not be restored: its code is used by another part now.",
@@ -193,7 +207,8 @@
     },
     "noHistory": "No changes recorded yet.",
     "created": "Added {time}",
-    "updated": "Last changed {time}"
+    "updated": "Last changed {time}",
+    "loadFailed": "The projects and the stock history could not be loaded."
   },
   "edit": {
     "addTitle": "Add a part",
@@ -246,7 +261,13 @@
     "keepEditing": "Keep editing",
     "added": "{code} added.",
     "saved": "{code} saved.",
-    "show": "Show"
+    "show": "Show",
+    "readAs": "Read as {value}.",
+    "errCategoryName": "Type a name for the new category, or pick one from the list.",
+    "resistor": "Resistor",
+    "replaceTitle": "Replace the description?",
+    "replaceBody": "“{old}” becomes “{new}”.",
+    "replace": "Replace"
   },
   "rename": {
     "title": "Rename {name}",
@@ -583,7 +604,13 @@
     },
     "policyKeepAll": "All of them are kept.",
     "policyNever": "Manual backups and the ones made before an update are never removed.",
-    "failed": "The automatic backup could not be made. {error}"
+    "failed": "The automatic backup could not be made. {error}",
+    "project": "Project",
+    "noneProjects": "No project changed.",
+    "boards": "Number of boards",
+    "bomLine": "{code} on the parts list",
+    "notInside": "Pictures and schematic files are not in a backup, only where they are stored.",
+    "unreadableTitle": "The list of backups could not be read"
   },
   "import": {
     "dropTitle": "Drop files here",
@@ -925,7 +952,8 @@
       },
       "replace": "Replace it with this one",
       "replaceTitle": "Replace the copy in the Drive folder?",
-      "replaceBody": "The inventory of this app is written to the folder. The other copy stays there under a new name, so nothing is lost."
+      "replaceBody": "The inventory of this app is written to the folder. The other copy stays there under a new name, so nothing is lost.",
+      "errBaseName": "The files need a name. They stay {name} until you type one."
     },
     "columns": {
       "title": "Your columns",

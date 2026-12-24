@@ -15,7 +15,11 @@
     "undo": "Rückgängig",
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
-    "errorPrefix": "Fehler:"
+    "errorPrefix": "Fehler:",
+    "more": {
+      "one": "{count} weiteres",
+      "other": "{count} weitere"
+    }
   },
   "nav": {
     "inventory": "Bestand",
@@ -33,7 +37,8 @@
     "collapse": "{name} zuklappen",
     "expand": "{name} aufklappen",
     "rename": "{name} umbenennen",
-    "storagePlaces": "Lagerorte"
+    "storagePlaces": "Lagerorte",
+    "noMatch": "Keine Kategorie passt."
   },
   "about": {
     "github": "Projekt auf GitHub"
@@ -118,7 +123,11 @@
     "noMatchTitle": "Keine passenden Teile",
     "noMatchSearch": "Nichts passt zu „{query}“. Prüfen Sie die Schreibweise oder suchen Sie mit weniger Wörtern.",
     "noMatchFilter": "Kein Teil passt zu diesen Filtern.",
-    "clearFilters": "Filter zurücksetzen"
+    "clearFilters": "Filter zurücksetzen",
+    "didYouMean": {
+      "one": "Meinten Sie das?",
+      "other": "Meinten Sie eines davon?"
+    }
   },
   "selection": {
     "label": "Ausgewählte Teile",
@@ -131,7 +140,15 @@
     "autoCategorize": "Automatisch einordnen",
     "delete": "Löschen",
     "clear": "Auswahl aufheben",
-    "moveToPlace": "In Lagerort verschieben"
+    "moveToPlace": "In Lagerort verschieben",
+    "hidden": {
+      "one": "{count} davon ist nicht in der aktuellen Liste",
+      "other": "{count} davon sind nicht in der aktuellen Liste"
+    },
+    "hiddenCodes": {
+      "one": "{count} davon ist nicht in der aktuellen Liste: {codes}.",
+      "other": "{count} davon sind nicht in der aktuellen Liste: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -139,10 +156,7 @@
       "other": "{count} Teile löschen?"
     },
     "bodyOne": "{code} und sein Bestandsverlauf werden entfernt.",
-    "bodyMany": {
-      "one": "{count} Teil und sein Bestandsverlauf werden entfernt.",
-      "other": "{count} Teile und ihr Bestandsverlauf werden entfernt."
-    },
+    "bodyMany": "Diese Teile und ihr Bestandsverlauf werden entfernt: {codes}.",
     "bodyUsed": {
       "one": "{count} davon steht auf einer Projektliste; diese Zeilen werden mit entfernt.",
       "other": "{count} davon stehen auf Projektlisten; diese Zeilen werden mit entfernt."
@@ -150,12 +164,12 @@
     "bodyUndo": "Sie können das direkt danach rückgängig machen.",
     "confirm": "Löschen",
     "done": {
-      "one": "Teil gelöscht.",
-      "other": "{count} Teile gelöscht."
+      "one": "{codes} gelöscht.",
+      "other": "{count} Teile gelöscht: {codes}."
     },
     "restored": {
-      "one": "Teil wiederhergestellt.",
-      "other": "{count} Teile wiederhergestellt."
+      "one": "{codes} wiederhergestellt.",
+      "other": "{count} Teile wiederhergestellt: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} Teil konnte nicht wiederhergestellt werden: sein Code gehört jetzt einem anderen Teil.",
@@ -193,7 +207,8 @@
     },
     "noHistory": "Noch keine Änderungen erfasst.",
     "created": "Hinzugefügt {time}",
-    "updated": "Zuletzt geändert {time}"
+    "updated": "Zuletzt geändert {time}",
+    "loadFailed": "Die Projekte und der Bestandsverlauf konnten nicht geladen werden."
   },
   "edit": {
     "addTitle": "Teil hinzufügen",
@@ -246,7 +261,13 @@
     "keepEditing": "Weiter bearbeiten",
     "added": "{code} hinzugefügt.",
     "saved": "{code} gespeichert.",
-    "show": "Anzeigen"
+    "show": "Anzeigen",
+    "readAs": "Wird als {value} gelesen.",
+    "errCategoryName": "Geben Sie einen Namen für die neue Kategorie ein oder wählen Sie eine aus der Liste.",
+    "resistor": "Widerstand",
+    "replaceTitle": "Beschreibung ersetzen?",
+    "replaceBody": "Aus „{old}“ wird „{new}“.",
+    "replace": "Ersetzen"
   },
   "rename": {
     "title": "{name} umbenennen",
@@ -583,7 +604,13 @@
     },
     "policyKeepAll": "Alle werden behalten.",
     "policyNever": "Manuelle Sicherungen und die vor einem Update werden nie entfernt.",
-    "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}"
+    "failed": "Die automatische Sicherung ist fehlgeschlagen. {error}",
+    "project": "Projekt",
+    "noneProjects": "Kein Projekt wurde geändert.",
+    "boards": "Anzahl der Platinen",
+    "bomLine": "{code} auf der Stückliste",
+    "notInside": "Bilder und Schaltplandateien sind nicht in einer Sicherung, nur ihr Speicherort.",
+    "unreadableTitle": "Die Liste der Sicherungen konnte nicht gelesen werden"
   },
   "import": {
     "dropTitle": "Dateien hier ablegen",
@@ -925,7 +952,8 @@
       },
       "replace": "Durch diesen ersetzen",
       "replaceTitle": "Die Kopie im Drive-Ordner ersetzen?",
-      "replaceBody": "Der Bestand dieser App wird in den Ordner geschrieben. Die andere Kopie bleibt dort unter einem neuen Namen, es geht also nichts verloren."
+      "replaceBody": "Der Bestand dieser App wird in den Ordner geschrieben. Die andere Kopie bleibt dort unter einem neuen Namen, es geht also nichts verloren.",
+      "errBaseName": "Die Dateien brauchen einen Namen. Sie heißen weiter {name}, bis Sie einen eingeben."
     },
     "columns": {
       "title": "Eigene Spalten",

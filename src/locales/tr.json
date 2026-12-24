@@ -15,7 +15,11 @@
     "undo": "Geri al",
     "retry": "Yeniden dene",
     "loading": "Yükleniyor",
-    "errorPrefix": "Hata:"
+    "errorPrefix": "Hata:",
+    "more": {
+      "one": "{count} parça daha",
+      "other": "{count} parça daha"
+    }
   },
   "nav": {
     "inventory": "Envanter",
@@ -33,7 +37,8 @@
     "collapse": "{name} daralt",
     "expand": "{name} genişlet",
     "rename": "{name} adını değiştir",
-    "storagePlaces": "Saklama yerleri"
+    "storagePlaces": "Saklama yerleri",
+    "noMatch": "Eşleşen kategori yok."
   },
   "about": {
     "github": "GitHub'daki proje"
@@ -118,7 +123,11 @@
     "noMatchTitle": "Eşleşen parça yok",
     "noMatchSearch": "“{query}” ile eşleşen bir şey yok. Yazımı kontrol edin ya da daha az kelimeyle arayın.",
     "noMatchFilter": "Bu filtrelere uyan parça yok.",
-    "clearFilters": "Filtreleri temizle"
+    "clearFilters": "Filtreleri temizle",
+    "didYouMean": {
+      "one": "Bunu mu aradınız?",
+      "other": "Bunlardan birini mi aradınız?"
+    }
   },
   "selection": {
     "label": "Seçili parçalar",
@@ -131,7 +140,15 @@
     "autoCategorize": "Otomatik kategorile",
     "delete": "Sil",
     "clear": "Seçimi kaldır",
-    "moveToPlace": "Saklama yerine taşı"
+    "moveToPlace": "Saklama yerine taşı",
+    "hidden": {
+      "one": "{count} tanesi şu anki listede değil",
+      "other": "{count} tanesi şu anki listede değil"
+    },
+    "hiddenCodes": {
+      "one": "{count} tanesi şu anki listede değil: {codes}.",
+      "other": "{count} tanesi şu anki listede değil: {codes}."
+    }
   },
   "delete": {
     "title": {
@@ -139,10 +156,7 @@
       "other": "{count} parça silinsin mi?"
     },
     "bodyOne": "{code} ve stok geçmişi silinecek.",
-    "bodyMany": {
-      "one": "{count} parça ve stok geçmişleri silinecek.",
-      "other": "{count} parça ve stok geçmişleri silinecek."
-    },
+    "bodyMany": "Şu parçalar ve stok geçmişleri silinecek: {codes}.",
     "bodyUsed": {
       "one": "{count} tanesi bir projenin parça listesinde; o satırlar da silinir.",
       "other": "{count} tanesi bir projenin parça listesinde; o satırlar da silinir."
@@ -150,12 +164,12 @@
     "bodyUndo": "Hemen ardından geri alabilirsiniz.",
     "confirm": "Sil",
     "done": {
-      "one": "Parça silindi.",
-      "other": "{count} parça silindi."
+      "one": "{codes} silindi.",
+      "other": "{count} parça silindi: {codes}."
     },
     "restored": {
-      "one": "Parça geri getirildi.",
-      "other": "{count} parça geri getirildi."
+      "one": "{codes} geri getirildi.",
+      "other": "{count} parça geri getirildi: {codes}."
     },
     "restoredSkipped": {
       "one": "{count} parça geri getirilemedi: kodu artık başka bir parçada.",
@@ -193,7 +207,8 @@
     },
     "noHistory": "Henüz kayıtlı değişiklik yok.",
     "created": "Eklendi: {time}",
-    "updated": "Son değişiklik: {time}"
+    "updated": "Son değişiklik: {time}",
+    "loadFailed": "Projeler ve stok geçmişi yüklenemedi."
   },
   "edit": {
     "addTitle": "Parça ekle",
@@ -246,7 +261,13 @@
     "keepEditing": "Düzenlemeye devam et",
     "added": "{code} eklendi.",
     "saved": "{code} kaydedildi.",
-    "show": "Göster"
+    "show": "Göster",
+    "readAs": "{value} olarak okunur.",
+    "errCategoryName": "Yeni kategori için bir ad yazın ya da listeden birini seçin.",
+    "resistor": "Direnç",
+    "replaceTitle": "Açıklama değiştirilsin mi?",
+    "replaceBody": "“{old}” yerine “{new}” yazılacak.",
+    "replace": "Değiştir"
   },
   "rename": {
     "title": "{name} adını değiştir",
@@ -583,7 +604,13 @@
     },
     "policyKeepAll": "Hepsini saklar.",
     "policyNever": "Elle alınan yedekler ve güncellemeden önce alınanlar hiç silinmez.",
-    "failed": "Otomatik yedek alınamadı. {error}"
+    "failed": "Otomatik yedek alınamadı. {error}",
+    "project": "Proje",
+    "noneProjects": "Değişen proje yok.",
+    "boards": "Kart sayısı",
+    "bomLine": "Parça listesinde {code}",
+    "notInside": "Görseller ve şema dosyaları yedekte bulunmaz, yalnızca nerede oldukları yazılıdır.",
+    "unreadableTitle": "Yedek listesi okunamadı"
   },
   "import": {
     "dropTitle": "Dosyaları buraya bırakın",
@@ -925,7 +952,8 @@
       },
       "replace": "Yerine bunu yaz",
       "replaceTitle": "Drive klasöründeki kopyanın yerine yazılsın mı?",
-      "replaceBody": "Bu uygulamadaki envanter klasöre yazılır. Diğer kopya yeni bir adla orada kalır; hiçbir şey kaybolmaz."
+      "replaceBody": "Bu uygulamadaki envanter klasöre yazılır. Diğer kopya yeni bir adla orada kalır; hiçbir şey kaybolmaz.",
+      "errBaseName": "Dosyaların bir adı olmalı. Yeni bir ad yazana kadar {name} olarak kalır."
     },
     "columns": {
       "title": "Sizin sütunlarınız",

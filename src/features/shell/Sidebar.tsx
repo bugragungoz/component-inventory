@@ -1,15 +1,17 @@
-import { batch, useSignal } from '@preact/signals';
+import { batch, useSignal, useSignalEffect } from '@preact/signals';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
+import { DidYouMean } from '../../components/Misc';
 import { categoryIcon, subcategoryIcon } from '../../domain/taxonomy';
-import { fold } from '../../domain/search';
+import { fold, rankCandidates } from '../../domain/search';
 import { formatNumber, t } from '../../i18n';
 import {
   categoryTree, components, filterCategory, filterLocation, filterSubcategory, showStoragePlace, stats, storagePlaces,
 } from '../../state/inventory';
 import { saveSettings, settings, theme } from '../../state/settings';
 import { placeTarget, renameTarget, view, type View } from '../../state/ui';
-import { categoryLabel, subcategoryLabel } from '../inventory/labels';
+import { toast } from '../../state/toasts';
+import { categoryLabel, errorMessage, subcategoryLabel } from '../inventory/labels';
 import { api } from '../../api/commands';
 
 const NAV: Array<{ view: View; icon: string; key: string }> = [
@@ -40,14 +42,24 @@ function selectCategory(cat: string | null, sub: string | null = null) {
 export function Sidebar() {
   const query = useSignal('');
   const open = useSignal<Set<string>>(new Set());
+  /** Groups that were closed while a search held them open. */
+  const shut = useSignal<Set<string>>(new Set());
   const q = fold(query.value.trim());
   const tree = categoryTree.value.filter((n) => !q || fold(n.name).includes(q) || fold(categoryLabel(n.name)).includes(q) || n.subs.some((s) => fold(s.name).includes(q) || fold(subcategoryLabel(s.name)).includes(q)));
   const toggle = (name: string) => {
-    const s = new Set(open.value);
+    const set = q ? shut : open;
+    const s = new Set(set.value);
     if (s.has(name)) s.delete(name);
     else s.add(name);
-    open.value = s;
+    set.value = s;
   };
+  // Choosing a category opens it; after that the arrow decides.
+  useSignalEffect(() => {
+    const chosen = filterCategory.value;
+    if (chosen !== null && !open.peek().has(chosen)) open.value = new Set(open.peek()).add(chosen);
+  });
+  const search = (text: string) => batch(() => { query.value = text; shut.value = new Set(); });
+  const failed = (e: unknown) => toast(errorMessage(e), { tone: 'warn' });
   return (
     <aside class="sidebar" aria-label={t('sidebar.label')}>
       <div class="wordmark">
@@ -72,7 +84,7 @@ export function Sidebar() {
           <label class="sidebar-search">
             <Icon name="search" size={15} />
             <span class="sr-only">{t('sidebar.filterCategories')}</span>
-            <input type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { query.value = (e.currentTarget as HTMLInputElement).value; }} />
+            <input id="category-search" type="search" placeholder={t('sidebar.filterCategories')} value={query.value} onInput={(e) => { search((e.currentTarget as HTMLInputElement).value); }} />
           </label>
           <ul class="tree" aria-label={t('sidebar.categories')}>
             <li>
@@ -83,7 +95,7 @@ export function Sidebar() {
               </button>
             </li>
             {tree.map((node) => {
-              const expanded = open.value.has(node.name) || (!!q && node.subs.length > 0) || filterCategory.value === node.name;
+              const expanded = q ? !shut.value.has(node.name) : open.value.has(node.name);
               return (
                 <li key={node.name}>
                   <div class="tree-line">
@@ -128,6 +140,13 @@ export function Sidebar() {
               );
             })}
           </ul>
+          {q && !tree.length ? (
+            <div class="tree-none" role="status">
+              {t('sidebar.noMatch')}
+              <DidYouMean words={rankCandidates(q, categoryTree.value.flatMap((n) => [categoryLabel(n.name), ...n.subs.map((s) => subcategoryLabel(s.name))]), 3)}
+                onPick={(word) => { search(word); document.getElementById('category-search')?.focus(); }} />
+            </div>
+          ) : null}
 
           {showStoragePlace.value && storagePlaces.value.length ? (
             <>
@@ -166,10 +185,10 @@ export function Sidebar() {
           <IconButton
             label={theme.value === 'dark' ? t('settings.theme.switchLight') : t('settings.theme.switchDark')}
             icon={theme.value === 'dark' ? 'sun' : 'moon'}
-            onClick={() => void saveSettings({ theme: theme.value === 'dark' ? 'light' : 'dark' })}
+            onClick={() => void saveSettings({ theme: theme.value === 'dark' ? 'light' : 'dark' }).catch(failed)}
             disabled={!settings.value}
           />
-          <IconButton label={t('about.github')} icon="github" onClick={() => void api.openUrl('https://github.com/bugragungoz/component-inventory').catch(() => {})} />
+          <IconButton label={t('about.github')} icon="github" onClick={() => void api.openUrl('https://github.com/bugragungoz/component-inventory').catch(failed)} />
         </div>
       </div>
     </aside>

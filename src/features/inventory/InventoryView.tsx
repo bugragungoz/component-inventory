@@ -3,21 +3,40 @@
  * table and the detail panel beside it.
  */
 import { batch } from '@preact/signals';
+import { useRef } from 'preact/hooks';
 import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
+import { tableRow, useFocusBack } from '../../components/focus';
 import { Icon } from '../../components/Icon';
 import { IconButton } from '../../components/IconButton';
 import { Menu } from '../../components/Menu';
-import { EmptyState, Kbd } from '../../components/Misc';
+import { DidYouMean, EmptyState, Kbd } from '../../components/Misc';
 import { t } from '../../i18n';
 import {
-  clearFilters, components, filterCategory, filterLocation, filterSubcategory, filtered, lowStockOnly, search, selection, stats,
+  clearFilters, components, filterCategory, filterLocation, filterSubcategory, filtered, foundWithoutFilters, lowStockOnly, search, selectedElsewhere, selection, stats, suggestions,
 } from '../../state/inventory';
 import { assignTo, bulkOpen, columnsOpen, detailId, editing, exportOpen, labelsFor, placeTarget, view } from '../../state/ui';
 import { askDelete } from './actions';
 import { DetailPanel } from './DetailPanel';
-import { categoryLabel, subcategoryLabel } from './labels';
+import { categoryLabel, codesOf, subcategoryLabel } from './labels';
 import { Table } from './Table';
+
+const focusSearch = () => document.getElementById('inventory-search')?.focus();
+
+/** Nothing in the table: a word that is not in the inventory, or a filter that hides what is. */
+function NoMatch() {
+  const unknown = !!search.value.trim() && !foundWithoutFilters.value;
+  return (
+    <EmptyState icon="search" title={t('inventory.noMatchTitle')} actions={
+      <>
+        <DidYouMean words={suggestions.value} onPick={(word) => { search.value = word; focusSearch(); }} />
+        <Button onClick={() => { clearFilters(); focusSearch(); }}>{t('inventory.clearFilters')}</Button>
+      </>
+    }>
+      {unknown ? t('inventory.noMatchSearch', { query: search.value }) : t('inventory.noMatchFilter')}
+    </EmptyState>
+  );
+}
 
 function SearchBox() {
   return (
@@ -38,12 +57,12 @@ function SearchBox() {
             search.value = '';
           } else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            document.querySelector<HTMLElement>('.table [data-row="0"]')?.focus();
+            tableRow()?.focus();
           }
         }}
       />
       {search.value ? (
-        <IconButton size="sm" class="search-clear" icon="close" label={t('inventory.clearSearch')} onClick={() => { search.value = ''; document.getElementById('inventory-search')?.focus(); }} />
+        <IconButton size="sm" class="search-clear" icon="close" label={t('inventory.clearSearch')} onClick={() => { search.value = ''; focusSearch(); }} />
       ) : (
         <span class="search-hint" aria-hidden="true"><Kbd>Ctrl</Kbd><Kbd>F</Kbd></span>
       )}
@@ -76,12 +95,16 @@ function ActiveFilters() {
 }
 
 function SelectionBar() {
+  const box = useRef<HTMLDivElement>(null);
+  useFocusBack(box);
   const ids = selection.value;
   if (!ids.size) return null;
   const chosen = components.value.filter((c) => ids.has(c.id));
+  const hidden = selectedElsewhere.value;
   return (
-    <div class="selection-bar" role="region" aria-label={t('selection.label')}>
+    <div class="selection-bar" role="region" aria-label={t('selection.label')} ref={box}>
       <strong class="num">{t('selection.count', { count: chosen.length })}</strong>
+      {hidden.length ? <span class="selection-hidden" title={codesOf(hidden, 20)}>{t('selection.hidden', { count: hidden.length })}</span> : null}
       <Button size="sm" variant="quiet" icon="projects" onClick={() => { assignTo.value = chosen; }}>{t('selection.assign')}</Button>
       <Button size="sm" variant="quiet" icon="label" onClick={() => { labelsFor.value = chosen; }}>{t('selection.labels')}</Button>
       <Button size="sm" variant="quiet" icon="storage" onClick={() => { placeTarget.value = { kind: 'move', parts: chosen }; }}>{t('selection.moveToPlace')}</Button>
@@ -140,13 +163,11 @@ export function InventoryView() {
             {t('inventory.emptyBody')}
           </EmptyState>
         ) : shown === 0 ? (
-          <EmptyState icon="search" title={t('inventory.noMatchTitle')} actions={<Button onClick={clearFilters}>{t('inventory.clearFilters')}</Button>}>
-            {search.value ? t('inventory.noMatchSearch', { query: search.value }) : t('inventory.noMatchFilter')}
-          </EmptyState>
+          <NoMatch />
         ) : (
           <Table />
         )}
-        {detailId.value !== null ? <DetailPanel id={detailId.value} /> : null}
+        {detailId.value !== null ? <DetailPanel key={detailId.value} id={detailId.value} /> : null}
       </div>
     </div>
   );

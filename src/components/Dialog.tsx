@@ -71,7 +71,8 @@ export function Dialog({ title, onClose, children, actions, size = 'form', busy 
   }, []);
 
   return (
-    <div class="bg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    // The second press of a double click on the button that opened the dialog lands here too: it must not close it.
+    <div class="bg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && e.detail < 2 && !busy) onClose(); }}>
       <div ref={ref} class={`bg-dialog bg-dialog-${size}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy}>
         <header class="bg-dialog-head">
           <h2 class="bg-dialog-title" id={titleId}>

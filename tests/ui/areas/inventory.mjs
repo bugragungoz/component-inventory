@@ -137,6 +137,22 @@ await scenario('storage places: put chosen parts in a box, then rename the box',
   await page.locator('.tree-row', { hasText: 'Raf A / Kutu 1' }).waitFor({ timeout: 8000 });
   const after = await places();
   check('renaming the box moves every part in it', after.LM358 === 'Raf A / Kutu 1' && after.NE555 === 'Raf A / Kutu 1' && after.BC547 === '', JSON.stringify(after));
+
+  // Undo takes the owner back to where he was, not to a place that is gone.
+  const undo = async (name) => {
+    await page.locator('.bg-snackbar', { hasText: name }).getByRole('button', { name: 'Undo' }).click();
+    await page.locator('.bg-snackbar', { hasText: 'undone' }).waitFor({ timeout: 5000 });
+    await page.waitForTimeout(100);
+  };
+  await page.locator('.tree-row', { hasText: 'Raf A / Kutu 1' }).click();
+  await page.getByRole('button', { name: 'Rename Raf A / Kutu 1' }).click();
+  await page.getByRole('dialog').getByLabel('New name').fill('Raf B');
+  await page.getByRole('dialog').getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.locator('.tree-row', { hasText: 'Raf B' }).waitFor({ timeout: 8000 });
+  await undo('Raf B');
+  const back = await places();
+  check('Undo of a renamed box puts its parts back', back.LM358 === 'Raf A / Kutu 1' && back.NE555 === 'Raf A / Kutu 1', JSON.stringify(back));
+  check('and the list still shows them', await page.locator('.tr').count() === 2, String(await page.locator('.tr').count()));
 });
 
 await scenario('editing a part in Turkish keeps every number nobody touched', { locale: 'tr-TR' }, async (h) => {
@@ -178,6 +194,13 @@ await scenario('a category renamed into another one is taken apart again by Undo
   await undo();
   await page.locator('.tree-row', { hasText: 'Diodes' }).waitFor({ timeout: 8000 });
   check('Undo brings the two categories back', await categories() === '1N4148 Diodes, LED-RED LEDs', await categories());
+  await page.locator('.tree-row', { hasText: 'Diodes' }).click();
+  await join();
+  await undo();
+  await page.locator('.tree-row', { hasText: 'Diodes' }).waitFor({ timeout: 8000 });
+  await page.waitForTimeout(100);
+  check('the list goes back to the category that was chosen', await rowFor(h, '1N4148').count() === 1 && await rowFor(h, 'LED-RED').count() === 0);
+  await page.locator('.tree-row', { hasText: 'All parts' }).click();
   await join();
   const led = (await h.call('list_components', {})).find((c) => c.part_code === 'LED-RED');
   await h.call('adjust_quantity', { id: led.id, delta: 10 });

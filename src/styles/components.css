@@ -197,6 +197,10 @@
 .empty-state h2 { font-size: var(--text-h3-size); }
 .empty-state p { color: var(--muted); font-size: 14px; }
 .empty-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+.did-you-mean { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.did-you-mean p { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+.did-you-mean .bg-btn { max-width: 100%; }
+.empty-actions .did-you-mean { flex-basis: 100%; justify-content: center; margin-bottom: 8px; }
 
 /* ---- Progress (added) ---- */
 .progress { height: 3px; width: 100%; overflow: hidden; background: var(--surface-2); border-radius: var(--pill); }
@@ -211,7 +215,7 @@
 .tab { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; }
 .tab:hover { color: var(--ink); background: var(--surface-2); }
 .tab[aria-selected='true'] { background: var(--accent-quiet); color: var(--accent-ink); }
-.tab-count { font-family: var(--font-mono); font-size: 11.5px; color: inherit; opacity: 0.8; }
+.tab-count { font-family: var(--font-mono); font-size: 11.5px; color: inherit; }
 
 /* ---- Kbd (added) ---- */
 .kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; font-size: 11.5px; text-align: center; color: var(--ink); background: var(--surface); }

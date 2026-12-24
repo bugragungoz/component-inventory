@@ -1,0 +1,103 @@
+// Controls that did nothing, or undid themselves, without a word: dialogs, the sidebar, the settings.
+import { check, confirmDialog, finish, part, rowFor, scenario, toastText } from '../scenario.mjs';
+
+/** Two presses at the same spot, as a mouse sends them for a double click. */
+async function pressTwice(page, target, gap = 200) {
+  const b = await target.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down({ clickCount: 1 });
+  await page.mouse.up({ clickCount: 1 });
+  await page.waitForTimeout(gap);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await page.waitForTimeout(150);
+}
+
+await scenario('a double click on a button leaves the dialog open that it opens', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { category: 'ICs' }) });
+  await h.open();
+  for (const name of ['Add part', 'Columns']) {
+    await pressTwice(page, page.locator('.toolbar').getByRole('button', { name, exact: true }));
+    check(`${name}: the dialog is open`, await page.getByRole('dialog').count() === 1, String(await page.getByRole('dialog').count()));
+    await page.keyboard.press('Escape');
+  }
+  await rowFor(h, 'LM358').locator('.code-cell').click();
+  await rowFor(h, 'LM358').press('Delete');
+  await confirmDialog(h).waitFor();
+  await page.mouse.click(5, 5);
+  check('one press beside the dialog still closes it', await page.getByRole('dialog').count() === 0);
+});
+
+await scenario('Show opens the new part from every page', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.locator('.nav').getByRole('button', { name: 'Projects' }).click();
+  await page.keyboard.press('Control+n');
+  await page.getByRole('dialog').getByLabel('Part code').fill('LM358');
+  await page.keyboard.press('Control+Enter');
+  await page.waitForTimeout(200);
+  if (await page.getByRole('dialog').count()) await page.getByRole('dialog').locator('button[type=submit]').click();
+  await page.locator('.snackbar-action', { hasText: 'Show' }).click();
+  await page.waitForTimeout(200);
+  const there = await page.locator('.detail-panel').filter({ hasText: 'LM358' }).count();
+  check('the inventory opens with the part', there === 1 && await page.locator('.nav-item[aria-current=page]').innerText().then((s) => s.startsWith('Inventory')), `panels ${there}`);
+});
+
+await scenario('the arrow of the chosen category closes and opens it', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.call('save_component', { component: part('LM358', { category: 'ICs', subcategory: 'Op-Amp' }) });
+  await h.call('save_component', { component: part('1N4148', { category: 'Diodes', subcategory: 'Signal' }) });
+  await h.open();
+  const node = page.locator('.tree > li', { has: page.locator('.tree-label', { hasText: /^ICs$/ }) });
+  const subs = () => node.locator('.tree-sub').count();
+  await node.locator('.tree-row').first().click();
+  check('choosing a category opens it', await subs() === 1);
+  await node.locator('.tree-toggle').click();
+  check('the arrow closes it', await subs() === 0, String(await subs()));
+  await node.locator('.tree-toggle').click();
+  check('and opens it again', await subs() === 1);
+  await node.locator('.tree-row').first().press('ArrowLeft');
+  check('the left arrow key closes it too', await subs() === 0);
+  check('the category stays chosen', await node.locator('.tree-row').first().getAttribute('aria-current') === 'true');
+  await page.locator('#category-search').fill('op-amp');
+  check('a search opens the group that it found something in', await subs() === 1);
+  await node.locator('.tree-toggle').click();
+  check('the arrow closes a found group as well', await subs() === 0, String(await subs()));
+});
+
+await scenario('a theme that cannot be stored is said', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  h.fail.set('update_settings', { code: 'database', detail: 'x' });
+  await page.locator('.sidebar-foot button').first().click();
+  await page.waitForTimeout(200);
+  check('a notice says that it was not saved', /database/i.test(await toastText(h)), await toastText(h));
+  check('the theme goes back', await page.evaluate(() => document.documentElement.dataset.theme) === 'dark');
+});
+
+await scenario('the Drive file name cannot be emptied without a word', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  await page.locator('.nav').getByRole('button', { name: 'Settings' }).click();
+  const field = page.getByLabel('File name');
+  const stored = async () => (await h.call('get_settings', {})).drive_base_name;
+  const before = await stored();
+  await page.waitForTimeout(300); // let the page settle before typing
+  await field.fill('');
+  await field.blur();
+  await page.waitForTimeout(150);
+  check('the empty name is refused at its field, which names the one in use', (await page.locator('.settings-main .bg-field-msg-error').allInnerTexts()).join(' ').includes(before),
+    (await page.locator('.settings-main .bg-field-msg-error').allInnerTexts()).join(' '));
+  check('the stored name stays', await stored() === before);
+  await field.fill('my parts');
+  await field.press('Enter');
+  await page.waitForTimeout(300);
+  check('Enter stores a name, and the field shows it as it is used', await stored() === 'my_parts' && await field.inputValue() === 'my_parts', `${await stored()} / ${await field.inputValue()}`);
+  await field.fill('my parts');
+  await field.blur();
+  await page.waitForTimeout(300);
+  check('also when the used name did not change', await field.inputValue() === 'my_parts', await field.inputValue());
+});
+
+finish('shell-controls');
