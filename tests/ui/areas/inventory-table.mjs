@@ -227,4 +227,17 @@ await scenario('rows that scroll into view take over the elements of those that 
   check('the ticked part is still ticked', await page.locator('.tr', { hasText: 'P-002' }).locator('input').isChecked());
 });
 
+await scenario('a part that moves away by its new code leaves the table and the focus in place', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await many(h, 60);
+  await h.open();
+  await page.locator('.td-actions button').first().click();
+  await page.fill('#edit-part-code', 'Z-999');
+  await page.locator('.bg-dialog-actions button[type="submit"]').click();
+  await page.waitForSelector('#edit-form', { state: 'detached' });
+  await page.waitForTimeout(200);
+  check('the table does not scroll', (await place(h)) === 0, String(await place(h)));
+  check('the focus is in the table', (await focus(h)) === 'P-002', await focus(h));
+});
+
 finish('inventory-table');

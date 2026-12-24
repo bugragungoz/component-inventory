@@ -55,17 +55,22 @@ function useFontsReady(): number {
 }
 
 /**
- * A key for each drawn row. A row that comes into view takes over the elements of one that left, so
- * scrolling changes texts instead of building rows. Only the row with the focus is not handed on: the
- * focus would go to another part without a word.
+ * A key for each drawn row. After a jump that leaves no row in view, the new rows take over the elements
+ * of the old ones, so it changes texts instead of building rows. Not after a small step: putting a few
+ * elements at the other end costs more than new ones. The row with the focus is not handed on, nor is any
+ * when the list itself changed: a dialog gives the focus back to the button that opened it, which would
+ * belong to another part by then.
  */
-function useRowKeys(ids: number[]): number[] {
-  const last = useRef<{ keys: Map<number, number>; next: number }>({ keys: new Map(), next: 0 });
+function useRowKeys(rows: Component[], ids: number[]): number[] {
+  const last = useRef<{ rows: Component[]; keys: Map<number, number>; next: number }>({ rows, keys: new Map(), next: 0 });
   const { keys } = last.current;
-  const here = new Set(ids);
-  const focused = Number(document.activeElement?.closest<HTMLElement>('.tr')?.dataset.id);
-  const free = [...keys].filter(([id]) => !here.has(id) && id !== focused).map(([, key]) => key);
+  const free: number[] = [];
+  if (last.current.rows === rows && !ids.some((id) => keys.has(id))) {
+    const focused = Number(document.activeElement?.closest<HTMLElement>('.tr')?.dataset.id);
+    for (const [id, key] of keys) if (id !== focused) free.push(key);
+  }
   const list = ids.map((id) => keys.get(id) ?? free.shift() ?? last.current.next++);
+  last.current.rows = rows;
   last.current.keys = new Map(ids.map((id, k) => [id, list[k]!]));
   return list;
 }
@@ -161,7 +166,7 @@ export function Table() {
   const bodyHeight = view.height - ROW_HEIGHT;
   const w = computeWindow({ scrollTop: view.top, viewportHeight: bodyHeight, rowHeight: ROW_HEIGHT, total: rows.length, overscan: 10 });
   const drawn = rows.slice(w.start, w.end);
-  const keys = useRowKeys(drawn.map((c) => c.id));
+  const keys = useRowKeys(rows, drawn.map((c) => c.id));
   // Tab reaches the row that was used last or, once it is scrolled out of view, the first one in view.
   const last = Math.min(active, rows.length - 1);
   const inView = (last + 1) * ROW_HEIGHT > view.top && last * ROW_HEIGHT < view.top + bodyHeight;
