@@ -2,7 +2,7 @@
  * Import: pick or drop files (or arrive from the extension), review every line, choose how to
  * apply them, then write them in one step that can be undone. Past imports are listed with Undo.
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button } from '../../components/Button';
 import { Select } from '../../components/Field';
 import { Icon } from '../../components/Icon';
@@ -231,8 +231,8 @@ function SkippedLines({ draft }: { draft: Draft }) {
 function ReviewRow({ r, stock, idle, category }: { r: DraftRow; stock: Stock | undefined; idle: boolean; category: string }) {
   const [unitsText, setUnitsText] = useState(r.units === null ? '' : String(r.units));
   const [packText, setPackText] = useState(String(r.pack));
-  useEffect(() => setUnitsText(r.units === null ? '' : String(r.units)), [r.units]);
-  useEffect(() => setPackText(String(r.pack)), [r.pack]);
+  useLayoutEffect(() => setUnitsText(r.units === null ? '' : String(r.units)), [r.units]);
+  useLayoutEffect(() => setPackText(String(r.pack)), [r.pack]);
   const look = needsLook(r);
   const p = pieces(r);
   const said = idle ? [t('import.issue.addsNothing'), ...remarks(r)] : remarks(r);

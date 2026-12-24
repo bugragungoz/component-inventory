@@ -267,6 +267,28 @@ await scenario('import: a scanned page is read by the system, and every line has
   check('every line is to be checked', (await page.getByRole('tab', { name: /check/i }).innerText()).includes('2'), await page.getByRole('tab', { name: /check/i }).innerText());
 });
 
+await scenario('import: a count typed right after another one is not lost', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const f = path.join(h.state.outDir, 'quick.csv');
+  fs.writeFileSync(f, 'Part Code,Quantity\nLM358,9\n');
+  await review(h, f);
+  for (const field of ['units', 'pack']) {
+    await page.locator(`.col-${field} input`).evaluate(async (el) => {
+      for (const v of ['3', '4']) {
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        // Only the drawing of the new line lies between this and the next key.
+        await new Promise((done) => { setTimeout(done, 0); });
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await new Promise((done) => { setTimeout(done, 0); });
+      }
+    });
+  }
+  await page.waitForTimeout(200);
+  check('the last count and pack stand', (await summary(h)).startsWith('1 line · 16 pieces'), await summary(h));
+});
+
 await scenario('import: reading a scan can be stopped, and the next file opens', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   await h.open();
