@@ -13,7 +13,7 @@ version was tagged.
 - The window has one bar of its own: the menu with the name, the pages, the search, the settings and the
   buttons of the window. Double click, dragging and the arrow keys with Win work as before. A setting brings the
   title bar of Windows back.
-- Ctrl+K finds every command, every setting and every theme by name or by a related word.
+- Ctrl+K finds commands, settings and themes by name or by a related word.
 - The interface can be made larger or smaller, from 90 to 150 percent (settings, Ctrl with + and -).
 - F11 covers the whole screen.
 - A new version is downloaded, checked against the checksum of GitHub and installed from inside the app. It
@@ -26,11 +26,22 @@ version was tagged.
 
 - The settings are a window over the page, in six sections, and keep their size.
 - Deleting parts or a project happens at once. Undo is in the notice, and Ctrl+Z works after the notice is
-  gone, also for several steps. A question comes only when ticked parts are not in the open list.
+  gone, for every step since the start. A question comes only when ticked parts are not in the open list.
+- Closing the window with a half-filled part form or a corrected import review asks first.
 - One notice at a time, for 5 seconds; it stays while the pointer is on it. Warnings stay until closed.
 - A new version is named in the status bar and no longer in a notice.
 - The window comes back with the size and place it had when it does not fill the screen.
 - The READMEs are shorter; the steps for the browser extension are in the guide.
+
+### Fixed
+
+- Undoing a restore no longer throws away what was done since; the app says so and leads to the backups.
+- An undo that did not work can be tried again.
+- Undoing a removed line of a parts list no longer doubles its count when the part was added again.
+- The shortcuts work on Russian and Arabic keyboards, and beside a ticked box.
+- A settings field keeps what was typed when the window closes, and says so when a value cannot be kept.
+- The start screen for a database that does not open can be scrolled in a small window.
+- The gray text in the search fields is readable in every theme.
 
 ## 1.0.0-beta.8 (2026-12-24)
 

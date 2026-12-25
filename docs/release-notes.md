@@ -17,8 +17,9 @@ dosyasını kendiniz de açıp yükleyebilirsiniz.
 - 33 tema: Ayarlar'da küçük pencereler olarak görünür, seçince uygulama hemen değişir.
 - Pencerenin kendi başlık çubuğu var; menü, sayfalar, arama ve ayarlar tek satırda. Ayarlar'dan Windows'un
   çubuğuna dönülebilir.
-- Ctrl+K her komutu, ayarı ve temayı bulur. F11 tam ekran, Ctrl ile + ve - arayüz boyutu.
-- Yeni sürüm artık uygulamanın içinden iner ve kurulur; siz istemeden bir şey inmez.
+- Ctrl+K komutları, ayarları ve temaları adıyla bulur. F11 tam ekran, Ctrl ile + ve - arayüz boyutu.
+- Bundan sonraki sürümler uygulamanın içinden iner ve kurulur; siz istemeden bir şey inmez. Bu sürümü son
+  kez elle kurun. Bu yolu gerçek bir güncellemeyle henüz denemedim.
 - Silinen parça ya da proje soru sormadan silinir ve Ctrl+Z ile geri gelir.
 
 Bütün değişiklikler `CHANGELOG.md` dosyasında.
