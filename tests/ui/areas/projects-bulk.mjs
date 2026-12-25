@@ -1,5 +1,5 @@
 // Auto-categorize: only the open list is applied, duplicates are never ticked in advance, the library is asked.
-import { check, finish, part, scenario } from '../scenario.mjs';
+import { becomes, check, finish, part, scenario } from '../scenario.mjs';
 
 async function openBulk(h, parts) {
   const { page } = h;
@@ -33,8 +33,7 @@ await scenario('auto-categorize applies the open list only and joins nothing by 
   const filled = (await h.call('list_components', {})).filter((c) => c.part_code === 'LM35')[0];
   check('a list that was not open changed nothing', filled.description === '', filled.description);
   await page.locator('.snackbars').getByRole('button', { name: 'Undo' }).click();
-  await page.waitForTimeout(400);
-  check('one Undo takes it back', (await stock()).join() === before.join(), (await stock()).join('; '));
+  check('one Undo takes it back', await becomes(async () => (await stock()).join() === before.join()), (await stock()).join('; '));
 
   await again();
   await tab(/^Duplicates/);

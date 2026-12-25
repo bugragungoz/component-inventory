@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import XLSX from 'xlsx';
 import { ROOT } from '../harness.mjs';
-import { check, confirmDialog, finish, part, scenario } from '../scenario.mjs';
+import { becomes, check, confirmDialog, finish, part, scenario } from '../scenario.mjs';
 
 await scenario('projects: parts list, shortage, delete and Undo', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -23,7 +23,7 @@ await scenario('projects: parts list, shortage, delete and Undo', { locale: 'en-
   await page.waitForTimeout(300);
   check('Delete removes it', (await h.call('list_projects', {})).length === 0);
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
-  await page.waitForTimeout(400);
+  await becomes(async () => { const [p] = await h.call('list_projects', {}); return !!p && (await h.call('list_bom', { id: p.id })).length === 1; });
   const restored = await h.call('list_projects', {});
   const bom = restored[0] ? await h.call('list_bom', { id: restored[0].id }) : [];
   check('Undo brings the project and its line back', restored[0]?.name === 'Clock' && bom[0]?.component_id === c.id && bom[0]?.required_qty === 3, `${proj.id} -> ${restored[0]?.id}`);

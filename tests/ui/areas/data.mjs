@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ROOT, startHarness } from '../harness.mjs';
-import { check, confirmDialog, finish, openSettings, part, scenario, toastText } from '../scenario.mjs';
+import { becomes, check, confirmDialog, finish, openSettings, part, scenario, toastText } from '../scenario.mjs';
 
 await scenario('backups: make, compare, restore with Cancel, undo the restore', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -23,11 +23,9 @@ await scenario('backups: make, compare, restore with Cancel, undo the restore', 
   check('Cancel does not restore (B8)', (await h.call('list_components', {}))[0].quantity === 15);
   await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await confirmDialog(h).locator('[data-confirm]').click();
-  await page.waitForTimeout(800);
-  check('Restore brings the backup back', (await h.call('list_components', {}))[0].quantity === 10);
+  check('Restore brings the backup back', await becomes(async () => (await h.call('list_components', {}))[0].quantity === 10));
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
-  await page.waitForTimeout(800);
-  check('Undo of the restore brings the newer data back', (await h.call('list_components', {}))[0].quantity === 15);
+  check('Undo of the restore brings the newer data back', await becomes(async () => (await h.call('list_components', {}))[0].quantity === 15));
 
   await page.getByRole('button', { name: 'Restore', exact: true }).last().click();
   await confirmDialog(h).locator('[data-confirm]').click();

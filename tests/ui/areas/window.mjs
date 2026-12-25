@@ -1,5 +1,5 @@
 // The window itself: the title bar, the command search, the settings, the themes and the update.
-import { check, finish, openSettings, part, rowFor, scenario, toastText } from '../scenario.mjs';
+import { becomes, check, finish, openSettings, part, rowFor, scenario, toastText } from '../scenario.mjs';
 
 const focused = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-section') ?? document.activeElement?.className);
 const NEW = {
@@ -98,11 +98,10 @@ await scenario('keys: command search, settings, size, full screen, undo', { loca
   await page.locator('.bg-snackbar').waitFor({ state: 'detached', timeout: 9000 });
   await page.locator('#inventory-search').blur();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(400);
-  check('Ctrl+Z works after the notice is gone', (await h.call('list_components', {})).length === 1);
+  check('Ctrl+Z works after the notice is gone', await becomes(async () => (await h.call('list_components', {})).length === 1));
+  await page.locator('.bg-snackbar', { hasText: 'LM358 restored' }).waitFor();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(100);
-  check('with nothing left it says so', (await toastText(h)).includes('nothing to undo'), await toastText(h));
+  check('with nothing left it says so', await becomes(async () => (await toastText(h)).includes('nothing to undo')), await toastText(h));
 });
 
 await scenario('the settings: one size, each section from its top, the theme by keyboard', { locale: 'tr-TR' }, async (h) => {

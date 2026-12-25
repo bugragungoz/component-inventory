@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../harness.mjs';
-import { check, finish, part, scenario } from '../scenario.mjs';
+import { becomes, check, finish, part, scenario } from '../scenario.mjs';
 
 const fixture = (name) => path.join(ROOT, 'test-fixtures', 'kicad', name);
 const stock = [part('LM358', { category: 'ICs', quantity: 2 }), part('10K', { category: 'Resistors', quantity: 100 }), part('4.7K', { category: 'Resistors', quantity: 100 }),
@@ -66,8 +66,7 @@ await scenario('typed counts and notes stay when a parts list is built again', {
   let now = await list();
   check('lines that were typed are kept, missing ones are added', now.LM358 === '10 spare ones in the box' && now['10K'] === '7' && now['4.7K'] === '1 R202' && now['100NF'] === '1 C201', JSON.stringify(now));
   await page.locator('.snackbars').getByRole('button', { name: 'Undo' }).click();
-  await page.waitForTimeout(400);
-  check('one Undo takes the added lines away again', JSON.stringify(await list()) === before, JSON.stringify(await list()));
+  check('one Undo takes the added lines away again', await becomes(async () => JSON.stringify(await list()) === before), JSON.stringify(await list()));
 
   dialog = await openDialog();
   await dialog.getByLabel('Lines that are on the list already').selectOption({ label: 'Take the counts of the schematic; notes stay' });
@@ -76,8 +75,7 @@ await scenario('typed counts and notes stay when a parts list is built again', {
   now = await list();
   check('when the owner says so the counts come from the schematic, and a typed note still stays', now.LM358 === '1 spare ones in the box' && now['10K'] === '1 R201', JSON.stringify(now));
   await page.locator('.snackbars').getByRole('button', { name: 'Undo' }).last().click();
-  await page.waitForTimeout(400);
-  check('one Undo puts counts and notes back', JSON.stringify(await list()) === before, JSON.stringify(await list()));
+  check('one Undo puts counts and notes back', await becomes(async () => JSON.stringify(await list()) === before), JSON.stringify(await list()));
 
   dialog = await openDialog();
   await dialog.getByLabel('Lines that are on the list already').selectOption({ label: 'Take the counts of the schematic; notes stay' });
@@ -89,8 +87,7 @@ await scenario('typed counts and notes stay when a parts list is built again', {
   await page.keyboard.press('Control+z');
   await page.getByRole('button', { name: 'Remove 10K from the list' }).waitFor();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(500);
-  check('it still does after a line was removed and brought back', JSON.stringify(await list()) === before, `${JSON.stringify(await list())} ${await page.locator('.snackbars').innerText()}`);
+  check('it still does after a line was removed and brought back', await becomes(async () => JSON.stringify(await list()) === before), `${JSON.stringify(await list())} ${await page.locator('.snackbars').innerText()}`);
 });
 
 await scenario('a picture as schematic can be zoomed and moved', { locale: 'en-US' }, async (h) => {

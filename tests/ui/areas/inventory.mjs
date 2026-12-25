@@ -1,5 +1,5 @@
 // Parts: the table, the forms, search, categories and storage places.
-import { check, confirmDialog, finish, part, rowFor, scenario } from '../scenario.mjs';
+import { becomes, check, confirmDialog, finish, part, rowFor, scenario } from '../scenario.mjs';
 
 await scenario('parts: add, find, edit, delete with Cancel, undo', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -55,7 +55,7 @@ await scenario('parts: add, find, edit, delete with Cancel, undo', { locale: 'en
   check('one part in view is deleted without a question', await confirmDialog(h).count() === 0);
   check('Delete removes it', (await h.call('list_components', {})).length === 0);
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
-  await page.waitForTimeout(400);
+  await becomes(async () => (await h.call('list_components', {})).length === 1);
   const back = await h.call('list_components', {});
   check('Undo restores it with the same id and stock', back[0]?.id === stored.id && back[0]?.quantity === 1256);
   check('window.confirm, alert and prompt were never called', (await page.evaluate(() => window.__blockingDialogs ?? [])).length === 0);

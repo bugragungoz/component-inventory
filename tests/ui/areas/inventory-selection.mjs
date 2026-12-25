@@ -1,5 +1,5 @@
 // Deleting and acting on many parts: what the notices and questions say, and that everything can be taken back.
-import { check, confirmDialog, finish, part, rowFor, scenario } from '../scenario.mjs';
+import { becomes, check, confirmDialog, finish, part, rowFor, scenario } from '../scenario.mjs';
 
 const list = async (h) => (await h.call('list_components', {})).map((c) => c.part_code).sort().join(', ');
 const notices = (h) => h.page.locator('.bg-snackbar p').allInnerTexts();
@@ -18,8 +18,7 @@ await scenario('several quick deletions can all be undone', { locale: 'tr-TR' },
   const said = await notices(h);
   check('one notice, for the last part', said.length === 1 && said[0].includes('TL072 silindi.'), said.join(' '));
   for (const _ of codes) await page.keyboard.press('Control+z');
-  await page.waitForTimeout(300);
-  check('and every part comes back', (await list(h)) === [...codes].sort().join(', '), await list(h));
+  check('and every part comes back', await becomes(async () => (await list(h)) === [...codes].sort().join(', ')), await list(h));
 });
 
 await scenario('parts that were ticked under another search are named before anything happens to them', { locale: 'tr-TR' }, async (h) => {
@@ -55,8 +54,7 @@ await scenario('parts that were ticked under another search are named before any
   check('no question when all of them are in the list', await confirmDialog(h).count() === 0);
   check('a long list ends with the number of the others', / ve \d+ parça daha\.$/.test((await notices(h))[0]) && (await notices(h))[0].startsWith('8 parça silindi: '), (await notices(h)).join(' '));
   await page.locator('.snackbar-action').click();
-  await page.waitForTimeout(400);
-  check('Undo brings all of them back', (await list(h)).split(', ').length === 8, await list(h));
+  check('Undo brings all of them back', await becomes(async () => (await list(h)).split(', ').length === 8), await list(h));
 });
 
 await scenario('a held Delete key takes one part, and every single delete can be undone', { locale: 'en-US' }, async (h) => {
@@ -77,8 +75,7 @@ await scenario('a held Delete key takes one part, and every single delete can be
   }
   check('pressed again and again it deletes them all', await left() === 0, `${await left()} left`);
   for (const _ of codes) await page.keyboard.press('Control+z');
-  await page.waitForTimeout(1500);
-  check('and Ctrl+Z brings all 24 back', await left() === 24, `${await left()} back`);
+  check('and Ctrl+Z brings all 24 back', await becomes(async () => await left() === 24), `${await left()} back`);
 });
 
 await scenario('one ticked part that is not in the list is asked about', { locale: 'en-US' }, async (h) => {
@@ -126,12 +123,10 @@ await scenario('an undo that fails stays, and a step before it can still be undo
   check('Ctrl+Z works from there, and its failure is said', await again.waitFor({ timeout: 2000 }).then(() => true, () => false), (await notices(h)).join(' '));
   h.fail.clear();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(500);
-  check('the next Ctrl+Z brings the part back', (await list(h)) === 'A1, B2, C3', await list(h));
-  check('and the notice of the failure is gone', await again.count() === 0);
+  check('the next Ctrl+Z brings the part back', await becomes(async () => (await list(h)) === 'A1, B2, C3'), await list(h));
+  check('and the notice of the failure is gone', await becomes(async () => await again.count() === 0));
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(700);
-  check('the change before the delete can be undone too', await place() === '', (await notices(h)).join(' '));
+  check('the change before the delete can be undone too', await becomes(async () => await place() === ''), (await notices(h)).join(' '));
 });
 
 finish('inventory-selection');
