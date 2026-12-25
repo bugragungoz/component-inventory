@@ -3,7 +3,8 @@ import type { BackupEntry, SyncStatus } from '../../api/types';
 import { Icon } from '../../components/Icon';
 import { formatNumber, formatTime, parseDbDate, parseLocalDate, t } from '../../i18n';
 import { stats } from '../../state/inventory';
-import { view } from '../../state/ui';
+import { settingsOpen, view } from '../../state/ui';
+import { update } from './update';
 
 export const syncStatus = signal<SyncStatus | null>(null);
 export const lastBackup = signal<BackupEntry | null>(null);
@@ -15,6 +16,7 @@ export const appVersion = signal<string>('');
 export function StatusBar() {
   const s = stats.value;
   const sync = syncStatus.value;
+  const newer = update.value.found?.status === 'available' ? update.value.found.latest : null;
   const syncText = !sync || sync.state === 'off'
     ? t('status.syncOff')
     : sync.state === 'error'
@@ -29,7 +31,7 @@ export function StatusBar() {
     <footer class="statusbar">
       <span class="num">{t('status.parts', { count: s.parts })}</span>
       <span class="sep" aria-hidden="true" />
-      <span class="num">{t('status.pieces', { count: s.pieces })}</span>
+      <span class="num status-pieces">{t('status.pieces', { count: s.pieces })}</span>
       {s.low > 0 ? (
         <>
           <span class="sep" aria-hidden="true" />
@@ -46,11 +48,14 @@ export function StatusBar() {
           <Icon name="backup" size={14} /> {t('status.lastBackup', { time: formatTime(parseLocalDate(lastBackup.value.created_at)) })}
         </button>
       ) : null}
-      <button type="button" class={`status-item sync-${sync?.state ?? 'off'}`} onClick={() => { view.value = 'settings'; }} title={sync?.folder ?? undefined}>
+      <button type="button" class={`status-item status-sync sync-${sync?.state ?? 'off'}`} onClick={() => { settingsOpen.value = 'drive'; }} title={[syncText, sync?.folder].filter(Boolean).join('\n')}>
         <Icon name={sync?.state === 'error' || sync?.state === 'other' ? 'alert' : sync?.state === 'ok' ? 'cloudCheck' : sync?.state === 'pending' ? 'cloud' : 'cloudOff'} size={14} />
-        {syncText}
+        <span class="status-sync-text">{syncText}</span>
       </button>
       {appVersion.value ? <span class="status-version mono">v{appVersion.value}</span> : null}
+      {newer ? (
+        <button type="button" class="status-item status-update" onClick={() => { settingsOpen.value = 'about'; }}>{t('status.newer', { version: newer })}</button>
+      ) : null}
       <span class="sr-only">{formatNumber(s.parts)}</span>
     </footer>
   );

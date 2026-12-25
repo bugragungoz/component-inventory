@@ -1,9 +1,40 @@
 # State of the work
 
-Updated 2026-12-24, after the work for 1.0.0-beta.8. Short on purpose: what was proven, what is only
+Updated 2026-12-25, after the work for 1.0.0-beta.9. Short on purpose: what was proven, what is only
 unit-tested, what is unproven. History is in git; owner reports are in `FEEDBACK.md`.
 
-## Window, icons and extension for 1.0.0-beta.8, 2026-12-24 (branch `window-icons-extension`, not merged)
+## Themes, title bar and updates for 1.0.0-beta.9, 2026-12-25 (branch `desktop-ui`, not merged)
+
+The rules are in `docs/design/desktop-ui/`; the decisions and where the app differs in ADR 0011 (window)
+and 0012 (updates).
+
+### Verified on Windows 11 (ran, with the result)
+
+| Check | Result |
+|---|---|
+| Static checks and unit tests | versions, tokens, 6 locale files of 1087 messages, lint, types; 621 unit tests |
+| Rust | `cargo test --workspace` (169), `clippy -D warnings`, `rustfmt` |
+| UI on the real core | 896 of 896 checks in 21 areas; `performance` 14 of 14 (scroll jump median 22 ms) |
+| Themes | Contrast measured in all 33 themes over the inventory, the settings and chosen, empty and marked states (`tests/ui/areas/themes.mjs`) |
+| Layout and extension | `tests/ui/visual.mjs` (276), with 1280 x 720 at 100 and 150 percent; `npm run test:ext` (26) |
+| The built app in WebView2 (test identifier, `--window`) | 42 of 42: also maximize, F11, no strip at the taskbar, restore, delete and Ctrl+Z, interface size |
+| Independent review | 30 findings, all fixed, each with a test |
+
+### Not verified
+
+- An update with a real installer: closing, the permission of Windows, the new version opening by itself, a
+  cancelled installation. The download, its checks and the waiting helper are tested alone.
+- The window on Windows 10, with several screens, and the question before closing in the real window.
+- The MSI installers. The texts in `de`, `ru`, `zh-CN` and `ar` by a native reader; a physical Russian or Arabic
+  keyboard.
+
+### Seen and left
+
+- The page of the test browser crashed twice in the `window` area, at the smallest window. 46 more tries and
+  later whole runs passed; the cause is unknown.
+- `gruvbox-light`: the text on the pointed-at main button has a contrast of 4.0. The value is that of the theme.
+
+## Window, icons and extension for 1.0.0-beta.8, 2026-12-24 (released)
 
 ### Verified on Windows 11 (ran, with the result)
 

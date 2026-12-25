@@ -1,7 +1,7 @@
 import { batch } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from './api/commands';
-import { onBackupCreated, onBackupFailed, onDeepLinkPending, onSyncStatus, onWindowClosing } from './api/events';
+import { onBackupCreated, onBackupFailed, onDeepLinkPending, onSyncStatus, onWindowClosing, onWindowState } from './api/events';
 import type { StartupStatus } from './api/types';
 import { ConfirmHost } from './components/ConfirmHost';
 import { Snackbars } from './components/Snackbars';
@@ -13,22 +13,47 @@ import { InventoryView } from './features/inventory/InventoryView';
 import { errorMessage } from './features/inventory/labels';
 import { DialogsHost } from './features/inventory/DialogsHost';
 import { ProjectsView } from './features/projects/ProjectsView';
-import { SettingsView } from './features/settings/SettingsView';
+import { SettingsDialog } from './features/settings/SettingsDialog';
+import { CommandSearch } from './features/shell/CommandSearch';
+import { TitleBar } from './features/shell/TitleBar';
 import { Sidebar } from './features/shell/Sidebar';
 import { StartupError } from './features/shell/StartupError';
-import { StatusBar, backupFailed, lastBackup, syncStatus } from './features/shell/StatusBar';
+import { StatusBar, appVersion, backupFailed, lastBackup, syncStatus } from './features/shell/StatusBar';
 import { useShortcuts } from './features/shell/shortcuts';
-import { checkForUpdate } from './features/shell/update';
+import { checkForUpdate, readAppVersion, tellFailedUpdate, update } from './features/shell/update';
 import { setLocale, systemLocale, t } from './i18n';
 import { flushAll } from './state/autosave';
 import { loadInventory, sort } from './state/inventory';
 import { importLegacySettingsOnce, loadSettings } from './state/settings';
 import { toast } from './state/toasts';
-import { view } from './state/ui';
+import { commandsOpen, settingsOpen, view } from './state/ui';
+import { leaveField, mayLeave, unsavedWork } from './state/unsaved';
+import { windowState } from './state/window';
 
 type Phase = { kind: 'loading' } | { kind: 'failed'; status: StartupStatus } | { kind: 'ready' };
 
+/** The title bar is there from the start: also while the inventory loads, or when it cannot be opened. */
+function useWindowState(): void {
+  useEffect(() => {
+    const stop = onWindowState((s) => { windowState.value = s; });
+    api.windowState().then((s) => { if (s) windowState.value = s; }, () => {});
+    return () => void stop.then((f) => f());
+  }, []);
+}
+
+/** Every way of closing the window ends here: saves what saves itself, and asks once about the rest. */
+async function closing(): Promise<boolean> {
+  leaveField();
+  // "Close and update" has asked already.
+  const asks = update.value.step !== 'installing' && unsavedWork().length > 0;
+  void api.closingHeard(asks).catch(() => {});
+  if (asks && !(await mayLeave())) return false;
+  await flushAll();
+  return true;
+}
+
 export function App() {
+  useWindowState();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   useShortcuts();
 
@@ -50,6 +75,9 @@ export function App() {
       await loadInventory();
       if (cancelled) return;
       setPhase({ kind: 'ready' });
+      // First of all: from here on something can be typed.
+      unlisten.push(await onWindowClosing(closing));
+      void readAppVersion().then((v) => { if (v) appVersion.value = v; });
       const info = await api.appInfo();
       if (info.migration && info.migration.from_version < info.migration.to_version) {
         toast(t('startup.migrated'), { tone: 'ok', duration: 12000, actionLabel: t('startup.migratedAction'), onAction: () => { view.value = 'backups'; } });
@@ -62,8 +90,8 @@ export function App() {
         toast(t('backups.failed', { error: errorMessage(e) }), { tone: 'warn' });
       }));
       unlisten.push(await onDeepLinkPending(() => { void openDeepLinks(); }));
-      unlisten.push(await onWindowClosing(() => flushAll()));
       void openDeepLinks();
+      void tellFailedUpdate();
       setTimeout(() => void checkForUpdate(), 4000);
     })().catch((e: unknown) => {
       setPhase({ kind: 'failed', status: { ok: false, error: { code: 'startup', detail: String((e as Error)?.message ?? e) }, data_dir: '', backups: [] } });
@@ -74,29 +102,32 @@ export function App() {
     };
   }, []);
 
-  if (phase.kind === 'failed') return <StartupError status={phase.status} />;
+  if (phase.kind === 'failed') return <div class="app is-plain"><TitleBar ready={false} /><div class="main"><StartupError status={phase.status} /></div></div>;
   if (phase.kind === 'loading') {
     return (
-      <div class="boot" aria-busy="true">
-        <Spinner label={t('common.loading')} />
+      <div class="app is-plain">
+        <TitleBar ready={false} />
+        <div class="boot" aria-busy="true"><Spinner label={t('common.loading')} /></div>
       </div>
     );
   }
   return (
-    <div class="app">
+    <div class={view.value === 'inventory' ? 'app' : 'app is-plain'}>
       <a class="skip-link" href="#main">
         {t('app.skip')}
       </a>
-      <Sidebar />
+      <TitleBar />
+      {view.value === 'inventory' ? <Sidebar /> : null}
       <main class="main" id="main" tabIndex={-1}>
         {view.value === 'inventory' ? <InventoryView /> : null}
         {view.value === 'projects' ? <ProjectsView /> : null}
         {view.value === 'import' ? <ImportView /> : null}
         {view.value === 'backups' ? <BackupsView /> : null}
-        {view.value === 'settings' ? <SettingsView /> : null}
       </main>
       <StatusBar />
+      {settingsOpen.value ? <SettingsDialog /> : null}
       <DialogsHost />
+      {commandsOpen.value ? <CommandSearch /> : null}
       <ConfirmHost />
       <Snackbars />
     </div>

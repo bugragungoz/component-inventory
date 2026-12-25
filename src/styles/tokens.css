@@ -103,10 +103,22 @@
   --z-snackbar: 55;
   --z-grain: 60;
   --z-skip: 100;
+  --radius-window: var(--radius);
+  --radius-panel: var(--radius-sm);
+  --radius-control: var(--radius-sm);
+  --radius-button: var(--pill);
+  --titlebar-h: 46px;
+  --winbtn-w: 42px;
+  --control-h: 28px;
+  --nav-w: 210px;
+  --nav-item-h: 34px;
+  --settings-w: 900px;
+  --settings-h: 640px;
+  --logo-tile: 56px;
   --row-h: 36px;
   --table-head-h: 36px;
   --toolbar-h: 56px;
-  --statusbar-h: 30px;
+  --statusbar-h: 26px;
   --sidebar-w: 296px;
   --panel-w: 440px;
   --icon-ui: 18px;
@@ -114,6 +126,7 @@
   --dialog-w: 560px;
   --dialog-w-wide: 1080px;
   --z-panel: 25;
+  --z-window: 51;
   --z-tooltip: 65;
 }
 

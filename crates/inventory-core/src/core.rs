@@ -50,7 +50,7 @@ pub struct Core {
     pub paths: Paths,
     pub library: Library,
     generation: AtomicU64,
-    /// After the undo of a bulk change, the generation whose data is back. Steps are undone one after another with it.
+    /// After an undo, the generation whose data is back. Steps are undone one after another with it.
     same_as: Mutex<std::collections::HashMap<u64, u64>>,
     synced_generation: AtomicU64,
     backed_up_generation: AtomicU64,
@@ -114,10 +114,43 @@ impl Core {
     }
 
     pub fn write<T>(&self, f: impl FnOnce(&mut Connection) -> Result<T>) -> Result<T> {
+        self.write_step(f).map(|(out, _)| out)
+    }
+
+    /// Like `write`, and says which generation the change made: `take_back` wants it.
+    pub fn write_step<T>(&self, f: impl FnOnce(&mut Connection) -> Result<T>) -> Result<(T, u64)> {
         let mut guard = self.lock();
         let out = f(&mut guard)?;
-        self.generation.fetch_add(1, Ordering::SeqCst);
+        Ok((out, self.next_generation(None)))
+    }
+
+    /// Writes the undo of the change that made generation `of`. When nothing else was written since,
+    /// the data is that of the generation before it again, so an earlier step can still be undone.
+    pub fn take_back<T>(&self, of: u64, f: impl FnOnce(&mut Connection) -> Result<T>) -> Result<T> {
+        let mut guard = self.lock();
+        let before = self.same_data(of).then(|| self.holds(of.saturating_sub(1)));
+        let out = f(&mut guard)?;
+        self.next_generation(before);
         Ok(out)
+    }
+
+    /// The generation whose data generation `g` has: its own, or an earlier one after an undo.
+    fn holds(&self, g: u64) -> u64 {
+        self.same_as.lock().unwrap_or_else(PoisonError::into_inner).get(&g).copied().unwrap_or(g)
+    }
+
+    /// Whether the data is still, or again, that of generation `g`. Only while the connection is locked.
+    fn same_data(&self, g: u64) -> bool {
+        self.holds(g) == self.holds(self.generation())
+    }
+
+    /// Counts a write while the connection is locked. `holds` is the generation whose data it brought back.
+    fn next_generation(&self, holds: Option<u64>) -> u64 {
+        let now = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if let Some(before) = holds {
+            self.same_as.lock().unwrap_or_else(PoisonError::into_inner).insert(now, before);
+        }
+        now
     }
 
     /// A backup and a change under one lock, so the backup is exactly the state before the change.
@@ -133,7 +166,7 @@ impl Core {
                 return Err(e);
             }
         };
-        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let generation = self.next_generation(None);
         drop(guard);
         // The change is made; old copies that could not be removed are no reason to report a failure.
         let _ = backup::prune(&self.paths.backups_dir, retention, Some(&backup.file_name));
@@ -143,15 +176,14 @@ impl Core {
     /// Goes back to a backup. It is checked, copied aside and brought to today's schema first, so the
     /// inventory changes in one step and only to a state that works; until then nothing is touched.
     /// The settings stay as they are today: they describe this computer, not the parts.
-    /// With `only_at`, refuses when anything was written since that generation.
-    pub fn restore(&self, file_name: &str, only_at: Option<u64>) -> Result<(BackupEntry, MigrationReport)> {
+    /// With `only_at`, refuses when anything was written since that generation. The backup in the result
+    /// is what was there before, so the restore can be undone like any other change.
+    pub fn restore(&self, file_name: &str, only_at: Option<u64>) -> Result<Backed<MigrationReport>> {
         let path = backup::resolve(&self.paths.backups_dir, file_name)?;
         backup::check(&path)?;
         let staged = backup::Staged::new(&path, &self.paths.data_dir)?;
         let mut guard = self.lock();
-        let mut same_as = self.same_as.lock().unwrap_or_else(PoisonError::into_inner);
-        let holds = |g: u64| same_as.get(&g).copied().unwrap_or(g);
-        if only_at.is_some_and(|g| g != self.generation() && g != holds(self.generation())) {
+        if only_at.is_some_and(|g| !self.same_data(g)) {
             return Err(CoreError::Conflict("the inventory changed after this step".into()));
         }
         let retention = crate::settings::get(&guard)?.backup_retention;
@@ -159,14 +191,10 @@ impl Core {
         let safety = backup::create(&guard, &self.paths.backups_dir, "pre-restore")?;
         backup::copy_pages(staged.conn()?, &mut guard)?;
         // The backup of a step was made right before it, so its data is that of the generation before.
-        let before = only_at.map(|g| holds(g.saturating_sub(1)));
-        let now = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        if let Some(before) = before {
-            same_as.insert(now, before);
-        }
+        let generation = self.next_generation(only_at.map(|g| self.holds(g.saturating_sub(1))));
         drop(guard);
         let _ = backup::prune(&self.paths.backups_dir, retention, Some(file_name));
-        Ok((safety, staged.migration.clone()))
+        Ok(Backed { value: staged.migration.clone(), backup: safety, generation })
     }
 
     /// Before the app closes: what changed since the last automatic backup and the last Drive copy is

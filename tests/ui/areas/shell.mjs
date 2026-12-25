@@ -1,19 +1,8 @@
-// What belongs to no single page: accessibility, the update check.
+// What belongs to no single page: accessibility, closing the window. The rest of the window is in window.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../harness.mjs';
 import { check, finish, part, scenario } from '../scenario.mjs';
-
-await scenario('the update check only shows a toast (B6)', { locale: 'en-US' }, async (h) => {
-  const { page } = h;
-  h.state.update = () => ({ status: 'available', current: '1.0.0-beta.1', latest: '1.0.0-beta.2', url: 'https://github.com/bugragungoz/component-inventory/releases/tag/v1.0.0-beta.2' });
-  await h.open();
-  await page.locator('.bg-snackbar', { hasText: '1.0.0-beta.2' }).waitFor({ timeout: 8000 });
-  check('a new version shows a toast', true);
-  check('Settings did not open by itself', await page.getByRole('button', { name: /^Inventory/ }).first().getAttribute('aria-current') === 'page');
-  await page.locator('.snackbar-action', { hasText: 'Download' }).click();
-  check('Download opens the release page in the browser', h.state.opened.some((u) => u.includes('/releases/tag/v1.0.0-beta.2')));
-});
 
 await scenario('accessibility (axe) in both themes', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -29,7 +18,7 @@ await scenario('accessibility (axe) in both themes', { locale: 'en-US' }, async 
     check(`axe: no serious issues on ${label}`, r.length === 0, r.slice(0, 4).join(' ; '));
   };
   for (const theme of ['dark', 'light']) {
-    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.palette = t === 'dark' ? 'bugra' : 'bugra-light'; }, theme);
     await page.waitForTimeout(400); // let color transitions finish before measuring contrast
     await run(`the inventory (${theme})`);
     await page.locator('.tr').first().click();
@@ -55,6 +44,16 @@ await scenario('accessibility (axe) in both themes', { locale: 'en-US' }, async 
         await page.keyboard.press('Escape');
       }
     }
+    for (const section of ['parts', 'backups', 'drive', 'extension', 'about']) {
+      await page.locator(`.settings-tab[data-section=${section}]`).click();
+      await page.waitForTimeout(200);
+      await run(`Settings, ${section} (${theme})`);
+    }
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
+    await page.waitForTimeout(300);
+    await run(`the command search (${theme})`);
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^Inventory/ }).first().click();
   }
 });

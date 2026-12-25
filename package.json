@@ -1,7 +1,7 @@
 {
   "name": "component-inventory",
   "private": true,
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "type": "module",
   "description": "Local-first inventory of electronic components, with a browser extension for Turkish electronics shops.",
   "license": "MIT",
@@ -32,6 +32,7 @@
     "icons": "node tools/brand/icons.mjs",
     "brand": "node tools/brand/icons.mjs && node tools/brand/installer.mjs && node tools/brand/social.mjs",
     "shots": "cargo build -p inventory-bridge && vite build && node tests/ui/screenshots.mjs",
+    "demo": "npm run build:web && node tests/ui/demo.mjs",
     "verify": "npm run check:versions && npm run check:tokens && npm run check:locales && npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {

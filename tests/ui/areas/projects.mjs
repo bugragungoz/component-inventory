@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import XLSX from 'xlsx';
 import { ROOT } from '../harness.mjs';
-import { check, confirmDialog, finish, part, scenario } from '../scenario.mjs';
+import { becomes, check, confirmDialog, finish, part, scenario } from '../scenario.mjs';
 
-await scenario('projects: parts list, shortage, delete with Cancel and Undo', { locale: 'en-US' }, async (h) => {
+await scenario('projects: parts list, shortage, delete and Undo', { locale: 'en-US' }, async (h) => {
   const { page } = h;
   const c = await h.call('save_component', { component: part('NE555', { quantity: 2 }) });
   await h.open();
@@ -20,15 +20,10 @@ await scenario('projects: parts list, shortage, delete with Cancel and Undo', { 
   check('a line short on stock says how many are missing', await page.locator('.data-table', { hasText: '1 missing' }).isVisible());
   const [proj] = await h.call('list_projects', {});
   await page.getByRole('button', { name: 'Delete project' }).click();
-  await confirmDialog(h).locator('[data-cancel]').click();
-  await page.waitForTimeout(300);
-  check('Cancel keeps the project (B7)', (await h.call('list_projects', {})).length === 1);
-  await page.getByRole('button', { name: 'Delete project' }).click();
-  await confirmDialog(h).locator('[data-confirm]').click();
   await page.waitForTimeout(300);
   check('Delete removes it', (await h.call('list_projects', {})).length === 0);
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
-  await page.waitForTimeout(400);
+  await becomes(async () => { const [p] = await h.call('list_projects', {}); return !!p && (await h.call('list_bom', { id: p.id })).length === 1; });
   const restored = await h.call('list_projects', {});
   const bom = restored[0] ? await h.call('list_bom', { id: restored[0].id }) : [];
   check('Undo brings the project and its line back', restored[0]?.name === 'Clock' && bom[0]?.component_id === c.id && bom[0]?.required_qty === 3, `${proj.id} -> ${restored[0]?.id}`);
@@ -102,6 +97,9 @@ await scenario('labels, export, a KiCad parts list and auto-categorize', { local
     wb ? wb.SheetNames.join(', ') : 'nothing saved');
   const pdf = await exportAs('PDF list');
   check('export: the PDF list is saved', !!pdf && pdf.endsWith('.pdf') && pdfPages(pdf) >= 1, pdf ?? 'nothing saved');
+
+  const info = pdf ? fs.readFileSync(pdf, 'latin1') : '';
+  check('export: the file says what made it', info.includes('/Author (bugra)') && info.includes('/Creator (Component Inventory'), info.match(/\/Creator[^\n]*/)?.[0] ?? 'no creator');
 
   // A KiCad schematic builds the project's parts list: two NE555 and one LM7805 match, R1 does not.
   const sym = (ref, value, x) => `  (symbol (lib_id "Device:U") (at ${x} 20 0) (unit 1)

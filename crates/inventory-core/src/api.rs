@@ -37,7 +37,7 @@ pub struct SaveComponentArgs {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RestoreComponentsArgs {
-    pub snapshot: DeletedSnapshot,
+    pub snapshot: Deleted<DeletedSnapshot>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -60,8 +60,23 @@ pub struct RenameCategoryArgs {
     pub parent: Option<String>,
 }
 
-/// What a bulk change did. `backup_file` and `generation` are what `undo_bulk` takes; both are empty
-/// (and 0) when there is nothing to take back that way.
+/// What a delete took away, to be given back as it is. `generation` is the state right after the delete.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Deleted<T> {
+    #[serde(flatten)]
+    pub what: T,
+    #[serde(default)]
+    pub generation: u64,
+}
+
+impl<T> From<(T, u64)> for Deleted<T> {
+    fn from((what, generation): (T, u64)) -> Self {
+        Deleted { what, generation }
+    }
+}
+
+/// What a bulk change did. `backup_file` and `generation` are what `undo_bulk` takes; `backup_file` is
+/// empty when there is nothing to take back that way.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CountResult {
@@ -128,7 +143,7 @@ pub struct UpdateProjectArgs {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RestoreProjectArgs {
-    pub snapshot: ProjectSnapshot,
+    pub snapshot: Deleted<ProjectSnapshot>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -139,6 +154,22 @@ pub struct UpsertBomArgs {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AddBomLinesArgs {
     pub lines: Vec<BomLineInput>,
+}
+
+/// The undo of `add_bom_lines`: `lines` as they were before, and the parts that were not on the list.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RestoreBomLinesArgs {
+    pub project_id: i64,
+    pub lines: Vec<BomLink>,
+    pub added: Vec<i64>,
+    /// What `add_bom_lines` returned.
+    pub generation: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RestoreBomLineArgs {
+    pub line: Deleted<BomLink>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -161,6 +192,14 @@ pub struct FileArgs {
 pub struct RestoreBackupResult {
     pub safety_backup: BackupEntry,
     pub migration: MigrationReport,
+    /// With `safety_backup`, what `undo_bulk` takes to undo this restore.
+    pub generation: u64,
+}
+
+impl From<Backed<MigrationReport>> for RestoreBackupResult {
+    fn from(b: Backed<MigrationReport>) -> Self {
+        RestoreBackupResult { safety_backup: b.backup, migration: b.value, generation: b.generation }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -200,7 +239,7 @@ macro_rules! for_each_command {
             list_components(NoArgs) -> Vec<Component>,
             get_component(IdArgs) -> ComponentDetail,
             save_component(SaveComponentArgs) -> Component,
-            delete_components(IdsArgs) -> DeletedSnapshot,
+            delete_components(IdsArgs) -> Deleted<DeletedSnapshot>,
             restore_components(RestoreComponentsArgs) -> RestoreReport,
             adjust_quantity(AdjustArgs) -> Component,
             rename_category(RenameCategoryArgs) -> CountResult,
@@ -221,14 +260,16 @@ macro_rules! for_each_command {
             list_projects(NoArgs) -> Vec<Project>,
             create_project(CreateProjectArgs) -> Project,
             update_project(UpdateProjectArgs) -> Project,
-            delete_project(IdArgs) -> ProjectSnapshot,
+            delete_project(IdArgs) -> Deleted<ProjectSnapshot>,
             restore_project(RestoreProjectArgs) -> Project,
             reorder_projects(IdsArgs) -> (),
             list_bom(IdArgs) -> Vec<BomRow>,
             upsert_bom_line(UpsertBomArgs) -> BomRow,
             add_bom_lines(AddBomLinesArgs) -> CountResult,
             update_bom_line(UpdateBomArgs) -> BomRow,
-            delete_bom_line(IdArgs) -> BomLink,
+            restore_bom_lines(RestoreBomLinesArgs) -> (),
+            delete_bom_line(IdArgs) -> Deleted<BomLink>,
+            restore_bom_line(RestoreBomLineArgs) -> bool,
             project_usage(NoArgs) -> Vec<UsageSummary>,
             create_backup(CreateBackupArgs) -> BackupEntry,
             list_backups(NoArgs) -> Vec<BackupEntry>,
@@ -280,15 +321,17 @@ pub fn save_component(core: &Core, a: SaveComponentArgs) -> Result<Component> {
     core.write(|c| components::save(c, &a.component))
 }
 
-pub fn delete_components(core: &Core, a: IdsArgs) -> Result<DeletedSnapshot> {
+pub fn delete_components(core: &Core, a: IdsArgs) -> Result<Deleted<DeletedSnapshot>> {
     if a.ids.len() > 1 {
-        return core.write_with_backup("pre-delete", |c, _| components::delete(c, &a.ids, "bulk-delete")).map(|done| done.value);
+        return core
+            .write_with_backup("pre-delete", |c, _| components::delete(c, &a.ids, "bulk-delete"))
+            .map(|done| (done.value, done.generation).into());
     }
-    core.write(|c| components::delete(c, &a.ids, "delete"))
+    core.write_step(|c| components::delete(c, &a.ids, "delete")).map(Deleted::from)
 }
 
 pub fn restore_components(core: &Core, a: RestoreComponentsArgs) -> Result<RestoreReport> {
-    core.write(|c| Ok(RestoreReport { skipped: components::restore(c, &a.snapshot)? }))
+    core.take_back(a.snapshot.generation, |c| Ok(RestoreReport { skipped: components::restore(c, &a.snapshot.what)? }))
 }
 
 pub fn adjust_quantity(core: &Core, a: AdjustArgs) -> Result<Component> {
@@ -310,11 +353,10 @@ pub fn apply_bulk(core: &Core, a: BulkArgs) -> Result<CountResult> {
     core.write_with_backup("pre-bulk", |c, _| components::apply_bulk(c, &a.patches, &a.merges, &reason)).map(CountResult::from)
 }
 
-/// Takes back a bulk change by restoring the backup made right before it. Only while nothing else was
+/// Takes back a bulk change, or a restore, by restoring the backup made right before it. Only while nothing else was
 /// written since: later work is never thrown away without the owner choosing a backup themself.
 pub fn undo_bulk(core: &Core, a: UndoBulkArgs) -> Result<RestoreBackupResult> {
-    let (safety_backup, migration) = core.restore(&a.backup_file, Some(a.generation))?;
-    Ok(RestoreBackupResult { safety_backup, migration })
+    core.restore(&a.backup_file, Some(a.generation)).map(RestoreBackupResult::from)
 }
 
 pub fn list_movements(core: &Core, a: MovementArgs) -> Result<Vec<Movement>> {
@@ -381,12 +423,12 @@ pub fn update_project(core: &Core, a: UpdateProjectArgs) -> Result<Project> {
     core.write(|c| projects::update(c, &a.patch))
 }
 
-pub fn delete_project(core: &Core, a: IdArgs) -> Result<ProjectSnapshot> {
-    core.write(|c| projects::delete(c, a.id))
+pub fn delete_project(core: &Core, a: IdArgs) -> Result<Deleted<ProjectSnapshot>> {
+    core.write_step(|c| projects::delete(c, a.id)).map(Deleted::from)
 }
 
 pub fn restore_project(core: &Core, a: RestoreProjectArgs) -> Result<Project> {
-    core.write(|c| projects::restore(c, &a.snapshot))
+    core.take_back(a.snapshot.generation, |c| projects::restore(c, &a.snapshot.what))
 }
 
 pub fn reorder_projects(core: &Core, a: IdsArgs) -> Result<()> {
@@ -402,7 +444,7 @@ pub fn upsert_bom_line(core: &Core, a: UpsertBomArgs) -> Result<BomRow> {
 }
 
 pub fn add_bom_lines(core: &Core, a: AddBomLinesArgs) -> Result<CountResult> {
-    core.write(|c| {
+    let (count, generation) = core.write_step(|c| {
         let tx = c.transaction()?;
         let mut n = 0;
         for line in &a.lines {
@@ -410,16 +452,26 @@ pub fn add_bom_lines(core: &Core, a: AddBomLinesArgs) -> Result<CountResult> {
             n += 1;
         }
         tx.commit()?;
-        Ok(CountResult { count: n, ..Default::default() })
-    })
+        Ok(n)
+    })?;
+    Ok(CountResult { count, generation, ..Default::default() })
+}
+
+pub fn restore_bom_lines(core: &Core, a: RestoreBomLinesArgs) -> Result<()> {
+    core.take_back(a.generation, |c| projects::restore_lines(c, a.project_id, &a.lines, &a.added))
 }
 
 pub fn update_bom_line(core: &Core, a: UpdateBomArgs) -> Result<BomRow> {
     core.write(|c| projects::update_line(c, &a.patch))
 }
 
-pub fn delete_bom_line(core: &Core, a: IdArgs) -> Result<BomLink> {
-    core.write(|c| projects::delete_line(c, a.id))
+pub fn delete_bom_line(core: &Core, a: IdArgs) -> Result<Deleted<BomLink>> {
+    core.write_step(|c| projects::delete_line(c, a.id)).map(Deleted::from)
+}
+
+/// False when the part is on the list again: that line stays as it is.
+pub fn restore_bom_line(core: &Core, a: RestoreBomLineArgs) -> Result<bool> {
+    core.take_back(a.line.generation, |c| projects::restore_line(c, &a.line.what))
 }
 
 pub fn project_usage(core: &Core, _: NoArgs) -> Result<Vec<UsageSummary>> {
@@ -436,8 +488,7 @@ pub fn list_backups(core: &Core, _: NoArgs) -> Result<Vec<BackupEntry>> {
 }
 
 pub fn restore_backup(core: &Core, a: FileArgs) -> Result<RestoreBackupResult> {
-    let (safety_backup, migration) = core.restore(&a.file_name, None)?;
-    Ok(RestoreBackupResult { safety_backup, migration })
+    core.restore(&a.file_name, None).map(RestoreBackupResult::from)
 }
 
 pub fn diff_backup(core: &Core, a: FileArgs) -> Result<BackupDiff> {
@@ -498,9 +549,9 @@ pub fn replace_drive_copy(core: &Core, a: NoArgs) -> Result<SyncStatus> {
 pub fn load_drive_copy(core: &Core, _: NoArgs) -> Result<RestoreBackupResult> {
     let path = drive_copy_path(core)?;
     let copy = backup::take_in(&path, &core.paths.backups_dir, "drive")?;
-    let (safety_backup, migration) = core.restore(&copy.file_name, None)?;
+    let done = core.restore(&copy.file_name, None)?;
     crate::sync::adopt(core, std::path::Path::new(&copy.path))?;
-    Ok(RestoreBackupResult { safety_backup, migration })
+    Ok(done.into())
 }
 
 pub fn sync_now(core: &Core, _: NoArgs) -> Result<SyncStatus> {

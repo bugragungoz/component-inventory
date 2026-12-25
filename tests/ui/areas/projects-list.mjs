@@ -109,7 +109,7 @@ await scenario('an Undo that fails is said and can be tried again', { locale: 'e
   const { fail, list } = await openProjects(h, { lines: [['NE555P', 2, 'U3']] });
   await page.getByRole('button', { name: 'Remove NE555P from the list' }).click();
   await undo(page).waitFor();
-  await fail('upsert_bom_line');
+  await fail('restore_bom_line');
   await undo(page).click();
   check('a removed line', await visible(page.getByText('It could not be undone: ')), await toastText(h));
   await fail();
@@ -118,7 +118,6 @@ await scenario('an Undo that fails is said and can be tried again', { locale: 'e
   check('comes back with its note on the second try', (await list()) === 'NE555P 2 U3', await list());
 
   await page.getByRole('button', { name: 'Delete project' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete project' }).click();
   await undo(page).waitFor();
   await fail('restore_project');
   await undo(page).click();
@@ -127,6 +126,17 @@ await scenario('an Undo that fails is said and can be tried again', { locale: 'e
   await retry(page).click().catch(() => {});
   await page.waitForTimeout(300);
   check('comes back with its line on the second try', await page.locator('.bom-table').getByText('NE555P').isVisible());
+});
+
+await scenario('the undo of a removed line leaves a line alone that was added since', { locale: 'en-US' }, async (h) => {
+  const { page } = h;
+  const { project, ids, list } = await openProjects(h, { lines: [['NE555P', 10]] });
+  await page.getByRole('button', { name: 'Remove NE555P from the list' }).click();
+  await undo(page).waitFor();
+  await h.call('upsert_bom_line', { line: { project_id: project.id, component_id: ids.NE555P, required_qty: 4, note: '', add_to_existing: false } });
+  await page.keyboard.press('Control+z');
+  check('it says so', await visible(page.getByText('NE555P is on the list again. That line was left as it is.')), await toastText(h));
+  check('the count is the new one', (await list()) === 'NE555P 4', await list());
 });
 
 await scenario('projects that cannot be read say so', { locale: 'en-US' }, async (h) => {

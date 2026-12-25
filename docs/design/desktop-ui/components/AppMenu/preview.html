@@ -1,0 +1,9 @@
+<!-- @dsCard group="Durumlar" height=310 subtitle="Logodaki menü" -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AppMenu</title><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></head>
+<body><div class=stage><div class="du-pop" style="width:270px"><button><span>Open...</span><kbd>Ctrl+O</kbd></button><button><span>Recent files</span><kbd>&gt;</kbd></button><button><span>Save</span><kbd>Ctrl+S</kbd></button><hr><button><span>Find a command</span><kbd>Ctrl+K</kbd></button><button><span>All keys</span><kbd>F1</kbd></button><button><span>User manual</span></button><hr><button><span>Settings</span><kbd>Ctrl+,</kbd></button><button><span>Quit</span><kbd>Alt+F4</kbd></button></div></div>
+<script>
+document.addEventListener('click',e=>{const s=e.target.closest('.du-sw');if(s)s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true');
+const g=e.target.closest('.du-seg button,.du-themes button');if(g)for(const b of g.parentElement.children)b.setAttribute('aria-pressed',b===g);
+const n=e.target.closest('[data-go]');if(n){for(const b of document.querySelectorAll('[data-go]'))b===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const p of document.querySelectorAll('[data-page]'))p.hidden=p.dataset.page!==n.dataset.go;const h=document.getElementById('sec');if(h)h.textContent=n.textContent.trim()}});
+</script></body></html>

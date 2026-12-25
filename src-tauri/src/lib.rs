@@ -1,5 +1,5 @@
 //! The desktop shell: thin typed commands over `inventory_core`, plus what only a desktop app does
-//! (native dialogs, deep links, single instance, the backup and Drive timers, the update check).
+//! (native dialogs, deep links, single instance, the backup and Drive timers, updates).
 
 mod commands;
 mod deeplink;
@@ -7,10 +7,13 @@ mod desktop;
 mod frame;
 mod ocr;
 mod timers;
+mod update;
+mod window;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
+use inventory_core::themes;
 use inventory_core::{ApiError, Core, CoreError};
 use tauri::{AppHandle, Manager};
 
@@ -70,17 +73,18 @@ fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
     }
     // Shown only with its colors on, so no frame in the other theme flashes by.
     let shown = config.visible;
+    let (fill, saved) = (config.maximized, window::saved(app.handle()));
     config.visible = false;
-    let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()?;
-    let saved = app.state::<AppState>().core().ok().and_then(|core| frame::saved_theme(&core));
-    let dark = frame::starts_dark(saved.as_deref(), window.theme().unwrap_or(tauri::Theme::Dark));
-    let _ = window.set_background_color(Some(frame::page_color(dark)));
-    frame::paint(&window, dark);
-    // The window library ignores a place outside the screens when it makes a window; the test build has one,
-    // so that it does not cover the work of whoever runs it.
-    if let (Some(x), Some(y)) = (config.x, config.y) {
-        window.set_position(tauri::LogicalPosition::new(x, y))?;
-    }
+    config.maximized = false;
+    config.decorations = !saved.own_title_bar;
+    let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .initialization_script(window::first_page_script(&saved.theme, saved.own_title_bar))
+        .build()?;
+    let theme = themes::shown(&saved.theme, window.theme().unwrap_or(tauri::Theme::Dark) != tauri::Theme::Light);
+    let _ = window.set_background_color(Some(frame::page_color(theme)));
+    frame::paint(&window, theme);
+    config.maximized = fill;
+    window::arrange(&window, &config, &saved)?;
     if shown {
         window.show()?;
     }
@@ -89,6 +93,10 @@ fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // This exe also finishes an update once the app has closed; then no part of the app may start.
+    if update::run_helper() {
+        return;
+    }
     tauri::Builder::default()
         // Must be the first plugin: a second launch (or a deep link while running) focuses the
         // first window; the deep-link feature forwards the URL to the deep-link plugin.
@@ -103,7 +111,9 @@ pub fn run() {
         .setup(|app| {
             let closed = ApiError::new("startup", "the database is not open");
             app.manage(AppState { core: RwLock::new(Err(closed)), deep_links: Mutex::new(Vec::new()) });
+            app.manage(update::UpdateState::default());
             app.state::<AppState>().open(app.handle(), Core::open)?;
+            update::clean_up_after_start(app.handle());
             deeplink::setup(app);
             // After the state is managed: the page calls commands as soon as it loads.
             open_main_window(app)?;
@@ -115,16 +125,23 @@ pub fn run() {
         .run(|app, event| {
             // The window is gone by now; the last changes still go into a backup and the Drive copy.
             if let tauri::RunEvent::Exit = event {
+                window::remember(app);
                 if let Ok(core) = app.state::<AppState>().core() {
                     core.finish();
                 }
-            } else if let tauri::RunEvent::WindowEvent {
-                event: tauri::WindowEvent::ThemeChanged(_) | tauri::WindowEvent::Focused(true),
-                ..
-            } = event
-            {
-                if let Some(w) = app.get_webview_window("main") {
-                    frame::repaint(&w);
+            } else if let tauri::RunEvent::WindowEvent { event, .. } = event {
+                let Some(w) = app.get_webview_window("main") else { return };
+                match event {
+                    tauri::WindowEvent::CloseRequested { .. } => window::closing(w),
+                    tauri::WindowEvent::ThemeChanged(_) => frame::repaint(&w),
+                    tauri::WindowEvent::Focused(on) => {
+                        if on {
+                            frame::repaint(&w);
+                        }
+                        window::changed(&w);
+                    }
+                    tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => window::changed(&w),
+                    _ => {}
                 }
             }
         });

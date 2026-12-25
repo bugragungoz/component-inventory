@@ -12,14 +12,14 @@ import { chooseField, IMPORT_FIELDS, ownTarget, type ColumnTarget } from '../../
 import { parseUserQuantity } from '../../domain/number';
 import { formatDateTime, formatList, formatNumber, locale, parseDbDate, t } from '../../i18n';
 import { confirm } from '../../state/dialogs';
-import { settingsTarget, view } from '../../state/ui';
+import { settingsOpen } from '../../state/ui';
 import { components, customColumns } from '../../state/inventory';
 import { categoryLabel, errorMessage, fieldLabel } from '../inventory/labels';
 import { applyDraft, applying, findEarlier, lastImport, someCodes, type EarlierImport } from './apply';
 import { isTooLong, isTooMany, MAX_CODE, MAX_PIECES, needsLook, pieces, totals, type Draft, type DraftRow, type Edit, type Issue, type Reason } from './draft';
 import { categoryAfter, partLookup, planImport, type RemovedPart, type Stock } from './plan';
 import { Done, DoneStrip, History, UndoDialog } from './Result';
-import { changeLines, closeReview, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, stopReading, switchSheet, waitingCount } from './sources';
+import { changeLines, closeReview, editedLines, ImportReadError, importBusy, openFiles, pendingDraft, readErrors, remap, setMode, stopReading, switchSheet, waitingCount } from './sources';
 
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.pdf,.json';
 /** Review lines drawn at a time; more come as the list is scrolled. Orders are far shorter. */
@@ -131,7 +131,7 @@ function SourcePicker() {
           <Icon name="globe" size={22} />
           <h3>{t('import.sources.extension.title')}</h3>
           <p class="muted">{t('import.sources.extension.body')}</p>
-          <Button size="sm" onClick={() => { settingsTarget.value = 'extension'; view.value = 'settings'; }}>{t('import.sources.extension.setup')}</Button>
+          <Button size="sm" onClick={() => { settingsOpen.value = 'extension'; }}>{t('import.sources.extension.setup')}</Button>
         </div>
         <div class="source-card">
           <Icon name="filePdf" size={22} />
@@ -325,7 +325,7 @@ function Earlier({ draft }: { draft: Draft }) {
 }
 
 async function cancelReview(draft: Draft): Promise<void> {
-  const changed = Object.keys(draft.edits).length;
+  const changed = editedLines(draft);
   if (changed && !(await confirm({ title: t('import.discardTitle'), body: t('import.discardBody', { count: changed }), confirmLabel: t('import.discardConfirm'), cancelLabel: t('import.discardKeep'), danger: true }))) return;
   closeReview();
 }

@@ -41,7 +41,12 @@
     "noMatch": "No category matches."
   },
   "about": {
-    "github": "Project on GitHub"
+    "github": "Project on GitHub",
+    "version": "Version {version}, MIT license",
+    "what": "Keeps an inventory of electronic parts on your computer and reads orders from shops, PDF and Excel files.",
+    "details": "Technical details",
+    "themes": "Where the themes come from",
+    "madeWith": "Made with Rust, Tauri and Preact. Not affiliated with the shops and brands whose orders it reads."
   },
   "startup": {
     "title": "The inventory could not be opened",
@@ -73,13 +78,35 @@
     "lastBackup": "Backup {time}",
     "syncOn": "Drive sync on",
     "syncOther": "Drive folder: another inventory",
-    "backupFailed": "Backup failed"
+    "backupFailed": "Backup failed",
+    "newer": "{version} is available"
   },
   "update": {
-    "available": "Version {version} is available.",
-    "download": "Download",
-    "current": "You have the newest version ({version}).",
-    "failed": "Could not check for updates. Check the internet connection."
+    "available": "Component Inventory {version} is available.",
+    "download": "Download the update",
+    "current": "This is the newest version (asked at {time}).",
+    "look": "Look for a new version",
+    "availableFrom": "Component Inventory {version} is available, from {date}.",
+    "page": "Its page",
+    "allVersions": "All versions",
+    "loading": "Downloading {version}: {done} MB of {total} MB",
+    "loadingLabel": "Download",
+    "ready": "Version {version} is downloaded and checked.",
+    "readyBody": "The app closes, Windows may ask for permission, and the new version opens by itself. Do not open the app in the meantime. Your parts and settings stay.",
+    "install": "Close and update",
+    "onlyPage": "This copy was not set up by an installer, so it cannot replace itself. Download the new version from its page.",
+    "errors": {
+      "network": "The new version could not be reached. Check the internet connection and try again.",
+      "checksum": "The file did not arrive whole and was not used. Download it again.",
+      "disk": "The file could not be saved. Make room on the disk and try again.",
+      "other": "The update did not work. This version stays as it is; download the new one from its page.",
+      "cancelled": "The installation was cancelled.",
+      "busy": "An update is already on its way. Wait a moment and try again.",
+      "not_found": "The installer is no longer there. Try again to look for it once more.",
+      "not_started": "The installation could not start. A virus scanner may be blocking it. Try again, or download the new version from its page."
+    },
+    "notInstalled": "Version {version} was not installed. {reason}",
+    "noInstaller": "The app found no installer for this copy in this version. Look on its page."
   },
   "table": {
     "label": "Parts",
@@ -174,7 +201,9 @@
     "restoredSkipped": {
       "one": "{count} part could not be restored: its code is used by another part now.",
       "other": "{count} parts could not be restored: their codes are used by other parts now."
-    }
+    },
+    "bodyUsedOne": "It is on a project parts list; that goes too.",
+    "bodyHiddenOne": "It is not in the current list."
   },
   "detail": {
     "label": "Details of {code}",
@@ -304,7 +333,8 @@
     "select": "Select the row",
     "delete": "Delete the part",
     "close": "Close the panel or dialog",
-    "help": "Show this list"
+    "help": "Show this list",
+    "undo": "Undo the last change"
   },
   "labels": {
     "title": {
@@ -551,7 +581,8 @@
     "taken": {
       "one": "{count} piece taken out of stock for {name}.",
       "other": "{count} pieces taken out of stock for {name}."
-    }
+    },
+    "lineThereAgain": "{code} is on the list again. That line was left as it is."
   },
   "schematic": {
     "emptyTitle": "No schematic",
@@ -989,18 +1020,13 @@
     "choose": "Choose folder",
     "clear": "Clear",
     "language": {
-      "title": "Language and look",
       "label": "Language",
       "unreviewed": "not reviewed yet",
       "unreviewedNote": "This translation has not been checked by a native speaker yet. Corrections are welcome on GitHub."
     },
     "theme": {
       "label": "Theme",
-      "system": "Same as Windows",
-      "dark": "Dark",
-      "light": "Light",
-      "switchLight": "Switch to light theme",
-      "switchDark": "Switch to dark theme"
+      "system": "Same as Windows"
     },
     "parts": {
       "title": "Parts",
@@ -1012,7 +1038,8 @@
       "storagePlaceHint": "Where a part is kept (drawer, box, shelf). Shown when you use it.",
       "placeAuto": "Show once used",
       "placeShow": "Always show",
-      "placeHide": "Hide"
+      "placeHide": "Hide",
+      "hint": "What a new part starts with, and when a part counts as low."
     },
     "backups": {
       "title": "Backups",
@@ -1025,7 +1052,9 @@
     },
     "export": {
       "title": "Export folder",
-      "none": "Not set: the save dialog asks each time."
+      "none": "Not set: the save dialog asks each time.",
+      "signature": "The author's signature on the PDF list",
+      "signatureHint": "\"bugra, github.com/bugragungoz\" at the foot of each page. The name of the app and the information in the file always stay."
     },
     "drive": {
       "title": "Google Drive sync",
@@ -1067,21 +1096,19 @@
       "delete": "Delete column"
     },
     "updates": {
-      "title": "Updates",
-      "auto": "Check for a new version at startup",
-      "hint": "Only a notice is shown; nothing is downloaded by itself.",
-      "now": "Check now"
+      "auto": "Look for a new version at the start",
+      "hint": "It only asks; nothing is downloaded before you click. Off: it never asks by itself."
     },
     "about": {
       "title": "About",
-      "version": "Version",
       "data": "Data folder",
       "schema": "Database format",
       "library": "Parts library",
       "libraryOn": "Available",
       "libraryOff": "Not found",
       "languages": "Languages",
-      "translate": "Help translate"
+      "translate": "Help translate",
+      "hint": "Version, updates and keys."
     },
     "extension": {
       "title": "Browser extension",
@@ -1097,7 +1124,23 @@
       "open": "Open folder",
       "update": "An update of the app brings the new extension along. The browser takes it at its next start, or when you press reload on the extension's card.",
       "missing": "This copy of the app was built without the extension."
-    }
+    },
+    "saved": "Saved as you go",
+    "done": "Done",
+    "appearance": {
+      "title": "Appearance",
+      "hint": "Theme, size, window and language."
+    },
+    "window": {
+      "title": "Window",
+      "size": "Interface size",
+      "percent": "{n} %",
+      "ownBar": "The app's own title bar",
+      "ownBarHint": "Off: the title bar of Windows stands above the toolbar.",
+      "fill": "Fill the screen at the start",
+      "fillHint": "Off: the size and place it had last."
+    },
+    "kept": "{label}: what you typed cannot be used, so {value} stays."
   },
   "field": {
     "part_code": "Part code",
@@ -1453,5 +1496,60 @@
       "one": "{count} part taken out of its storage place.",
       "other": "{count} parts taken out of their storage places."
     }
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore down",
+    "close": "Close",
+    "fullscreen": "Full screen",
+    "larger": "Larger interface",
+    "smaller": "Smaller interface",
+    "usual": "Interface at 100 %"
+  },
+  "menu": {
+    "open": "Open the menu",
+    "guide": "User guide",
+    "quit": "Quit",
+    "nothingToUndo": "There is nothing to undo."
+  },
+  "commands": {
+    "title": "Search commands",
+    "placeholder": "Type a command or a setting",
+    "none": "No command matches. Try another word.",
+    "page": "Page",
+    "current": "In use",
+    "words": {
+      "theme": "dark light color look night day",
+      "size": "zoom scale font larger smaller",
+      "window": "window maximize title bar",
+      "language": "translation english turkish",
+      "drive": "google cloud sync copy",
+      "extension": "browser chrome brave edge shop",
+      "about": "version license author",
+      "add": "new component",
+      "import": "open order excel pdf csv",
+      "export": "save excel csv pdf json",
+      "projects": "bom schematic parts list",
+      "backups": "restore copy",
+      "update": "update upgrade"
+    }
+  },
+  "tips": {
+    "title": "Good to know",
+    "commands": "Ctrl+K finds commands and settings by name.",
+    "import": "Drop an order (PDF, Excel, CSV) on the Import page; you review it before anything is added.",
+    "undo": "Ctrl+Z takes back what you delete.",
+    "done": "Got it"
+  },
+  "unsaved": {
+    "title": "Close and lose your changes?",
+    "form": "What you typed in the part form is not saved.",
+    "review": {
+      "one": "You changed {count} line in the import review, and it is not imported yet.",
+      "other": "You changed {count} lines in the import review, and they are not imported yet."
+    },
+    "confirm": "Close anyway",
+    "keep": "Keep working"
   }
 }

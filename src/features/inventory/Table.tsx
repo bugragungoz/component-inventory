@@ -210,7 +210,8 @@ export function Table() {
       case 'End': e.preventDefault(); focusRow(rows.length - 1); break;
       case 'Enter': e.preventDefault(); detailId.value = c.id; break;
       case ' ': e.preventDefault(); toggle(c.id, !sel.has(c.id)); break;
-      case 'Delete': e.preventDefault(); void askDelete([c]); break;
+      // The focus goes on to the next row: a held key would empty the table.
+      case 'Delete': e.preventDefault(); if (!e.repeat) void askDelete([c]); break;
       default:
     }
   };

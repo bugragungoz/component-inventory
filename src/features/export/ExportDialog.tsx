@@ -39,7 +39,7 @@ export function ExportDialog() {
       if (format === 'pdf') {
         setProgress(0);
         const list = onlyShown ? filtered.value : components.value;
-        const bytes = await buildInventoryPdf(list, showStoragePlace.value, (d, n) => setProgress(Math.round((d / n) * 100)));
+        const bytes = await buildInventoryPdf(list, { withPlace: showStoragePlace.value, signed: settings.value?.pdf_signature ?? true }, (d, n) => setProgress(Math.round((d / n) * 100)));
         path = await api.saveGeneratedFile(bytes, `inventory-${localDay()}.pdf`, 'pdf');
       } else {
         path = await api.exportInventory(format);

@@ -1,10 +1,24 @@
 {
   "note": "Tokens the app adds to Bugra for a data-heavy desktop app. Each is listed for the owner in docs/design/ADDED.md and can be moved into the Bugra artifact. Values derive from existing Bugra tokens.",
+  "radius": [
+    { "name": "radius-window", "value": "{radius}", "usage": "Dialogs. A theme with its own shape changes these four. (added)" },
+    { "name": "radius-panel", "value": "{radius-sm}", "usage": "Cards, menus, notices. (added)" },
+    { "name": "radius-control", "value": "{radius-sm}", "usage": "Fields and rows of a list. (added)" },
+    { "name": "radius-button", "value": "{pill}", "usage": "Buttons, chips and choices. (added)" }
+  ],
   "size": [
+    { "name": "titlebar-h", "value": "46px", "usage": "The title bar, from desktopUI. (added)" },
+    { "name": "winbtn-w", "value": "42px", "usage": "Minimize, maximize and close, from desktopUI. (added)" },
+    { "name": "control-h", "value": "28px", "usage": "Buttons in the title bar and the settings, from desktopUI. (added)" },
+    { "name": "nav-w", "value": "210px", "usage": "Sections of the settings, from desktopUI. (added)" },
+    { "name": "nav-item-h", "value": "34px", "usage": "A section in the settings, from desktopUI. (added)" },
+    { "name": "settings-w", "value": "900px", "usage": "Largest width of the settings, from desktopUI. (added)" },
+    { "name": "settings-h", "value": "640px", "usage": "Largest height of the settings, from desktopUI. (added)" },
+    { "name": "logo-tile", "value": "56px", "usage": "The logo in About, from desktopUI. (added)" },
     { "name": "row-h", "value": "36px", "usage": "Inventory table row height (dense desktop list). (added)" },
     { "name": "table-head-h", "value": "36px", "usage": "Table header row height. (added)" },
     { "name": "toolbar-h", "value": "56px", "usage": "Height of the window toolbar. (added)" },
-    { "name": "statusbar-h", "value": "30px", "usage": "Height of the status bar at the bottom of the window. (added)" },
+    { "name": "statusbar-h", "value": "26px", "usage": "Height of the status bar, from desktopUI. (added)" },
     { "name": "sidebar-w", "value": "296px", "usage": "Width of the sidebar with navigation and categories. (added)" },
     { "name": "panel-w", "value": "440px", "usage": "Width of the detail panel that opens beside the table. (added)" },
     { "name": "icon-ui", "value": "18px", "usage": "Default UI icon size in toolbars and rows. (added)" },
@@ -14,6 +28,7 @@
   ],
   "zIndex": [
     { "name": "z-panel", "value": "25", "usage": "Detail panel over the table. (added)" },
+    { "name": "z-window", "value": "51", "usage": "The buttons of the window, over the scrim of a dialog. (added)" },
     { "name": "z-tooltip", "value": "65", "usage": "Tooltips, above dialogs and snackbars. (added)" }
   ]
 }

@@ -97,6 +97,27 @@ fn the_oldest_backup_can_be_restored_when_the_limit_is_reached() {
 }
 
 #[test]
+fn the_undo_of_a_restore_refuses_once_something_was_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::open(dir.path(), None).unwrap();
+    add(&core, "OLD", 1);
+    let old = core.backup("manual").unwrap();
+    add(&core, "MID", 1);
+    let undo = |r: &RestoreBackupResult| {
+        let args = UndoBulkArgs { backup_file: r.safety_backup.file_name.clone(), generation: r.generation };
+        api::undo_bulk(&core, args).map_err(ApiError::from)
+    };
+    let restored = restore(&core, &old.file_name).unwrap();
+    undo(&restored).unwrap();
+    assert_eq!(codes(&core), ["MID", "OLD"]);
+
+    let restored = restore(&core, &old.file_name).unwrap();
+    add(&core, "NEWWORK", 1);
+    assert_eq!(undo(&restored).unwrap_err().code, "conflict");
+    assert_eq!(codes(&core), ["NEWWORK", "OLD"]);
+}
+
+#[test]
 fn a_restore_can_be_undone_with_only_one_backup_kept() {
     let (_d, core) = common::fresh();
     set(&core, json!({ "backup_retention": 1 }));
@@ -138,12 +159,12 @@ fn a_backup_that_cannot_be_used_is_refused_before_anything_changes() {
 #[test]
 fn a_restore_keeps_todays_settings() {
     let (_d, core) = common::fresh();
-    set(&core, json!({ "language": "tr", "theme": "light" }));
+    set(&core, json!({ "language": "tr", "theme": "bugra-light" }));
     let old = api::create_backup(&core, CreateBackupArgs { kind: String::new() }).unwrap();
-    set(&core, json!({ "language": "en", "theme": "dark", "low_stock_threshold": 3 }));
+    set(&core, json!({ "language": "en", "theme": "bugra", "low_stock_threshold": 3 }));
     restore(&core, &old.file_name).unwrap();
     let s = api::get_settings(&core, NoArgs {}).unwrap();
-    assert_eq!((s.language.as_deref(), s.theme.as_str(), s.low_stock_threshold), (Some("en"), "dark", 3));
+    assert_eq!((s.language.as_deref(), s.theme.as_str(), s.low_stock_threshold), (Some("en"), "bugra", 3));
 }
 
 #[test]

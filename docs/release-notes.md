@@ -1,23 +1,26 @@
-# Component Inventory 1.0.0-beta.8
+# Component Inventory 1.0.0-beta.9
 
-Pencere, simgeler ve tarayıcı eklentisi yenilendi. Önceki sürümün üzerine kurun; verileriniz yerinde kalır.
+Temalar, kendi başlık çubuğu ve uygulama içinden güncelleme geldi. Önceki sürümün üzerine kurun; verileriniz yerinde kalır.
 
 **Kurulum:** aşağıdan birini seçin.
 
-- `Component.Inventory_1.0.0-beta.8_x64-setup.exe`: yalnızca sizin kullanıcınıza, yönetici izni istemez.
-- `Component.Inventory_1.0.0-beta.8_x64_tr-TR.msi` / `_en-US.msi`: bilgisayarın tamamına, yönetici onayı ister.
+- `Component.Inventory_1.0.0-beta.9_x64-setup.exe`: yalnızca sizin kullanıcınıza, yönetici izni istemez.
+- `Component.Inventory_1.0.0-beta.9_x64_tr-TR.msi` / `_en-US.msi`: bilgisayarın tamamına, yönetici onayı ister.
 
-**Tarayıcı eklentisi:** Artık uygulamayla birlikte kuruluyor. Tarayıcıya bir kez tanıtın: uygulamada
+**Tarayıcı eklentisi:** Uygulamayla birlikte kuruluyor. Tarayıcıya bir kez tanıtın: uygulamada
 **Ayarlar** > **Tarayıcı eklentisi** adımları ve klasörün yolunu gösterir. Eski sürümden kalan eklentiyi
-tarayıcının eklentiler sayfasından kaldırın. İsterseniz `component-inventory-extension-1.0.0-beta.8.zip`
+tarayıcının eklentiler sayfasından kaldırın. İsterseniz `component-inventory-extension-1.0.0-beta.9.zip`
 dosyasını kendiniz de açıp yükleyebilirsiniz.
 
 **Bu sürümde:**
 
-- Uygulama ekranı kaplayarak açılıyor. Windows 11'de pencere çerçevesi temanın renklerini alıyor.
-- Tarayıcıdaki eklenti düğmesi paneli tamamen ya da tek bir mağazada açıp kapatıyor.
-- Eklentiden gelen listelerin uygulamada açılması Ayarlar'dan kapatılabiliyor.
-- Menü, düğme ve kategori simgeleri tek bir takım olarak yeniden çizildi.
+- 33 tema: Ayarlar'da küçük pencereler olarak görünür, seçince uygulama hemen değişir.
+- Pencerenin kendi başlık çubuğu var; menü, sayfalar, arama ve ayarlar tek satırda. Ayarlar'dan Windows'un
+  çubuğuna dönülebilir.
+- Ctrl+K komutları, ayarları ve temaları adıyla bulur. F11 tam ekran, Ctrl ile + ve - arayüz boyutu.
+- Bundan sonraki sürümler uygulamanın içinden iner ve kurulur; siz istemeden bir şey inmez. Bu sürümü son
+  kez elle kurun. Bu yolu gerçek bir güncellemeyle henüz denemedim.
+- Silinen parça ya da proje soru sormadan silinir ve Ctrl+Z ile geri gelir.
 
 Bütün değişiklikler `CHANGELOG.md` dosyasında.
 

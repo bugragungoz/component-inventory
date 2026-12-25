@@ -14,6 +14,12 @@ export const UI_ICONS: Record<string, string[]> = {
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
+  // The buttons of the window.
+  winMinimize: ['M6 12h12'],
+  winMaximize: [R(6, 6, 12, 12, 1.5)],
+  winRestore: [R(5, 9, 10, 10, 1.5), 'M9 9V6.5A1.5 1.5 0 0 1 10.5 5h7A1.5 1.5 0 0 1 19 6.5v7a1.5 1.5 0 0 1-1.5 1.5H15'],
+  fullscreen: ['M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9', 'M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9', 'M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15', 'M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15'],
+  palette: ['M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6h2A4 4 0 0 0 20.5 11C20.5 6.8 16.7 3.5 12 3.5z', D(8, 11), D(10.5, 7.5), D(15, 8)],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   chevronDown: ['M6 9l6 6 6-6'],
   chevronRight: ['M9 6l6 6-6 6'],

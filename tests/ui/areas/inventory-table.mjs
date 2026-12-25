@@ -46,7 +46,6 @@ await scenario('the table keeps its place and the focus while parts go and come'
   await scrollTo(h, 1200);
   await page.locator('[data-row="40"]').focus();
   await page.keyboard.press('Delete');
-  await page.locator('[data-confirm]').click();
   await settle();
   check('a deletion with the keyboard leaves the table where it was', (await place(h)) === 1200, `${await place(h)}`);
   check('and the focus goes to the part that took the place', (await focus(h)) === 'P-042', await focus(h));
@@ -58,7 +57,6 @@ await scenario('the table keeps its place and the focus while parts go and come'
   const row = page.locator('.tr', { hasText: 'P-045' });
   await row.hover();
   await row.locator('.td-actions button').nth(1).click();
-  await page.locator('[data-confirm]').click();
   await settle();
   check('the same after a deletion with the mouse', (await place(h)) === 1200 && (await focus(h)) === 'P-046', `${await place(h)}, ${await focus(h)}`);
 
@@ -104,7 +102,6 @@ await scenario('the detail panel gives the focus back to the table', { locale: '
 
   await page.keyboard.press('Enter');
   await panel.getByRole('button', { name: 'Sil', exact: true }).click();
-  await page.locator('[data-confirm]').click();
   await settle();
   check('a deletion in the panel leads to the next part', (await focus(h)) === 'P-026' && (await place(h)) === 700, `${await focus(h)}, ${await place(h)}`);
 });

@@ -112,7 +112,9 @@ function interpolate(text: string, params: Params | undefined, loc: string): str
   return text.replace(/\{(\w+)\}/g, (m, name: string) => {
     const v = params[name];
     if (v === undefined) return m;
-    return typeof v === 'number' ? formatNumber(v, loc) : v;
+    if (typeof v === 'number') return formatNumber(v, loc);
+    // A version keeps its order between right-to-left words: 1.0.0-beta.2, not beta.2-1.0.0.
+    return name === 'version' && dir.value === 'rtl' ? `\u2066${v}\u2069` : v;
   });
 }
 
@@ -176,15 +178,19 @@ export function parseLocalDate(s: string): Date | null {
 }
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
-function dateFormat(loc: string, kind: 'datetime' | 'time'): Intl.DateTimeFormat {
+function dateFormat(loc: string, kind: 'datetime' | 'time' | 'date'): Intl.DateTimeFormat {
   const key = `${loc}|${kind}`;
   let f = dateFormats.get(key);
-  if (!f) dateFormats.set(key, (f = new Intl.DateTimeFormat(loc, kind === 'time' ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' })));
+  if (!f) dateFormats.set(key, (f = new Intl.DateTimeFormat(loc, kind === 'time' ? { timeStyle: 'short' } : kind === 'date' ? { dateStyle: 'long' } : { dateStyle: 'medium', timeStyle: 'short' })));
   return f;
 }
 
 export function formatDateTime(d: Date | null, loc = intlLocale.value): string {
   return d ? dateFormat(loc, 'datetime').format(d) : '-';
+}
+
+export function formatDate(d: Date | null, loc = intlLocale.value): string {
+  return d ? dateFormat(loc, 'date').format(d) : '-';
 }
 
 export function formatTime(d: Date | null, loc = intlLocale.value): string {

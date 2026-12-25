@@ -8,12 +8,12 @@ export const api = {
   listComponents: () => call<T.Component[]>('list_components'),
   getComponent: (id: number) => call<T.ComponentDetail>('get_component', { id }),
   saveComponent: (component: T.ComponentInput) => call<T.Component>('save_component', { component }),
-  deleteComponents: (ids: number[]) => call<T.DeletedSnapshot>('delete_components', { ids }),
-  restoreComponents: (snapshot: T.DeletedSnapshot) => call<T.RestoreReport>('restore_components', { snapshot }),
+  deleteComponents: (ids: number[]) => call<T.Deleted<T.DeletedSnapshot>>('delete_components', { ids }),
+  restoreComponents: (snapshot: T.Deleted<T.DeletedSnapshot>) => call<T.RestoreReport>('restore_components', { snapshot }),
   adjustQuantity: (id: number, delta: number) => call<T.Component>('adjust_quantity', { id, delta }),
   renameCategory: (from: string, to: string, parent: string | null) => call<T.CountResult>('rename_category', { from, to, parent }),
   applyBulk: (change: T.BulkChange) => call<T.CountResult>('apply_bulk', change),
-  undoBulk: (done: T.CountResult) => call<T.RestoreBackupResult>('undo_bulk', { backup_file: done.backup_file, generation: done.generation }),
+  undoBulk: (done: T.BackedChange) => call<T.RestoreBackupResult>('undo_bulk', { backup_file: done.backup_file, generation: done.generation }),
   listMovements: (componentId: number, limit = 50) => call<T.Movement[]>('list_movements', { component_id: componentId, limit }),
   listCustomColumns: () => call<T.CustomColumn[]>('list_custom_columns'),
   saveCustomColumn: (column: T.CustomColumnInput) => call<T.CustomColumn>('save_custom_column', { column }),
@@ -30,14 +30,19 @@ export const api = {
   listProjects: () => call<T.Project[]>('list_projects'),
   createProject: (name: string) => call<T.Project>('create_project', { name }),
   updateProject: (patch: T.ProjectPatch) => call<T.Project>('update_project', { patch }),
-  deleteProject: (id: number) => call<T.ProjectSnapshot>('delete_project', { id }),
-  restoreProject: (snapshot: T.ProjectSnapshot) => call<T.Project>('restore_project', { snapshot }),
+  deleteProject: (id: number) => call<T.Deleted<T.ProjectSnapshot>>('delete_project', { id }),
+  restoreProject: (snapshot: T.Deleted<T.ProjectSnapshot>) => call<T.Project>('restore_project', { snapshot }),
   reorderProjects: (ids: number[]) => call<null>('reorder_projects', { ids }),
   listBom: (projectId: number) => call<T.BomRow[]>('list_bom', { id: projectId }),
   upsertBomLine: (line: T.BomLineInput) => call<T.BomRow>('upsert_bom_line', { line }),
   addBomLines: (lines: T.BomLineInput[]) => call<T.CountResult>('add_bom_lines', { lines }),
   updateBomLine: (patch: T.BomLinePatch) => call<T.BomRow>('update_bom_line', { patch }),
-  deleteBomLine: (id: number) => call<T.BomLink>('delete_bom_line', { id }),
+  /** Undo of `addBomLines`: `lines` as they were before, and the parts that were not on the list. */
+  restoreBomLines: (args: { project_id: number; lines: Array<Pick<T.BomLink, 'component_id' | 'required_qty' | 'note'>>; added: number[]; generation: number }) =>
+    call<null>('restore_bom_lines', args),
+  deleteBomLine: (id: number) => call<T.Deleted<T.BomLink>>('delete_bom_line', { id }),
+  /** False when the part is on the list again: that line stays as it is. */
+  restoreBomLine: (line: T.Deleted<T.BomLink>) => call<boolean>('restore_bom_line', { line }),
   projectUsage: () => call<T.UsageSummary[]>('project_usage'),
   createBackup: (kind = 'manual') => call<T.BackupEntry>('create_backup', { kind }),
   listBackups: () => call<T.BackupEntry[]>('list_backups'),
@@ -71,10 +76,23 @@ export const api = {
   /** Where the browser extension lies that was installed with the app; null when it is not there. */
   extensionFolder: () => callDesktop<string | null>('extension_folder'),
   openFolder: (target: 'data' | 'backups' | 'drive' | 'extension') => callDesktop<null>('open_folder', { target }),
-  /** The window frame takes the colors of the theme. */
-  setWindowTheme: (dark: boolean) => callDesktop<null>('set_window_theme', { dark }),
+  /** The window takes the colors of the theme. */
+  setWindowTheme: (theme: string) => callDesktop<null>('set_window_theme', { theme }),
+  windowState: () => callDesktop<T.WindowState>('window_state'),
+  toggleFullscreen: () => callDesktop<null>('toggle_fullscreen'),
+  pressWindowButton: (button: 'minimize' | 'maximize' | 'close') => callDesktop<null>('press_window_button', { button }),
+  /** The page heard that the window should close; when it asks something first, the window comes to the front. */
+  closingHeard: (asks: boolean) => callDesktop<null>('closing_heard', { asks }),
+  /** Shows the stored size of the interface and choice of title bar. */
+  applyWindowSettings: () => callDesktop<null>('apply_window_settings'),
   takeDeepLinks: () => callDesktop<string[]>('take_deep_links'),
   checkUpdate: (manual = false) => callDesktop<T.UpdateCheck>('check_update', { manual }),
+  /** Loads the installer of the version that the last check found, and checks it. */
+  downloadUpdate: () => callDesktop<{ version: string }>('download_update'),
+  cancelUpdate: () => callDesktop<null>('cancel_update'),
+  /** Starts the checked installer and closes the app. */
+  takeUpdateFailure: () => callDesktop<{ version: string; code: string; detail: string } | null>('take_update_failure'),
+  installUpdate: () => callDesktop<null>('install_update'),
   /** The words of a scanned page (a PNG picture), read by Windows on this computer. */
   recognizeText: (png: Uint8Array) => callWithBody<T.RecognizedPage>('recognize_text', png, {}),
 };

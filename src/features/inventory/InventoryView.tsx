@@ -15,10 +15,12 @@ import { t } from '../../i18n';
 import {
   clearFilters, components, filterCategory, filterLocation, filterSubcategory, filtered, foundWithoutFilters, lowStockOnly, search, selectedElsewhere, selection, stats, suggestions,
 } from '../../state/inventory';
+import { saveSettings, settings } from '../../state/settings';
+import { toast } from '../../state/toasts';
 import { assignTo, bulkOpen, columnsOpen, detailId, editing, exportOpen, labelsFor, placeTarget, view } from '../../state/ui';
 import { askDelete } from './actions';
 import { DetailPanel } from './DetailPanel';
-import { categoryLabel, codesOf, subcategoryLabel } from './labels';
+import { categoryLabel, codesOf, errorMessage, subcategoryLabel } from './labels';
 import { Table } from './Table';
 
 const focusSearch = () => document.getElementById('inventory-search')?.focus();
@@ -116,6 +118,17 @@ function SelectionBar() {
   );
 }
 
+/** What helps on the first day, on the empty inventory only; closed once, it does not come back. */
+function Tips() {
+  return (
+    <section class="tips" aria-labelledby="tips-title">
+      <h3 id="tips-title">{t('tips.title')}</h3>
+      <ul>{['tips.commands', 'tips.import', 'tips.undo'].map((k) => <li key={k}>{t(k)}</li>)}</ul>
+      <Button size="sm" onClick={() => void saveSettings({ tips_seen: true }).catch((e: unknown) => toast(errorMessage(e), { tone: 'warn' }))}>{t('tips.done')}</Button>
+    </section>
+  );
+}
+
 export function InventoryView() {
   const total = components.value.length;
   const shown = filtered.value.length;
@@ -150,18 +163,21 @@ export function InventoryView() {
       <SelectionBar />
       <div class={detailId.value !== null ? 'inventory-body has-panel' : 'inventory-body'}>
         {total === 0 ? (
-          <EmptyState
-            icon="inventory"
-            title={t('inventory.emptyTitle')}
-            actions={
-              <>
-                <Button variant="primary" icon="plus" onClick={() => { editing.value = 'new'; }}>{t('inventory.add')}</Button>
-                <Button icon="import" onClick={() => { view.value = 'import'; }}>{t('inventory.import')}</Button>
-              </>
-            }
-          >
-            {t('inventory.emptyBody')}
-          </EmptyState>
+          <div class="inventory-empty">
+            <EmptyState
+              icon="inventory"
+              title={t('inventory.emptyTitle')}
+              actions={
+                <>
+                  <Button variant="primary" icon="plus" onClick={() => { editing.value = 'new'; }}>{t('inventory.add')}</Button>
+                  <Button icon="import" onClick={() => { view.value = 'import'; }}>{t('inventory.import')}</Button>
+                </>
+              }
+            >
+              {t('inventory.emptyBody')}
+            </EmptyState>
+            {settings.value?.tips_seen === false ? <Tips /> : null}
+          </div>
         ) : shown === 0 ? (
           <NoMatch />
         ) : (

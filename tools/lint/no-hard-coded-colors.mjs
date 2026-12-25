@@ -1,5 +1,5 @@
 // Fails when a color is written outside the design tokens. Colors come from src/styles/tokens.css
-// (generated from the Bugra tokens); everything else uses var(--token). Print output (labels, the
+// (generated from the Bugra tokens) and src/styles/themes.css (the owner's list of themes); everything else uses var(--token). Print output (labels, the
 // PDF list) is black on white whatever the theme and uses CSS color names, which this allows.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const SCAN = ['src', 'extension/src'];
-const SKIP = new Set(['src/styles/tokens.css']);
+const SKIP = new Set(['src/styles/tokens.css', 'src/styles/themes.css']);
 /** Files allowed one specific literal, with the reason. */
 const ALLOWED = {
   'src/features/labels/render.ts': { pattern: /#000000ff|#ffffffff/g, why: 'the QR library takes hex colors; print output is black on white' },

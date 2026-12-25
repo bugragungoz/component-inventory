@@ -11,8 +11,8 @@ artifact if the owner wants it there.
 | `--row-h` | 36px | Dense table rows; the table is virtual and needs a fixed height. |
 | `--table-head-h` | 36px | Sticky table header. |
 | `--toolbar-h` | 56px | The view toolbar. |
-| `--statusbar-h` | 30px | Counts, last backup and Drive sync at the bottom. |
-| `--sidebar-w` | 272px | Navigation and the category tree. |
+| `--statusbar-h` | 26px | Counts, last backup and Drive sync at the bottom. |
+| `--sidebar-w` | 272px | The category tree beside the inventory. |
 | `--panel-w` | 440px | The detail panel beside the table. |
 | `--icon-ui` | 18px | Toolbar and row icons. |
 | `--icon-category` | 20px | Category and subcategory icons. |
@@ -20,6 +20,13 @@ artifact if the owner wants it there.
 | `--dialog-w-wide` | 1080px | Labels, bulk suggestions, diffs. |
 | `--z-panel` | 25 | The detail panel when it floats over the table. |
 | `--z-tooltip` | 65 | Tooltips above dialogs and snackbars. |
+| `--z-window` | 51 | The buttons of the window work over the scrim of a dialog. |
+| `--titlebar-h`, `--winbtn-w`, `--control-h` | 46, 42, 28px | The title bar, from desktopUI. |
+| `--nav-w`, `--nav-item-h`, `--settings-w`, `--settings-h` | 210, 34, 900, 640px | The settings window, from desktopUI. |
+| `--logo-tile` | 56px | The logo in About, from desktopUI. |
+| `--radius-window`, `-panel`, `-control`, `-button` | from Bugra's radii | Corners by what they belong to, so that a theme can have its own shape. |
+
+The colors of the themes come from `docs/design/themes.json` and are generated into `src/styles/themes.css`.
 
 ## Components (`src/components`)
 
@@ -29,7 +36,7 @@ artifact if the owner wants it there.
 | Checkbox | Native input, 3:1 outline, accent fill with a check. |
 | Dialog sizes | `question` (Bugra's), `form` and `wide`; focus moves in before paint, Escape answers the topmost dialog only. |
 | Confirm host | Bugra's dialog for questions, answered through a Promise (B7, B8). Cancel has the focus. |
-| Snackbar stack | Bugra's snackbar, stacked, with an Undo action; warnings stay until closed. |
+| Snackbars | One timed notice, with an Undo action; warnings stay beside it until closed. |
 | Menu | A popover list with arrow keys and Escape. |
 | Tabs | Pill tabs with a count. |
 | Badge | A small pill with a word; status never by color alone. |
@@ -51,7 +58,12 @@ artifact if the owner wants it there.
 | Schematic changes dialog (added) | What a schematic adds to a parts list, with a choice of sheet files. |
 | Picture zoom (added) | Zoom and move for a schematic that is a picture. |
 | Progress bar with Cancel (added) | While labels or the PDF list are made. |
-| Window frame (added) | The frame of Windows in `surface`, `ink` and `line-strong` (`src-tauri/src/frame.rs`). |
+| Title bar (added) | One row with the menu, the pages, the tools and the buttons of the window (`docs/adr/0011-own-title-bar.md`). With the bar of Windows switched on, its frame is in `surface`, `ink` and `line-strong`. |
+| Settings window (added) | Navigation on the left, one section at a time, "Saved as you go" and Done below. The size does not depend on the section. |
+| Theme picker (added) | A radio group of small windows drawn in the colors and corners of each theme. |
+| Command search (added) | A field over a list of commands; the keys or the place of each on the right. |
+| Update panel, release notes (added) | One state at a time with one filled button for the step ahead. The notes are shown as text only. |
+| Tips (added) | Three sentences on the empty inventory, closed once. |
 | Browser extension section (added) | Numbered steps, the path of the folder and a switch in the settings. |
 | Menu of the extension (added) | A switch for the panel and one for each shop, in the tokens of the app. |
 

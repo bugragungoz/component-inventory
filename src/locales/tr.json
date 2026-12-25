@@ -41,7 +41,12 @@
     "noMatch": "Eşleşen kategori yok."
   },
   "about": {
-    "github": "GitHub'daki proje"
+    "github": "GitHub'daki proje",
+    "version": "Sürüm {version}, MIT lisansı",
+    "what": "Elektronik parçaların envanterini bilgisayarınızda tutar; mağaza siparişlerini, PDF ve Excel dosyalarını okur.",
+    "details": "Teknik bilgiler",
+    "themes": "Temaların kaynakları",
+    "madeWith": "Rust, Tauri ve Preact ile yapıldı. Siparişlerini okuduğu mağaza ve markalarla bağlantısı yoktur."
   },
   "startup": {
     "title": "Envanter açılamadı",
@@ -73,13 +78,35 @@
     "lastBackup": "Yedek {time}",
     "syncOn": "Drive eşitleme açık",
     "syncOther": "Drive klasöründe başka bir envanter var",
-    "backupFailed": "Yedek alınamadı"
+    "backupFailed": "Yedek alınamadı",
+    "newer": "{version} sürümü var"
   },
   "update": {
-    "available": "{version} sürümü çıktı.",
-    "download": "İndir",
-    "current": "En yeni sürümü kullanıyorsunuz ({version}).",
-    "failed": "Güncelleme denetlenemedi. İnternet bağlantısını kontrol edin."
+    "available": "Component Inventory {version} sürümü var.",
+    "download": "Güncellemeyi indir",
+    "current": "Bu en yeni sürüm (sorulduğu saat: {time}).",
+    "look": "Yeni sürüm var mı bak",
+    "availableFrom": "{date} tarihli Component Inventory {version} sürümü var.",
+    "page": "Sürüm sayfası",
+    "allVersions": "Tüm sürümler",
+    "loading": "{version} iniyor: {total} MB içinden {done} MB",
+    "loadingLabel": "İndirme",
+    "ready": "{version} sürümü indi ve denetlendi.",
+    "readyBody": "Uygulama kapanır, Windows izin sorabilir ve yeni sürüm kendiliğinden açılır. Bu sırada uygulamayı siz açmayın. Parçalarınız ve ayarlarınız durur.",
+    "install": "Kapat ve güncelle",
+    "onlyPage": "Bu kopya bir kurulum dosyasıyla kurulmamış, bu yüzden kendini güncelleyemez. Yeni sürümü sayfasından indirin.",
+    "errors": {
+      "network": "Yeni sürüme ulaşılamadı. İnternet bağlantısına bakıp yeniden deneyin.",
+      "checksum": "Dosya eksik ya da bozuk indi ve kullanılmadı. Yeniden indirin.",
+      "disk": "Dosya kaydedilemedi. Diskte yer açıp yeniden deneyin.",
+      "other": "Güncelleme yapılamadı. Bu sürüm olduğu gibi duruyor; yenisini sayfasından indirin.",
+      "cancelled": "Kurulum iptal edildi.",
+      "busy": "Bir güncelleme zaten sürüyor. Biraz bekleyip yeniden deneyin.",
+      "not_found": "Kurulum dosyası artık yerinde değil. Yeniden aramak için tekrar deneyin.",
+      "not_started": "Kurulum başlatılamadı. Bir virüs tarayıcısı engelliyor olabilir. Yeniden deneyin ya da yeni sürümü sayfasından indirin."
+    },
+    "notInstalled": "{version} sürümü kurulmadı. {reason}",
+    "noInstaller": "Uygulama bu sürümde bu kopyaya uygun bir kurulum dosyası bulamadı. Sürümün sayfasına bakın."
   },
   "table": {
     "label": "Parçalar",
@@ -174,7 +201,9 @@
     "restoredSkipped": {
       "one": "{count} parça geri getirilemedi: kodu artık başka bir parçada.",
       "other": "{count} parça geri getirilemedi: kodu artık başka bir parçada."
-    }
+    },
+    "bodyUsedOne": "Bu parça bir projenin parça listesinde; oradan da silinir.",
+    "bodyHiddenOne": "Şu anki listede değil."
   },
   "detail": {
     "label": "{code} ayrıntıları",
@@ -304,7 +333,8 @@
     "select": "Satırı seç",
     "delete": "Parçayı sil",
     "close": "Paneli veya pencereyi kapat",
-    "help": "Bu listeyi göster"
+    "help": "Bu listeyi göster",
+    "undo": "Son değişikliği geri al"
   },
   "labels": {
     "title": {
@@ -551,7 +581,8 @@
     "taken": {
       "one": "{name} için stoktan {count} adet düşüldü.",
       "other": "{name} için stoktan {count} adet düşüldü."
-    }
+    },
+    "lineThereAgain": "{code} yeniden listede. O satır olduğu gibi bırakıldı."
   },
   "schematic": {
     "emptyTitle": "Şema yok",
@@ -989,18 +1020,13 @@
     "choose": "Klasör seç",
     "clear": "Temizle",
     "language": {
-      "title": "Dil ve görünüm",
       "label": "Dil",
       "unreviewed": "henüz gözden geçirilmedi",
       "unreviewedNote": "Bu çeviri henüz anadili olan biri tarafından kontrol edilmedi. Düzeltmeler GitHub'da memnuniyetle karşılanır."
     },
     "theme": {
       "label": "Tema",
-      "system": "Windows ile aynı",
-      "dark": "Koyu",
-      "light": "Açık",
-      "switchLight": "Açık temaya geç",
-      "switchDark": "Koyu temaya geç"
+      "system": "Windows ile aynı"
     },
     "parts": {
       "title": "Parçalar",
@@ -1012,7 +1038,8 @@
       "storagePlaceHint": "Parçanın durduğu yer (çekmece, kutu, raf). Kullandığınızda görünür.",
       "placeAuto": "Kullanılınca göster",
       "placeShow": "Her zaman göster",
-      "placeHide": "Gizle"
+      "placeHide": "Gizle",
+      "hint": "Yeni parçanın başlangıç değerleri ve stok uyarısının sınırı."
     },
     "backups": {
       "title": "Yedekler",
@@ -1025,7 +1052,9 @@
     },
     "export": {
       "title": "Dışa aktarma klasörü",
-      "none": "Seçilmedi: kaydetme penceresi her seferinde sorar."
+      "none": "Seçilmedi: kaydetme penceresi her seferinde sorar.",
+      "signature": "PDF listesinde geliştiricinin imzası",
+      "signatureHint": "Her sayfanın altında \"bugra, github.com/bugragungoz\" yazar. Uygulamanın adı ve dosya bilgileri her zaman kalır."
     },
     "drive": {
       "title": "Google Drive eşitleme",
@@ -1067,21 +1096,19 @@
       "delete": "Sütunu sil"
     },
     "updates": {
-      "title": "Güncellemeler",
-      "auto": "Açılışta yeni sürümü denetle",
-      "hint": "Yalnızca bir bildirim gösterilir; kendiliğinden hiçbir şey indirilmez.",
-      "now": "Şimdi denetle"
+      "auto": "Açılışta yeni sürüme bak",
+      "hint": "Yalnızca sorar; siz tıklamadan bir şey inmez. Kapalıyken kendiliğinden hiç sormaz."
     },
     "about": {
       "title": "Hakkında",
-      "version": "Sürüm",
       "data": "Veri klasörü",
       "schema": "Veritabanı biçimi",
       "library": "Parça kütüphanesi",
       "libraryOn": "Kullanılabilir",
       "libraryOff": "Bulunamadı",
       "languages": "Diller",
-      "translate": "Çeviriye yardım et"
+      "translate": "Çeviriye yardım et",
+      "hint": "Sürüm, güncelleme ve tuşlar."
     },
     "extension": {
       "title": "Tarayıcı eklentisi",
@@ -1097,7 +1124,23 @@
       "open": "Klasörü aç",
       "update": "Uygulama güncellenince eklenti de yenilenir. Tarayıcı yenisini bir sonraki açılışında ya da eklenti kartındaki yenile düğmesine basınca alır.",
       "missing": "Uygulamanın bu kopyası eklenti olmadan derlenmiş."
-    }
+    },
+    "saved": "Değiştikçe kaydedilir",
+    "done": "Bitti",
+    "appearance": {
+      "title": "Görünüm",
+      "hint": "Tema, boyut, pencere ve dil."
+    },
+    "window": {
+      "title": "Pencere",
+      "size": "Arayüz boyutu",
+      "percent": "%{n}",
+      "ownBar": "Uygulamanın kendi başlık çubuğu",
+      "ownBarHint": "Kapalıyken araç çubuğunun üstünde Windows başlık çubuğu durur.",
+      "fill": "Açılışta ekranı kapla",
+      "fillHint": "Kapalıyken son boyutu ve yeriyle açılır."
+    },
+    "kept": "{label}: yazdığınız değer kullanılamıyor, {value} olarak kaldı."
   },
   "field": {
     "part_code": "Parça kodu",
@@ -1453,5 +1496,60 @@
       "one": "{count} parça saklama yerinden çıkarıldı.",
       "other": "{count} parça saklama yerlerinden çıkarıldı."
     }
+  },
+  "window": {
+    "minimize": "Küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Önceki boyut",
+    "close": "Kapat",
+    "fullscreen": "Tam ekran",
+    "larger": "Arayüzü büyüt",
+    "smaller": "Arayüzü küçült",
+    "usual": "Arayüz %100"
+  },
+  "menu": {
+    "open": "Menüyü aç",
+    "guide": "Kullanım kılavuzu",
+    "quit": "Çık",
+    "nothingToUndo": "Geri alınacak bir şey yok."
+  },
+  "commands": {
+    "title": "Komut ara",
+    "placeholder": "Komut ya da ayar yazın",
+    "none": "Eşleşen komut yok. Başka bir sözcük deneyin.",
+    "page": "Sayfa",
+    "current": "Kullanılıyor",
+    "words": {
+      "theme": "koyu açık renk görünüm gece gündüz",
+      "size": "yakınlaştırma ölçek yazı büyük küçük",
+      "window": "pencere kapla başlık çubuğu tam ekran",
+      "language": "dil çeviri türkçe ingilizce",
+      "drive": "google bulut eşitleme kopya",
+      "extension": "tarayıcı chrome brave edge mağaza uzantı",
+      "about": "sürüm lisans yapan",
+      "add": "yeni parça bileşen",
+      "import": "aç sipariş excel pdf csv içe aktar",
+      "export": "kaydet excel csv pdf json dışa aktar",
+      "projects": "bom şematik malzeme listesi",
+      "backups": "geri yükle kopya",
+      "update": "güncelleme yükselt"
+    }
+  },
+  "tips": {
+    "title": "Bilmekte fayda var",
+    "commands": "Ctrl+K komutları ve ayarları adıyla bulur.",
+    "import": "Siparişi (PDF, Excel, CSV) İçe aktar sayfasına bırakın; eklenmeden önce siz gözden geçirirsiniz.",
+    "undo": "Ctrl+Z sildiğinizi geri getirir.",
+    "done": "Anladım"
+  },
+  "unsaved": {
+    "title": "Kapatılsın ve değişiklikler kaybolsun mu?",
+    "form": "Parça formuna yazdıklarınız kaydedilmedi.",
+    "review": {
+      "one": "İçe aktarma incelemesinde {count} satırı değiştirdiniz; bunlar henüz içe aktarılmadı.",
+      "other": "İçe aktarma incelemesinde {count} satırı değiştirdiniz; bunlar henüz içe aktarılmadı."
+    },
+    "confirm": "Yine de kapat",
+    "keep": "Çalışmaya devam et"
   }
 }

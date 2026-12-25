@@ -5,7 +5,7 @@ mod common;
 use inventory_core::api::{self, *};
 use inventory_core::components::{ComponentPatch, MergeGroup};
 use inventory_core::imports::{ImportMode, ImportRequest, ImportRow};
-use inventory_core::model::ComponentInput;
+use inventory_core::model::{BomLink, ComponentInput};
 use inventory_core::projects::{BomLineInput, ProjectPatch};
 use inventory_core::{ApiError, Core};
 use serde_json::json;
@@ -385,4 +385,126 @@ fn steps_are_undone_one_after_another() {
     api::adjust_quantity(&core, AdjustArgs { id, delta: 1 }).unwrap();
     assert!(undo(&step).is_err());
     assert_eq!(count(), 100);
+}
+
+fn undo_step(core: &Core, d: &CountResult) -> bool {
+    api::undo_bulk(core, UndoBulkArgs { backup_file: d.backup_file.clone(), generation: d.generation }).is_ok()
+}
+
+fn put_in_box(core: &Core, id: i64) -> CountResult {
+    let patch = ComponentPatch { id, location: Some("BOX".into()), ..Default::default() };
+    api::apply_bulk(core, BulkArgs { patches: vec![patch], reason: "place".into(), ..Default::default() }).unwrap()
+}
+
+fn line(project_id: i64, component_id: i64, required_qty: i64) -> BomLineInput {
+    BomLineInput { project_id, component_id, required_qty, ..Default::default() }
+}
+
+/// Every kind of delete: what it takes away and its undo. `between` runs before the undo.
+fn delete_and_undo(core: &Core, kind: &str, parts: &[i64], project_id: i64, between: impl FnOnce()) {
+    let ids = |ids: &[i64]| IdsArgs { ids: ids.to_vec() };
+    match kind {
+        "part" | "parts" => {
+            let snapshot = api::delete_components(core, ids(if kind == "part" { &parts[..1] } else { parts })).unwrap();
+            between();
+            api::restore_components(core, RestoreComponentsArgs { snapshot }).unwrap();
+        }
+        "project" => {
+            let snapshot = api::delete_project(core, IdArgs { id: project_id }).unwrap();
+            between();
+            api::restore_project(core, RestoreProjectArgs { snapshot }).unwrap();
+        }
+        "line" => {
+            let id = api::list_bom(core, IdArgs { id: project_id }).unwrap()[0].id;
+            let line = api::delete_bom_line(core, IdArgs { id }).unwrap();
+            between();
+            assert!(api::restore_bom_line(core, RestoreBomLineArgs { line }).unwrap());
+        }
+        _ => {
+            let done = api::add_bom_lines(core, AddBomLinesArgs { lines: vec![line(project_id, parts[1], 3)] }).unwrap();
+            between();
+            let args = RestoreBomLinesArgs { project_id, added: vec![parts[1]], generation: done.generation, ..Default::default() };
+            api::restore_bom_lines(core, args).unwrap();
+        }
+    }
+}
+
+#[test]
+fn a_step_before_an_undone_delete_can_still_be_undone() {
+    for kind in ["part", "parts", "project", "line", "schematic"] {
+        let (_d, core) = common::fresh();
+        let parts = [add(&core, "A", "ICs", 10), add(&core, "B", "ICs", 5)];
+        let project = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+        api::upsert_bom_line(&core, UpsertBomArgs { line: line(project, parts[0], 2) }).unwrap();
+        let places = || api::list_components(&core, NoArgs {}).unwrap().into_iter().map(|c| (c.id, c.location)).collect::<Vec<_>>();
+        let rows = || (everything(&core), places(), api::list_bom(&core, IdArgs { id: project }).unwrap());
+        let before = rows();
+        let step = put_in_box(&core, parts[1]);
+        let after = rows();
+        delete_and_undo(&core, kind, &parts, project, || assert!(!undo_step(&core, &step), "{kind}: not over the delete"));
+        assert_eq!(rows(), after, "{kind}: with the old ids");
+        // Twice: the second one builds on the first.
+        delete_and_undo(&core, kind, &parts, project, || {});
+        assert!(undo_step(&core, &step), "{kind}");
+        assert_eq!(rows(), before, "{kind}");
+    }
+}
+
+#[test]
+fn anything_written_beside_an_undone_delete_still_stops_an_earlier_undo() {
+    for kind in ["part", "parts", "project", "line", "schematic"] {
+        for when in ["before the delete", "before its undo", "after its undo"] {
+            let (_d, core) = common::fresh();
+            let parts = [add(&core, "A", "ICs", 10), add(&core, "B", "ICs", 5)];
+            let other = add(&core, "C", "ICs", 1);
+            let project = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+            api::upsert_bom_line(&core, UpsertBomArgs { line: line(project, parts[0], 2) }).unwrap();
+            let step = put_in_box(&core, parts[1]);
+            let work = |now: &str| {
+                if now == when {
+                    api::adjust_quantity(&core, AdjustArgs { id: other, delta: 1 }).unwrap();
+                }
+            };
+            work("before the delete");
+            delete_and_undo(&core, kind, &parts, project, || work("before its undo"));
+            work("after its undo");
+            assert!(!undo_step(&core, &step), "{kind}, {when}");
+            assert_eq!(api::get_component(&core, IdArgs { id: other }).unwrap().component.quantity, 2, "{kind}, {when}");
+        }
+    }
+}
+
+#[test]
+fn a_line_that_is_on_the_list_again_is_left_alone_by_the_undo_of_its_removal() {
+    let (_d, core) = common::fresh();
+    let part = add(&core, "10K", "Resistors", 100);
+    let project = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+    let put = |n| api::upsert_bom_line(&core, UpsertBomArgs { line: line(project, part, n) }).unwrap();
+    let removed = api::delete_bom_line(&core, IdArgs { id: put(10).id }).unwrap();
+    put(4);
+    assert!(!api::restore_bom_line(&core, RestoreBomLineArgs { line: removed }).unwrap());
+    let bom = api::list_bom(&core, IdArgs { id: project }).unwrap();
+    assert_eq!(bom.iter().map(|l| l.required_qty).collect::<Vec<_>>(), [4]);
+}
+
+#[test]
+fn a_schematic_is_taken_back_by_part_and_without_the_lines_that_are_gone() {
+    let (_d, core) = common::fresh();
+    let [a, b, c] = ["A", "B", "C"].map(|code| add(&core, code, "ICs", 10));
+    let project = api::create_project(&core, CreateProjectArgs { name: "Amp".into() }).unwrap().id;
+    let bom = || api::list_bom(&core, IdArgs { id: project }).unwrap();
+    api::add_bom_lines(&core, AddBomLinesArgs { lines: vec![line(project, a, 7), line(project, b, 8)] }).unwrap();
+    let lines: Vec<BomLink> = bom()
+        .iter()
+        .map(|r| BomLink { component_id: r.component_id, required_qty: r.required_qty, note: r.note.clone(), ..Default::default() })
+        .collect();
+    let noted = |id, n| BomLineInput { note: "R1".into(), ..line(project, id, n) };
+    let done = api::add_bom_lines(&core, AddBomLinesArgs { lines: vec![noted(a, 1), noted(b, 1), noted(c, 1)] }).unwrap();
+    // A is removed and typed in again, so its line has another id; B is removed for good.
+    for r in bom().iter().filter(|r| r.component_id != c) {
+        api::delete_bom_line(&core, IdArgs { id: r.id }).unwrap();
+    }
+    api::upsert_bom_line(&core, UpsertBomArgs { line: line(project, a, 2) }).unwrap();
+    api::restore_bom_lines(&core, RestoreBomLinesArgs { project_id: project, lines, added: vec![c], generation: done.generation }).unwrap();
+    assert_eq!(bom().iter().map(|r| (r.component_id, r.required_qty, r.note.as_str())).collect::<Vec<_>>(), [(a, 7, "")]);
 }

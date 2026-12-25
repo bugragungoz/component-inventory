@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ROOT, startHarness } from '../harness.mjs';
-import { check, confirmDialog, finish, part, scenario, toastText } from '../scenario.mjs';
+import { becomes, check, confirmDialog, finish, openSettings, part, scenario, toastText } from '../scenario.mjs';
 
 await scenario('backups: make, compare, restore with Cancel, undo the restore', { locale: 'en-US' }, async (h) => {
   const { page } = h;
@@ -23,11 +23,20 @@ await scenario('backups: make, compare, restore with Cancel, undo the restore', 
   check('Cancel does not restore (B8)', (await h.call('list_components', {}))[0].quantity === 15);
   await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await confirmDialog(h).locator('[data-confirm]').click();
-  await page.waitForTimeout(800);
-  check('Restore brings the backup back', (await h.call('list_components', {}))[0].quantity === 10);
+  check('Restore brings the backup back', await becomes(async () => (await h.call('list_components', {}))[0].quantity === 10));
   await page.locator('.snackbar-action', { hasText: 'Undo' }).click();
-  await page.waitForTimeout(800);
-  check('Undo of the restore brings the newer data back', (await h.call('list_components', {}))[0].quantity === 15);
+  check('Undo of the restore brings the newer data back', await becomes(async () => (await h.call('list_components', {}))[0].quantity === 15));
+
+  await page.getByRole('button', { name: 'Restore', exact: true }).last().click();
+  await confirmDialog(h).locator('[data-confirm]').click();
+  await page.locator('.bg-snackbar', { hasText: 'Backup restored.' }).waitFor();
+  await h.call('save_component', { component: part('NEWWORK') });
+  await page.keyboard.press('Control+z');
+  const refused = page.locator('.bg-snackbar', { hasText: 'cannot be undone here' });
+  check('after new work the restore is not undone, and the backups are offered', await refused.waitFor({ timeout: 3000 }).then(() => true, () => false)
+    && await refused.getByRole('button', { name: 'Backups' }).count() === 1, (await page.locator('.snackbars').innerText()).replace(/\s+/g, ' '));
+  const now = (await h.call('list_components', {})).map((c) => c.part_code).sort().join(', ');
+  check('the new work is still there', now === 'BC547, NEWWORK', now);
 });
 
 await scenario('the owner\'s old database opens, migrated, with a copy kept', {
@@ -48,7 +57,7 @@ await scenario('the owner\'s old database opens, migrated, with a copy kept', {
   });
   await h.open();
   const s = await h.call('get_settings', {});
-  check("the old app's settings are carried over once", s.legacy_imported && s.language === 'tr' && s.theme === 'light' && s.default_quantity === 5
+  check("the old app's settings are carried over once", s.legacy_imported && s.language === 'tr' && s.theme === 'bugra-light' && s.default_quantity === 5
     && s.low_stock_threshold === 3 && s.form_mode === 'simple' && s.drive_base_name === 'Envanterim', JSON.stringify({ ...s, table_columns: undefined }));
   check('every old part is listed', await page.locator('.tr').count() === 10);
   check('the migration toast offers the backups', (await toastText(h)).includes('yeni biçime'));
@@ -71,7 +80,7 @@ await scenario('Google Drive copy: choose a folder, turn it on, write now', { lo
   await h.call('save_component', { component: part('NE555', { quantity: 3 }) });
   const folder = fs.mkdtempSync(path.join(h.state.outDir, 'drive-'));
   await h.open();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(h, 'drive');
   const drive = page.locator('section[aria-labelledby="settings-drive"]');
   check('Drive cannot be turned on before a folder is chosen', await drive.getByRole('switch').isDisabled());
   h.state.nextFolder = folder;
@@ -118,7 +127,7 @@ await scenario('a new computer and the Drive folder of the old one', { locale: '
   await h.call('save_component', { component: part('BC547') });
   await h.call('set_folder_for_test', { kind: 'drive', path: folder });
   await h.open();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettings(h, 'drive');
   const drive = page.locator('section[aria-labelledby="settings-drive"]');
   await drive.getByRole('switch').click();
   const note = drive.getByRole('alert');
@@ -138,6 +147,13 @@ await scenario('a new computer and the Drive folder of the old one', { locale: '
   await page.locator('.bg-snackbar', { hasText: 'Inventory loaded' }).getByRole('button', { name: 'Undo' }).click();
   await page.locator('.bg-snackbar', { hasText: 'Restore undone.' }).waitFor({ timeout: 8000 });
   check('Undo brings back what this computer had', await codes() === 'BC547', await codes());
+
+  await h.call('save_component', { component: part('BEFORE') });
+  await h.call('load_drive_copy', {}).then(async (done) => {
+    await h.call('save_component', { component: part('NEWWORK') });
+    const refused = await h.call('undo_bulk', { backup_file: done.safety_backup.file_name, generation: done.generation }).then(() => 'undone', (e) => e.code);
+    check('a loaded copy is not undone over new work', refused === 'conflict' && (await codes()).includes('NEWWORK'), `${refused}: ${await codes()}`);
+  });
 });
 
 await scenario('an automatic backup that fails is said, and the status bar keeps saying it', { locale: 'en-US' }, async (h) => {
@@ -166,10 +182,24 @@ await scenario('a damaged database: try again, open the folder, go back to a bac
   await page.waitForTimeout(300);
   check('trying again asks the app to open the database again', h.state.calls.includes('retry_startup') && await page.locator('.startup-error').count() === 1);
   h.state.afterRestore = { ok: true, error: null, data_dir: 'C:/data', backups: [] };
+  await h.call('update_settings', { patch: { own_title_bar: false, interface_size: 125 } });
   check('both backups are offered', await page.locator('.startup-backups li').count() === 2);
   await page.locator('.startup-backups li').nth(1).getByRole('button', { name: 'Restore' }).click();
   await page.waitForSelector('.app', { timeout: 8000 });
   check('the chosen backup is restored and the app opens', h.state.restoredAtStartup === 'backup_20261222_101500-manual.db', h.state.restoredAtStartup);
+  check('the window takes the settings of that database', h.state.window.includes('size 125, own bar false'), h.state.window.join());
+});
+
+await scenario('many backups on the startup screen in the smallest window', { locale: 'en-US', viewport: { width: 960, height: 600 }, startup: broken([23, 22, 21, 20, 19].map((d) => copyOf(d, 'auto'))) }, async (h) => {
+  const { page } = h;
+  await h.open();
+  const top = await page.locator('.startup-error h1').boundingBox();
+  check('the top is in view', top.y >= 46, top.y);
+  await page.mouse.move(480, 300);
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  const last = await page.locator('.startup-backups li button').last().boundingBox();
+  check('the wheel reaches the last backup', last.y + last.height <= 600, last.y + last.height);
 });
 
 finish('data');

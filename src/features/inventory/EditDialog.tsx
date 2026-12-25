@@ -3,7 +3,7 @@
  * While the part code is typed, the parts library and the built-in rules offer what they know; the
  * owner decides whether to use it. Quantities are read in the UI language's number format.
  */
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../../api/commands';
 import type { AppError } from '../../api/invoke';
 import type { Component, ComponentInput, LibraryPart } from '../../api/types';
@@ -23,6 +23,7 @@ import { categoryTree, components, customColumns, showStoragePlace, storagePlace
 import { saveSettings, settings } from '../../state/settings';
 import { toast } from '../../state/toasts';
 import { editing, newPartDraft, openPart } from '../../state/ui';
+import { watchUnsaved } from '../../state/unsaved';
 import { adjustQuantity, blankInput, findByCode, MAX_QUANTITY, savePart, toInput } from './actions';
 import { attrLabel, categoryLabel, errorMessage, fieldLabel, isNumberParameter, storedCategory, storedSubcategory, optionLabel, subcategoryLabel } from './labels';
 import { useImage } from './useImage';
@@ -262,6 +263,9 @@ export function EditDialog({ target }: { target: Component | 'new' }) {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  useEffect(() => watchUnsaved(() => (dirtyRef.current ? t('unsaved.form') : null)), []);
 
   const close = async () => {
     if (busy) return;

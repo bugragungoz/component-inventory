@@ -16,7 +16,7 @@ const noBlockingDialogs = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'docs/design/bugra/**', 'extension/dist/**', 'src-tauri/**', 'target/**', 'node_modules/**', 'src/styles/tokens.css'] },
+  { ignores: ['dist/**', 'docs/design/bugra/**', 'docs/design/desktop-ui/**', 'extension/dist/**', 'src-tauri/**', 'target/**', 'node_modules/**', 'src/styles/tokens.css'] },
   {
     files: ['**/*.{js,mjs}'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.browser, ...globals.node } },

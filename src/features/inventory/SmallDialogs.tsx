@@ -244,30 +244,44 @@ export function ColumnsDialog() {
   );
 }
 
+/** The first nine are the ones that About lists. */
 const SHORTCUTS: Array<[string[], string]> = [
+  [['Ctrl', 'K'], 'commands.title'],
+  [['Ctrl', ','], 'nav.settings'],
   [['Ctrl', 'F'], 'shortcuts.search'],
-  [['/'], 'shortcuts.search'],
   [['Ctrl', 'N'], 'shortcuts.add'],
   [['Ctrl', 'I'], 'shortcuts.import'],
+  [['Ctrl', 'E'], 'inventory.export'],
+  [['Ctrl', 'Z'], 'shortcuts.undo'],
+  [['F11'], 'window.fullscreen'],
+  [['F1'], 'shortcuts.help'],
+  [['Ctrl', '+'], 'window.larger'],
+  [['Ctrl', '-'], 'window.smaller'],
+  [['Ctrl', '0'], 'window.usual'],
   [['↑', '↓'], 'shortcuts.move'],
   [['Enter'], 'shortcuts.open'],
   [['Space'], 'shortcuts.select'],
   [['Delete'], 'shortcuts.delete'],
   [['Esc'], 'shortcuts.close'],
-  [['?'], 'shortcuts.help'],
 ];
+
+export function ShortcutList({ most = false }: { most?: boolean }) {
+  return (
+    <dl class="shortcut-list">
+      {(most ? SHORTCUTS.slice(0, 9) : SHORTCUTS).map(([keys, label]) => (
+        <div class="kv" key={keys.join('+')}>
+          <dt>{keys.map((k, i) => <span key={k}>{i ? ' ' : ''}<Kbd>{k}</Kbd></span>)}</dt>
+          <dd>{t(label)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export function ShortcutsDialog() {
   return (
     <Dialog title={t('shortcuts.title')} onClose={() => { shortcutsOpen.value = false; }} size="question">
-      <dl class="shortcut-list">
-        {SHORTCUTS.map(([keys, label]) => (
-          <div class="kv" key={keys.join('+')}>
-            <dt>{keys.map((k, i) => <span key={k}>{i ? ' ' : ''}<Kbd>{k}</Kbd></span>)}</dt>
-            <dd>{t(label)}</dd>
-          </div>
-        ))}
-      </dl>
+      <ShortcutList />
     </Dialog>
   );
 }

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Fails when a locale file drifts from English: a missing or extra key, other {placeholders}, a
 // plural form the language needs but does not have, a missing _meta, typographic characters the
-// Bugra content rules forbid ("..." not the ellipsis character, "-" not dashes), or a t('key') in
-// the code that English does not define.   npm run check:locales
+// Bugra content rules forbid ("..." not the ellipsis character, "-" not dashes), a second word for
+// something that has one, or a t('key') in the code that English does not define.   npm run check:locales
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,12 @@ const root = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const dir = path.join(root, 'src/locales');
 const FORMS = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
 const isPlural = (v) => v && typeof v === 'object' && Object.keys(v).length > 0 && Object.keys(v).every((k) => FORMS.has(k)) && 'other' in v;
+
+/** The word on the left names the same thing as the one on the right, which the rest of the file uses. */
+const OTHER_WORDS = {
+  de: [[/\bThem(a|en)\b/, 'Design']],
+  ru: [[/программ[ауы](?![а-яё])/i, 'приложение']],
+};
 
 function flatten(obj, prefix = '', out = {}) {
   for (const [k, v] of Object.entries(obj)) {
@@ -60,6 +66,7 @@ for (const f of files) {
     for (const s of texts) {
       if (!String(s).trim()) errors.push(`${f}: ${key} is empty`);
       if (/[…–—]/.test(s)) errors.push(`${f}: ${key} uses a typographic ellipsis or dash; write "..." and "-"`);
+      for (const [wrong, right] of OTHER_WORDS[code] ?? []) if (wrong.test(s)) errors.push(`${f}: ${key} has another word for "${right}"`);
       if (s !== String(s).trim()) errors.push(`${f}: ${key} starts or ends with a space`);
     }
   }

@@ -8,6 +8,7 @@ export function ConfirmHost() {
   if (!req) return null;
   return (
     <Dialog
+      key={req.id}
       title={req.title}
       size="question"
       onClose={() => req.resolve(false)}

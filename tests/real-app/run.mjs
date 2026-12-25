@@ -57,6 +57,11 @@ const check = (name, cond, extra = '') => {
   console.log(cond ? 'ok  ' : 'FAIL', '|', name, extra ? `| ${extra}` : '');
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits until something is so, as long as a slow runner may need; false when it never is. */
+const becomes = async (test, ms = 15_000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (await test()) return true;
+  return !!(await test());
+};
 const shot = (page, name) => page.screenshot({ path: path.join(shots, `${name}.png`) }).catch(() => {});
 
 /** Reads the app's database next to the running app (SQLite allows readers while it writes). */
@@ -207,7 +212,7 @@ await part('first start on an empty profile', async (keep) => {
     const size = await s.page.evaluate(() => [outerWidth, screen.availWidth, innerHeight, screen.availHeight]);
     check('the window opens maximized', size[0] >= size[1] && size[2] > size[3] * 0.8, size.join());
   }
-  check('the empty inventory says what to do', await s.page.locator('.empty-state').first().isVisible());
+  check('the empty inventory says what to do', await becomes(() => s.page.locator('.empty-state').first().isVisible()));
   check('a database was created in the data folder', fs.existsSync(dbFile));
   const backups = fs.existsSync(path.join(dataDir, 'backups')) ? fs.readdirSync(path.join(dataDir, 'backups')) : [];
   check('a new database needs no migration copy', !backups.some((f) => f.startsWith('pre-migration')), backups.join(', '));
@@ -261,16 +266,48 @@ await part('the old database, questions, backups, a deep link and single instanc
   check('a copy of the old file was kept before the migration', backups.some((f) => f.startsWith('pre-migration-v0')), backups.join(', '));
   await shot(page, 'inventory');
 
-  // Delete through the in-app question: Cancel must keep the part (B7, B8).
+  // Delete acts at once; Ctrl+Z brings the part back.
   const first = page.locator('.tr').first();
   const code = (await first.locator('.code-cell').innerText()).trim();
+  const stored = () => query('SELECT COUNT(*) AS n FROM components WHERE part_code = ?', code)[0].n;
   await first.click();
   await page.locator('.detail-actions .bg-btn-danger').click();
-  await page.waitForSelector('.bg-dialog-question');
-  await shot(page, 'delete-question');
-  await page.locator('.bg-dialog-question [data-cancel]').click();
-  await page.waitForSelector('.bg-dialog-question', { state: 'detached' });
-  check('Cancel in the delete question keeps the part (B7, B8)', query('SELECT COUNT(*) AS n FROM components WHERE part_code = ?', code)[0].n === 1);
+  await page.locator('.snackbar-action', { hasText: 'Undo' }).waitFor({ timeout: 5000 });
+  check('Delete takes the part out of the database', stored() === 0);
+  await page.keyboard.press('Control+z');
+  check('Ctrl+Z puts it back', await becomes(() => stored() === 1));
+
+  // The page sizes itself and asks the shell for everything else about the window.
+  const width = () => page.evaluate(() => window.innerWidth);
+  const usual = await width();
+  await page.keyboard.press('Control+=');
+  const grew = await becomes(async () => Math.abs(usual / await width() - 1.1) < 0.02);
+  check('Ctrl and + makes the interface larger', grew, `${usual} -> ${await width()} px wide`);
+  await page.keyboard.press('Control+0');
+  check('Ctrl+0 goes back', await becomes(async () => await width() === usual), `${await width()}`);
+  check('no page of its own scrolls', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight));
+
+  // These cover the screen for a moment: on a runner, or when they are asked for.
+  if (process.env.CI || process.argv.includes('--window')) {
+    const state = () => page.evaluate(() => window.__TAURI_INTERNALS__.invoke('window_state'));
+    const said = (want) => becomes(async () => { const now = await state(); return Object.entries(want).every(([k, v]) => now[k] === v); });
+    const height = () => page.evaluate(() => window.innerHeight);
+    if (!(await state()).maximized) await page.locator('.win-maximize').click();
+    check('the middle button fills the screen', await said({ maximized: true }));
+    await sleep(400);
+    const filled = await height();
+    await page.keyboard.press('F11');
+    check('F11 covers the whole screen', await said({ fullscreen: true }));
+    let whole = [];
+    const covered = await becomes(async () => { whole = await page.evaluate(() => [innerHeight, screen.height]); return Math.abs(whole[0] - whole[1]) <= 1; });
+    check('without a strip where the taskbar was', covered, `${whole[0]} of ${whole[1]}, before ${filled}`);
+    await shot(page, 'fullscreen');
+    await page.keyboard.press('F11');
+    check('F11 again fills the screen as before', await said({ fullscreen: false, maximized: true }));
+    check('with the same height', await becomes(async () => Math.abs(await height() - filled) <= 1), `${await height()} / ${filled}`);
+    await page.locator('.win-maximize').click();
+    check('the middle button goes back to a size with room around it', await said({ maximized: false }));
+  }
 
   // A second copy started by hand hands over to this one and exits.
   const second = spawn(exe, [], { env: ENV, stdio: 'ignore' });
@@ -288,8 +325,7 @@ await part('the old database, questions, backups, a deep link and single instanc
   await page.locator('.nav-item').first().click();
   await page.locator('.tr', { hasText: 'BT139-800E' }).click();
   await page.getByRole('button', { name: 'Add one' }).click();
-  await sleep(500);
-  check('the stepper writes to the database', quantityOf('BT139-800E') === before + 1, `${before} -> ${quantityOf('BT139-800E')}`);
+  check('the stepper writes to the database', await becomes(() => quantityOf('BT139-800E') === before + 1), `${before} -> ${quantityOf('BT139-800E')}`);
   await page.locator('.nav-item').nth(3).click(); // Backups (the migration toast has a Backups button too)
   await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await page.locator('.bg-dialog-question [data-cancel]').click();
@@ -298,12 +334,10 @@ await part('the old database, questions, backups, a deep link and single instanc
   await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await page.locator('.bg-dialog-question [data-confirm]').click();
   await page.waitForSelector('.bg-dialog-question', { state: 'detached' });
-  await sleep(1500);
-  check('Restore brings the backup back', quantityOf('BT139-800E') === before, String(quantityOf('BT139-800E')));
+  check('Restore brings the backup back', await becomes(() => quantityOf('BT139-800E') === before), String(quantityOf('BT139-800E')));
   await shot(page, 'restored');
   await page.locator('.snackbar-action', { hasText: 'Undo' }).last().click();
-  await sleep(1500);
-  check('Undo of the restore brings the newer data back', quantityOf('BT139-800E') === before + 1, String(quantityOf('BT139-800E')));
+  check('Undo of the restore brings the newer data back', await becomes(() => quantityOf('BT139-800E') === before + 1), String(quantityOf('BT139-800E')));
 
   // A deep link while the app runs: Windows starts a second copy, single-instance hands the link
   // to this one, and the review screen opens.
@@ -318,12 +352,11 @@ await part('the old database, questions, backups, a deep link and single instanc
     await shot(page, 'deep-link-review');
     await page.getByRole('button', { name: /Import 1 line/ }).click();
     await page.getByRole('heading', { name: 'Imported' }).waitFor({ timeout: 15_000 });
-    check('the import adds 100 pieces to the inventory', totalPieces() === pieces + 100, `${pieces} -> ${totalPieces()}`);
+    check('the import adds 100 pieces to the inventory', await becomes(() => totalPieces() === pieces + 100), `${pieces} -> ${totalPieces()}`);
     await page.getByRole('button', { name: 'Import another file' }).click();
     await page.locator('.import-history').getByRole('button', { name: 'Undo import' }).first().click();
     await page.locator('.bg-dialog-question [data-confirm]').click();
-    await sleep(1500);
-    check('Undo import puts the count back', totalPieces() === pieces, String(totalPieces()));
+    check('Undo import puts the count back', await becomes(() => totalPieces() === pieces), String(totalPieces()));
   }
   return s;
 });

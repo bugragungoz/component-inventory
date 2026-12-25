@@ -9,6 +9,10 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   checked?: boolean;
+  /** The keys that do the same, shown at the end of the line. */
+  keys?: string;
+  /** Why it cannot be used, or more about it. */
+  title?: string | undefined;
 }
 
 interface MenuProps {
@@ -35,8 +39,9 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
     const onDoc = (e: MouseEvent) => {
       if (!list.current?.contains(e.target as Node) && !triggerEl()?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    // On the way down: a press on the free room of the title bar moves the window and gets no further.
+    window.addEventListener('mousedown', onDoc, true);
+    return () => window.removeEventListener('mousedown', onDoc, true);
   }, [open]);
   const onKey = (e: KeyboardEvent) => {
     const els = [...(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
@@ -56,7 +61,7 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
     }
   };
   return (
-    <div class="menu-wrap" ref={wrap}>
+    <div class="menu-wrap" ref={wrap} onFocusOut={(e) => { if (e.relatedTarget && !wrap.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       {trigger({ onClick: () => setOpen(!open), 'aria-haspopup': 'menu', 'aria-expanded': open })}
       {open ? (
         <div ref={list} class={`menu menu-${align}`} role="menu" aria-label={label} onKeyDown={onKey}>
@@ -70,6 +75,8 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
                 role={it.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
                 aria-checked={it.checked}
                 aria-disabled={it.disabled || undefined}
+                aria-keyshortcuts={it.keys?.replace('Ctrl', 'Control')}
+                title={it.title}
                 class={['menu-item', it.danger && 'is-danger'].filter(Boolean).join(' ')}
                 onClick={() => {
                   if (it.disabled) return;
@@ -79,7 +86,8 @@ export function Menu({ label, items, trigger, align = 'end' }: MenuProps) {
                 }}
               >
                 {it.icon ? <Icon name={it.icon} size={16} /> : it.checked !== undefined ? <Icon name={it.checked ? 'check' : 'minus'} size={16} class={it.checked ? '' : 'invisible'} /> : <span class="menu-icon-gap" />}
-                <span>{it.label}</span>
+                <span class="menu-label">{it.label}</span>
+                {it.keys ? <span class="menu-keys" aria-hidden="true">{it.keys}</span> : null}
               </button>
             ),
           )}

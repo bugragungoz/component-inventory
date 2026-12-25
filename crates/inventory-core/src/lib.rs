@@ -20,6 +20,7 @@ pub mod schema;
 pub mod settings;
 pub mod sync;
 pub mod taxonomy;
+pub mod themes;
 
 pub use crate::core::Core;
 pub use crate::error::{ApiError, CoreError};

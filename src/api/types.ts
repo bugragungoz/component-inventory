@@ -69,6 +69,9 @@ export interface BomLink {
   updated_at: string;
 }
 
+/** What a delete took away. It goes back as it is; `generation` is the state right after the delete. */
+export type Deleted<T> = T & { generation: number };
+
 export interface DeletedSnapshot {
   components: Component[];
   bom_rows: BomLink[];
@@ -235,7 +238,15 @@ export interface ColumnPref {
 
 export interface AppSettings {
   language: string | null;
-  theme: 'system' | 'dark' | 'light';
+  /** "system", or the id of a theme (src/domain/themes.ts). */
+  theme: string;
+  /** Percent. */
+  interface_size: number;
+  own_title_bar: boolean;
+  fill_screen: boolean;
+  /** The tips on the empty inventory were closed. */
+  tips_seen: boolean;
+  pdf_signature: boolean;
   default_quantity: number;
   form_mode: 'detailed' | 'simple';
   low_stock_threshold: number;
@@ -364,11 +375,15 @@ export interface ComponentPatch {
   quantity_delta?: number;
 }
 
-/** What a bulk change did. `undoBulk` takes it back as long as nothing else was written since. */
-export interface CountResult {
-  count: number;
+/** A change with a backup right before it. `undoBulk` takes it back as long as nothing else was written since. */
+export interface BackedChange {
   backup_file: string;
   generation: number;
+}
+
+/** What a bulk change did. `backup_file` is empty when it is not undone with one. */
+export interface CountResult extends BackedChange {
+  count: number;
 }
 
 /** Duplicates to put together: `merge_ids` go into `keep_id`. */
@@ -394,6 +409,8 @@ export interface RestoreReport {
 export interface RestoreBackupResult {
   safety_backup: BackupEntry;
   migration: MigrationReport;
+  /** With `safety_backup`, what `undoBulk` takes to undo this restore. */
+  generation: number;
 }
 
 export interface SyncStatus {
@@ -407,11 +424,31 @@ export interface SyncStatus {
   other: { parts: number | null; written_at: string } | null;
 }
 
+export interface WindowState {
+  maximized: boolean;
+  fullscreen: boolean;
+  focused: boolean;
+}
+
 export interface UpdateCheck {
   status: 'skipped' | 'current' | 'available' | 'error';
   current: string | null;
   latest: string | null;
+  /** The page of the release. */
   url: string | null;
+  published_at: string | null;
+  /** What is new since the running version, as Markdown. */
+  notes: string | null;
+  /** The installer for this copy; null when it can only be loaded from the page. */
+  file: { name: string; size: number } | null;
+  /** Why a newer version has no `file`: no installer set this copy up, or the release has none that fits. */
+  no_file: 'not_installed' | 'no_installer' | null;
+  error: string | null;
+}
+
+export interface UpdateProgress {
+  done: number;
+  total: number;
 }
 
 export interface StartupStatus {

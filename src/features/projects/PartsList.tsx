@@ -17,8 +17,8 @@ import { formatNumber, locale, t } from '../../i18n';
 import { categoryOf, components } from '../../state/inventory';
 import { toast } from '../../state/toasts';
 import { detailId, view } from '../../state/ui';
+import { offerUndo } from '../inventory/actions';
 import { errorMessage } from '../inventory/labels';
-import { toastUndo } from './state';
 import { useAutosave } from './useAutosave';
 
 const SHOWN = 8;
@@ -170,9 +170,9 @@ export function BomTable({ boards, rows, onRow, onChange }: { boards: number; ro
     try {
       const link = await api.deleteBomLine(row.id);
       onChange();
-      toastUndo(t('projects.lineRemoved', { code: row.part_code }), async () => {
-        await api.upsertBomLine({ project_id: link.project_id, component_id: link.component_id, required_qty: link.required_qty, note: link.note, add_to_existing: true });
+      offerUndo(t('projects.lineRemoved', { code: row.part_code }), () => api.restoreBomLine(link), (back) => {
         onChange();
+        if (!back) toast(t('projects.lineThereAgain', { code: row.part_code }), { tone: 'warn' });
       });
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });

@@ -48,6 +48,16 @@ export const part = (code, extra = {}) => ({
   voltage_max: null, current_max: null, resistance: '', tolerance: '', power_rating: null, description: '', datasheet_url: '', unit_price: null, notes: '',
   image_path: '', attributes: {}, custom_fields: {}, ...extra,
 });
+/** Waits until something is so, as long as a slow runner may need; false when it never is. */
+export async function becomes(test, ms = 15_000) {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => { setTimeout(r, 50); })) if (await test()) return true;
+  return !!(await test());
+}
 export const rowFor = (h, code) => h.page.locator('.tr', { has: h.page.locator('.code-cell', { hasText: code }) });
+/** Opens the settings at one section. */
+export async function openSettings(h, section) {
+  await h.page.locator('.titlebar-settings').click();
+  await h.page.locator(`.settings-tab[data-section="${section}"]`).click();
+}
 export const confirmDialog = (h) => h.page.locator('.bg-dialog-question');
 export const toastText = (h) => h.page.locator('.snackbars').innerText();

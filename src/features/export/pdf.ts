@@ -6,6 +6,7 @@ import type { Component } from '../../api/types';
 import { formatDateTime, formatNumber, t } from '../../i18n';
 import { categoryOf } from '../../state/inventory';
 import { categoryLabel, fieldLabel, subcategoryLabel } from '../inventory/labels';
+import { appVersion } from '../shell/StatusBar';
 import { directionOf, wrapText } from '../print/text';
 
 const PX_PER_MM = 6;
@@ -77,7 +78,10 @@ function wrapper(font: (c: Col) => string): (c: Col, text: string) => string[] {
   };
 }
 
-function drawPage(rows: Row[], head: Row, cols: Col[], page: number, pages: number, title: string): HTMLCanvasElement {
+/** Who made the app; can be left out in the settings. The name of the app cannot (docs/design/desktop-ui). */
+const SIGNATURE = 'bugra, github.com/bugragungoz';
+
+function drawPage(rows: Row[], head: Row, cols: Col[], page: number, pages: number, title: string, signed: boolean): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = mm(PAGE_W);
   canvas.height = mm(PAGE_H);
@@ -101,7 +105,7 @@ function drawPage(rows: Row[], head: Row, cols: Col[], page: number, pages: numb
     put(title, MARGIN, y + 4);
     ctx.font = `400 ${mm(3)}px ${font.ui}`;
     ctx.globalAlpha = 0.7;
-    put(formatDateTime(new Date()), MARGIN, y + 11);
+    put(`${t('app.name')}, ${formatDateTime(new Date())}`, MARGIN, y + 11);
     ctx.globalAlpha = 1;
     y += TITLE_MM;
   }
@@ -128,12 +132,13 @@ function drawPage(rows: Row[], head: Row, cols: Col[], page: number, pages: numb
   });
   ctx.font = `400 ${mm(2.6)}px ${font.ui}`;
   ctx.globalAlpha = 0.7;
+  if (signed) put(SIGNATURE, MARGIN, PAGE_H - MARGIN / 2);
   put(t('export.pdfPage', { page: page + 1, pages }), PAGE_W - MARGIN, PAGE_H - MARGIN / 2, true);
   ctx.globalAlpha = 1;
   return canvas;
 }
 
-export async function buildInventoryPdf(parts: Component[], withPlace: boolean, onProgress?: (done: number, total: number) => void): Promise<Uint8Array> {
+export async function buildInventoryPdf(parts: Component[], { withPlace, signed }: { withPlace: boolean; signed: boolean }, onProgress?: (done: number, total: number) => void): Promise<Uint8Array> {
   await document.fonts?.ready;
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -144,9 +149,10 @@ export async function buildInventoryPdf(parts: Component[], withPlace: boolean, 
   const room = PAGE_H - MARGIN * 2 - rowHeight(head);
   const pages = paginate(parts.map((p) => cols.map((c) => cell(c, c.get(p) || ''))), room - TITLE_MM, room);
   const title = t('export.pdfTitle', { count: parts.length });
+  doc.setProperties({ title, creator: `${t('app.name')} ${appVersion.value ?? ''}`.trim(), author: 'bugra' });
   for (let i = 0; i < pages.length; i++) {
     if (i) doc.addPage('a4');
-    const canvas = drawPage(pages[i]!, head, cols, i, pages.length, title);
+    const canvas = drawPage(pages[i]!, head, cols, i, pages.length, title, signed);
     doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, PAGE_W, PAGE_H, undefined, 'FAST');
     onProgress?.(i + 1, pages.length);
     await new Promise((r) => setTimeout(r, 0));

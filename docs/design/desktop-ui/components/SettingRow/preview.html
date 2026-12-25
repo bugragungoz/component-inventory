@@ -1,0 +1,9 @@
+<!-- @dsCard group="Denetimler" height=250 subtitle="Anahtarlı ve sütunlu satır" -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SettingRow</title><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></head>
+<body><div class=stage><div class="du-on"><button class="du-sw" role="switch" aria-checked="true" aria-label="Fill the screen at the start"></button><div><b>Fill the screen at the start</b><p class="du-note">Off: the size and place it had last</p></div></div><div class="du-on"><button class="du-sw" role="switch" aria-checked="false" aria-label="Overview strip"></button><div><b>Overview strip</b><p class="du-note">The whole record in small over the part on the screen</p></div></div><div class="du-group">Numbers</div><div class="du-set"><span>Decimal sign</span><div class="du-seg"><button aria-pressed="true">1.25</button><button aria-pressed="false">1,25</button></div></div><div class="du-set"><span>Port</span><input class="du-field" aria-label="Port" value="5025" style="width:90px;font-family:var(--font-mono)"></div></div>
+<script>
+document.addEventListener('click',e=>{const s=e.target.closest('.du-sw');if(s)s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true');
+const g=e.target.closest('.du-seg button,.du-themes button');if(g)for(const b of g.parentElement.children)b.setAttribute('aria-pressed',b===g);
+const n=e.target.closest('[data-go]');if(n){for(const b of document.querySelectorAll('[data-go]'))b===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const p of document.querySelectorAll('[data-page]'))p.hidden=p.dataset.page!==n.dataset.go;const h=document.getElementById('sec');if(h)h.textContent=n.textContent.trim()}});
+</script></body></html>
